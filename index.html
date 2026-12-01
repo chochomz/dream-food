@@ -15989,8 +15989,9 @@
 
 
 
-<!-- ================= [패치 v11.4 통합 START] ================= -->
-<style id="sejongPatchStyleV114">
+
+<!-- ================= [패치 v11.5 통합 START] ================= -->
+<style id="sejongPatchStyleV115">
   /* [1] 모달 오픈 시 배경 스크롤 완전 고정 (position: fixed 미사용 -> 먹통 원천 차단) */
   html.v114-modal-open,
   body.v114-modal-open {
@@ -16010,7 +16011,7 @@
     -webkit-overflow-scrolling: touch !important;
   }
 
-  /* [2] 식단확정 미리보기: 상하 큰 창 + 세로 2열 빽빽 트리 + 하단 테두리 일자선택 다이얼 */
+  /* [2] 식단확정 미리보기: 넓은 세로 2열 트리 + 하단 슬림 3줄(84px) 일자선택 다이얼 */
   #confirmMenuDialModal {
     touch-action: none !important;
     overscroll-behavior: none !important;
@@ -16035,7 +16036,6 @@
     padding: 7px 7px !important;
     background: #f8fafc !important;
   }
-  /* 세로 2열 빽빽 배치 (Safari 카드 찢어짐 방지 포함) */
   .v114-confirm-two-col {
     column-count: 2 !important;
     -webkit-column-count: 2 !important;
@@ -16137,36 +16137,37 @@
     color: #0f766e !important;
     word-break: keep-all !important;
   }
+  /* [v11.5] 하단 식단확정 일자 선택 프레임: 3줄(84px) 슬림 축소로 상단 미리보기와 황금 비율 */
   #confirmDialFooterFrameV113 {
     flex-shrink: 0 !important;
-    border-top: 2.5px solid #f9a8d4 !important;
+    border-top: 2px solid #f9a8d4 !important;
     background: linear-gradient(180deg, #fdf2f8 0%, #ffffff 35%) !important;
-    padding: 7px 12px 9px !important;
+    padding: 6px 10px 8px !important;
     box-sizing: border-box !important;
     touch-action: none !important;
   }
   .v113-dial-viewport {
     position: relative !important;
-    height: 140px !important;
+    height: 84px !important;
     background: #f8fafc !important;
     border: 1.5px solid #e2e8f0 !important;
-    border-radius: 14px !important;
+    border-radius: 12px !important;
     overflow: hidden !important;
     touch-action: none !important;
     user-select: none !important;
-    margin-top: 4px !important;
-    margin-bottom: 7px !important;
+    margin-top: 3px !important;
+    margin-bottom: 6px !important;
   }
   .v113-dial-center-bar {
     pointer-events: none !important;
     position: absolute !important;
-    left: 8px !important;
-    right: 8px !important;
-    top: 56px !important;
+    left: 6px !important;
+    right: 6px !important;
+    top: 28px !important;
     height: 28px !important;
-    border-radius: 8px !important;
+    border-radius: 7px !important;
     background: rgba(254, 242, 242, 0.92) !important;
-    border: 2px solid #ef4444 !important;
+    border: 1.8px solid #ef4444 !important;
     z-index: 0 !important;
   }
 
@@ -16195,8 +16196,8 @@
     border-radius: 8px !important;
   }
 </style>
-<script id="sejongPatchScriptV114">
-(function applyUnifiedPatchV114() {
+<script id="sejongPatchScriptV115">
+(function applyUnifiedPatchV115() {
   var SHOPPING_STORAGE_KEY = "sejong_shopping_trees_v1";
   var SHOP_DONE_MAP_KEY    = "sejong_shopping_done_map_v109";
   var cloudSyncTimerV114   = null;
@@ -16222,6 +16223,62 @@
     try { var raw = localStorage.getItem(key); return raw ? (JSON.parse(raw) || {}) : {}; }
     catch (e) { return {}; }
   }
+
+  // =========================================================================
+  // [v11.5 신규 1] 로그인 이름 입력: 등록된 이름과 정확히 일치할 때만 코드창 자동 이동
+  //   - 미일치 2글자 이상 강제 이동(520ms) 완전 제거 -> 천천히 입력해도 숫자키패드로 안 튕김
+  // =========================================================================
+  var exactAdvanceTimerV115 = null;
+  var lastMovedExactNameV115 = "";
+
+  function hasLongerRegisteredNameV115(curName) {
+    var list = (typeof cachedGateAuth !== "undefined" && cachedGateAuth && Array.isArray(cachedGateAuth.members))
+      ? cachedGateAuth.members : [];
+    return list.some(function(m) {
+      var mName = m ? String(m.name || "").trim() : "";
+      return mName.length > curName.length && mName.indexOf(curName) === 0;
+    });
+  }
+
+  window.handleGateNameAutoAdvance = function(inputEl, evt, isCompositionEnd) {
+    if (exactAdvanceTimerV115) { clearTimeout(exactAdvanceTimerV115); exactAdvanceTimerV115 = null; }
+    if (!inputEl) return;
+    if (typeof window.adjustLoginCardForKeyboard === "function") {
+      window.adjustLoginCardForKeyboard(true);
+    }
+
+    var val = String(inputEl.value || "").trim();
+    if (!val) {
+      lastMovedExactNameV115 = "";
+      return;
+    }
+
+    // 한글 조합 중에는 이동하지 않고 조합이 끝날 때까지 대기
+    if (evt && evt.isComposing && !isCompositionEnd) return;
+
+    // 등록된 이름(관리자/팀장/팀원/등록멤버)과 100% 정확히 일치할 때만 코드창으로 이동
+    var matched = (typeof findMatchedGateMember === "function") ? findMatchedGateMember(val) : null;
+    if (!matched || String(matched.name || "").trim() !== val) {
+      lastMovedExactNameV115 = "";
+      return;
+    }
+
+    if (lastMovedExactNameV115 === val) return;
+    var waitMs = hasLongerRegisteredNameV115(val) ? 550 : (isCompositionEnd ? 120 : 200);
+
+    exactAdvanceTimerV115 = setTimeout(function() {
+      var cur = String(inputEl.value || "").trim();
+      var recheck = (typeof findMatchedGateMember === "function") ? findMatchedGateMember(cur) : null;
+      if (document.activeElement === inputEl && recheck && String(recheck.name || "").trim() === cur && lastMovedExactNameV115 !== cur) {
+        lastMovedExactNameV115 = cur;
+        var codeEl = document.getElementById("gateAccessCode");
+        if (codeEl) {
+          codeEl.value = "";
+          try { codeEl.focus({ preventScroll: true }); } catch (e) { codeEl.focus(); }
+        }
+      }
+    }, waitMs);
+  };
 
   // =========================================================================
   // [순서 1] 모든 확인창 (Y), (N) 영어문자 완전 제거 보장
@@ -16253,8 +16310,6 @@
 
   // =========================================================================
   // [순서 2] 통합 모달 감지 + 배경(식단 피드) 스크롤 완전 격리 엔진
-  //   - 15개 전체 모달 통합 감시
-  //   - position: fixed 없이 overflow: hidden + touchmove 체이닝 차단으로 먹통 ZERO
   // =========================================================================
   var ALL_MODAL_IDS_V114 = [
     "loginGateModal", "photoUploadModal", "dishDetailModal", "csvModal",
@@ -16326,16 +16381,12 @@
       if (!e.touches || e.touches.length !== 1) return;
 
       var target = e.target || touchStartTarget;
-      // 사진 크롭 뷰포트는 자체 touchmove preventDefault 처리
       if (target && target.closest && target.closest("#cropViewport")) return;
-
-      // 일자 선택 다이얼 휠은 pointermove로 동작하므로 네이티브 touchmove 스크롤만 차단하여 배경 유출 방지
       if (target && target.closest && target.closest("#confirmDialWheel")) {
         if (e.cancelable) e.preventDefault();
         return;
       }
 
-      // 열린 모달 내부에서 실제로 스크롤 가능한 컨테이너 탐색
       var scroller = findScrollableInsideModal(target, openModal);
       if (!scroller) {
         if (e.cancelable) e.preventDefault();
@@ -16347,7 +16398,6 @@
       var atTop = scroller.scrollTop <= 0;
       var atBottom = (scroller.scrollTop + scroller.clientHeight) >= (scroller.scrollHeight - 1);
 
-      // 스크롤 끝단 오버스크롤이 배경 body로 번지지 않도록 차단
       if ((atTop && dy > 0) || (atBottom && dy < 0)) {
         if (e.cancelable) e.preventDefault();
       }
@@ -16356,8 +16406,6 @@
 
   // =========================================================================
   // [순서 3] 메인 화면 새로고침: 2초(2000ms) 드래그 유지 홀드 엔진
-  //   - 어떤 모달이라도 열려 있으면 100% 비활성화
-  //   - 2초 미만에서 손을 떼면 자동 취소
   // =========================================================================
   (function setupTwoSecondPullToRefreshV114() {
     var HOLD_DURATION_MS = 2000;
@@ -16710,7 +16758,7 @@
   startShoppingCloudRealtimeV114();
 
   // =========================================================================
-  // [순서 6] 식단확정 미리보기: 세로 2열 트리 구조 + 하단 테두리 일자선택 다이얼
+  // [순서 6 / v11.5 신규 2] 식단확정 미리보기: 세로 2열 트리 + 하단 슬림 3줄(84px) 일자선택
   // =========================================================================
   var CAT_BADGE_V114 = {
     "밥/국":     { label: "밥/국",  cls: "bg-amber-100 text-amber-900 border border-amber-200" },
@@ -16720,15 +16768,16 @@
     "사이드메뉴": { label: "사이드", cls: "bg-purple-100 text-purple-900 border border-purple-200" }
   };
 
-  function ensureConfirmModalTreeLayoutV114() {
+  function ensureConfirmModalTreeLayoutV115() {
     var modal = document.getElementById("confirmMenuDialModal");
     if (!modal || document.getElementById("confirmMenuDialCardV113")) return;
     var existingWheel = document.getElementById("confirmDialWheel");
     if (!existingWheel) return;
 
     modal.className = "fixed inset-0 bg-slate-900/55 backdrop-blur-[1px] z-50 hidden flex items-center justify-center p-2 select-none overscroll-none";
-    existingWheel.style.paddingTop = "56px";
-    existingWheel.style.paddingBottom = "56px";
+    // 3줄(84px) 중앙(top:28px)에 정확히 정렬되도록 paddingTop/Bottom = 28px 설정
+    existingWheel.style.paddingTop = "28px";
+    existingWheel.style.paddingBottom = "28px";
 
     var newCard = document.createElement("div");
     newCard.id = "confirmMenuDialCardV113";
@@ -16743,17 +16792,17 @@
       '</div>' +
       '<div id="confirmMenuTreePreviewV113"></div>' +
       '<div id="confirmDialFooterFrameV113">' +
-        '<div class="flex items-center justify-center gap-1 text-xs font-black text-pink-950">' +
+        '<div class="flex items-center justify-center gap-1 text-[11.5px] font-black text-pink-950 leading-none">' +
           '<span>📅</span><span>식단확정 일자 선택</span>' +
         '</div>' +
         '<div id="confirmDialViewportSlotV113" class="v113-dial-viewport">' +
           '<div class="v113-dial-center-bar"></div>' +
-          '<div class="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-slate-50 via-slate-50/75 to-transparent z-20"></div>' +
-          '<div class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-slate-50 via-slate-50/75 to-transparent z-20"></div>' +
+          '<div class="pointer-events-none absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-slate-50 via-slate-50/65 to-transparent z-20"></div>' +
+          '<div class="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-slate-50 via-slate-50/65 to-transparent z-20"></div>' +
         '</div>' +
         '<div class="grid grid-cols-2 gap-2">' +
-          '<button type="button" onclick="closeConfirmDialModal()" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-extrabold py-2.5 rounded-xl text-xs transition active:scale-95">취소</button>' +
-          '<button type="button" onclick="executeDialConfirmSave()" class="bg-pink-500 hover:bg-pink-600 border-2 border-pink-400 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm transition active:scale-95">확정</button>' +
+          '<button type="button" onclick="closeConfirmDialModal()" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-extrabold py-2 rounded-xl text-xs transition active:scale-95">취소</button>' +
+          '<button type="button" onclick="executeDialConfirmSave()" class="bg-pink-500 hover:bg-pink-600 border-2 border-pink-400 text-white font-extrabold py-2 rounded-xl text-xs shadow-sm transition active:scale-95">확정</button>' +
         '</div>' +
       '</div>';
 
@@ -16763,7 +16812,7 @@
     if (slot) slot.appendChild(existingWheel);
   }
 
-  function renderConfirmModalMenuTreeV114() {
+  function renderConfirmModalMenuTreeV115() {
     var container = document.getElementById("confirmMenuTreePreviewV113");
     var summaryEl = document.getElementById("confirmTreeSummaryBadgeV113");
     if (!container) return;
@@ -16893,20 +16942,20 @@
     container.scrollTop = 0;
   }
 
-  ensureConfirmModalTreeLayoutV114();
+  ensureConfirmModalTreeLayoutV115();
 
-  var _prevConfirmMenuToGridV114 = confirmMenuToGrid;
+  var _prevConfirmMenuToGridV115 = confirmMenuToGrid;
   confirmMenuToGrid = async function() {
     if (!isLeader) return await showCustomAlert("식단이 확정 되었습니다.", "😊");
     if (!currentTrayIds || currentTrayIds.length === 0) {
       await showCustomAlert("식판에 메뉴를 담아주세요.", "🍱");
       return;
     }
-    ensureConfirmModalTreeLayoutV114();
-    renderConfirmModalMenuTreeV114();
-    return await _prevConfirmMenuToGridV114();
+    ensureConfirmModalTreeLayoutV115();
+    renderConfirmModalMenuTreeV115();
+    return await _prevConfirmMenuToGridV115();
   };
 })();
 </script>
-<!-- ================= [패치 v11.4 통합 END] ================= -->
+<!-- ================= [패치 v11.5 통합 END] ================= -->
 </body></html>
