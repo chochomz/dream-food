@@ -80,6 +80,85 @@
       return raw;
     };
   </script>
+  <!-- ================= [패치 v11.2 HEAD START: 카톡 인앱 2중 창 원천 차단 & 자동 닫기] ================= -->
+  <style id="sejongKakaoHeadStyleV112">
+    html.kakao-inapp-blocked-v112,
+    html.kakao-inapp-blocked-v112 body {
+      background: #f8fafc !important;
+      overflow: hidden !important;
+    }
+    html.kakao-inapp-blocked-v112 body > *:not(#kakaoRedirectOverlayV112) {
+      display: none !important;
+      visibility: hidden !important;
+    }
+  </style>
+  <script id="sejongKakaoHeadGuardV112">
+    (function guardKakaoInAppBrowserV112() {
+      try {
+        var ua = navigator.userAgent || '';
+        var isKakao = /KAKAOTALK/i.test(ua);
+        var rawSearch = window.location.search || '';
+        var cleanSearch = rawSearch
+          .replace(/([?&])openExternal=1(&|$)/g, '$1')
+          .replace(/[?&]$/, '');
+        var cleanUrl = window.location.origin + window.location.pathname + cleanSearch + (window.location.hash || '');
+
+        if (!isKakao) {
+          if (rawSearch.indexOf('openExternal=1') !== -1) {
+            window.history.replaceState(null, document.title, window.location.pathname + cleanSearch + (window.location.hash || ''));
+          }
+          return;
+        }
+
+        window.__sejongExtRedirectHandled = true;
+        document.documentElement.classList.add('kakao-inapp-blocked-v112');
+
+        function openInExternalBrowserV112() {
+          if (/Android/i.test(ua)) {
+            window.location.href = 'intent://' + cleanUrl.replace(/^https?:\/\//i, '') +
+              '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
+          } else if (/iPhone|iPad|iPod/i.test(ua)) {
+            window.location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(cleanUrl);
+          } else {
+            window.open(cleanUrl, '_blank');
+          }
+        }
+
+        function closeKakaoInAppV112() {
+          try { window.location.href = 'kakaotalk://inappbrowser/close'; } catch (e) {}
+        }
+
+        openInExternalBrowserV112();
+        setTimeout(closeKakaoInAppV112, 420);
+
+        document.addEventListener('DOMContentLoaded', function() {
+          if (!document.body || document.getElementById('kakaoRedirectOverlayV112')) return;
+          var box = document.createElement('div');
+          box.id = 'kakaoRedirectOverlayV112';
+          box.setAttribute('style',
+            'position:fixed;inset:0;z-index:999999;background:#f8fafc;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:Pretendard,sans-serif;'
+          );
+          box.innerHTML =
+            '<div style="background:#fff;border:1.5px solid #cbd5e1;border-radius:20px;padding:24px 20px;max-width:300px;width:100%;box-shadow:0 8px 24px rgba(15,23,42,.08);">' +
+              '<div style="font-size:28px;margin-bottom:8px;">🌐</div>' +
+              '<p style="margin:0 0 6px;font-size:15px;font-weight:900;color:#0f172a;">외부 브라우저로 이동했습니다</p>' +
+              '<p style="margin:0 0 16px;font-size:12px;font-weight:600;color:#64748b;line-height:1.5;">Safari / Chrome에서 식단관리가 열립니다.<br>이 창은 닫아도 됩니다.</p>' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+                '<button type="button" id="v112ReopenBtn" style="padding:10px 6px;border-radius:10px;border:none;background:#1e3a8a;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">다시 열기</button>' +
+                '<button type="button" id="v112CloseBtn" style="padding:10px 6px;border-radius:10px;border:1px solid #cbd5e1;background:#f1f5f9;color:#334155;font-size:12px;font-weight:800;cursor:pointer;">창 닫기</button>' +
+              '</div>' +
+            '</div>';
+          document.body.appendChild(box);
+          var rBtn = document.getElementById('v112ReopenBtn');
+          var cBtn = document.getElementById('v112CloseBtn');
+          if (rBtn) rBtn.onclick = function() { openInExternalBrowserV112(); setTimeout(closeKakaoInAppV112, 420); };
+          if (cBtn) cBtn.onclick = function() { closeKakaoInAppV112(); };
+        });
+      } catch (e) {}
+    })();
+  </script>
+  <!-- ================= [패치 v11.2 HEAD END] ================= -->
+
 
   <meta charset="UTF-8">
   <!-- [사파리 즐겨찾기 & 홈화면 전용 아이콘 고정 v10.14] -->
@@ -3841,10 +3920,7 @@
         const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
 
         if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-          await navigator.share({
-            title: '세종꿈의교회 주간 식단표',
-            files: [pdfFile]
-          });
+          await navigator.share({ files: [pdfFile] });
         } else {
           pdf.save(fileName);
           await showCustomAlert('A4 1페이지 PDF 파일이 즉시 저장되었습니다!', '📥');
@@ -10032,7 +10108,7 @@
 
       window.closeShoppingOrderPreviewModal();
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ title: '식품 주문 내역 (' + payload.displayDate + ')', files: [file] }); return; }
+        try { await navigator.share({ files: [file] }); return; }
         catch (sErr) { if (sErr && sErr.name === 'AbortError') return; }
       }
       await showCustomAlert('[' + imgObj.preset.label + ' JPG · ' + imgObj.kbStr + ']\n주문서 이미지가 저장되었습니다.', '✅');
@@ -12619,7 +12695,7 @@
 
       window.closeShoppingOrderPreviewModal();
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ title: '주문 목록 (' + payload.displayDate + ')', files: [file] }); return; }
+        try { await navigator.share({ files: [file] }); return; }
         catch (sErr) { if (sErr && sErr.name === 'AbortError') return; }
       }
       await showCustomAlert('[' + imgObj.preset.label + ' JPG · ' + imgObj.kbStr + ']\n주문 목록 이미지가 저장되었습니다.', '✅');
@@ -12668,7 +12744,7 @@
       var isKakaoTalk = /KAKAOTALK/i.test(ua);
       var hasExtFlag = window.location.search.indexOf('openExternal=1') !== -1;
 
-      if (isKakaoTalk && hasExtFlag) {
+      if (isKakaoTalk && hasExtFlag && !window.__sejongExtRedirectHandled) {
         var cleanTargetUrl = window.location.origin + window.location.pathname + window.location.hash;
         if (/Android/i.test(ua)) {
           // 안드로이드: 외부 기본 브라우저(크롬/삼성인터넷 등)의 새 창으로 즉시 실행
@@ -13843,8 +13919,10 @@
 
 
 
-<!-- ================= [패치 v11.0 + v11.1 통합 START] ================= -->
-<style id="sejongPatchStyleV11_0">
+
+
+<!-- ================= [패치 v11.0 + v11.1 + v11.2 통합 START] ================= -->
+<style id="sejongPatchStyleV11_Final">
   /* 1. 모든 텍스트 입력창·textarea 터치 시 모바일 자동 확대(Auto-Zoom) 원천 차단 */
   input[type="text"],
   input[type="password"],
@@ -14156,8 +14234,22 @@
     padding-right: 2px !important;
   }
 </style>
-<script id="sejongPatchScriptV11_All">
-(function applyUnifiedMasterPatchV11All() {
+<script id="sejongPatchScriptV11_Final">
+(function applyFinalIntegratedPatchV112() {
+  // =========================================================================
+  // 0. [v11.2] 파일(이미지/PDF) 공유 시 카톡방 뒷줄 문자(title/text) 원천 차단 가드
+  // =========================================================================
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && !navigator.__sejongPureFileShareWrappedV112) {
+    var origNativeShare = navigator.share.bind(navigator);
+    navigator.share = function(data) {
+      if (data && Array.isArray(data.files) && data.files.length > 0) {
+        return origNativeShare({ files: data.files });
+      }
+      return origNativeShare(data);
+    };
+    navigator.__sejongPureFileShareWrappedV112 = true;
+  }
+
   var SHOPPING_STORAGE_KEY = 'sejong_shopping_trees_v1';
   var SHOP_DONE_MAP_KEY    = 'sejong_shopping_done_map_v109';
   var BASKET_CACHE_KEY     = 'sejong_fast_basket_cache_v1';
@@ -14168,11 +14260,8 @@
 
   function escapeHtmlV11(str) {
     return String(str == null ? '' : str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
   function makeIngIdV11(idx) {
@@ -14235,17 +14324,14 @@
     if (!txt || txt === '기본 조리' || txt === '적당량') return null;
 
     var parenMatch = txt.match(/^(.*?)\s*\(([^()]*\d[^()]*)\)\s*$/);
-    if (parenMatch && parenMatch[1].trim()) {
-      return { name: parenMatch[1].trim(), qty: parenMatch[2].trim() };
-    }
+    if (parenMatch && parenMatch[1].trim()) return { name: parenMatch[1].trim(), qty: parenMatch[2].trim() };
+
     var spaceMatch = txt.match(REG_END_QTY_SPACE);
-    if (spaceMatch && spaceMatch[1].trim()) {
-      return { name: spaceMatch[1].trim(), qty: spaceMatch[2].trim() };
-    }
+    if (spaceMatch && spaceMatch[1].trim()) return { name: spaceMatch[1].trim(), qty: spaceMatch[2].trim() };
+
     var tightMatch = txt.match(REG_END_QTY_TIGHT);
-    if (tightMatch && tightMatch[1].trim()) {
-      return { name: tightMatch[1].trim(), qty: tightMatch[2].trim() };
-    }
+    if (tightMatch && tightMatch[1].trim()) return { name: tightMatch[1].trim(), qty: tightMatch[2].trim() };
+
     return { name: txt, qty: '' };
   };
 
@@ -14259,9 +14345,7 @@
     var result = [];
     chunks.forEach(function(ch, idx) {
       var parsed = window.splitIngredientNameAndQtyV11(ch);
-      if (parsed && parsed.name) {
-        result.push({ id: makeIngIdV11(idx), name: parsed.name, qty: parsed.qty || '' });
-      }
+      if (parsed && parsed.name) result.push({ id: makeIngIdV11(idx), name: parsed.name, qty: parsed.qty || '' });
     });
     return result;
   };
@@ -14374,14 +14458,11 @@
   function applyLabelRenamesV111() {
     var mainTab = document.getElementById('tab-메인반찬');
     if (mainTab) mainTab.textContent = '반찬';
-
     document.querySelectorAll('#addDishModal button[data-cat="메인반찬"], #dishDetailModal button[data-cat="메인반찬"]').forEach(function(btn) {
       btn.textContent = '반찬';
     });
-
     var addDropBtn = document.querySelector('#basketSlideDropdown button[onclick*="\'add\'"] span:first-child');
     if (addDropBtn) addDropBtn.textContent = '반찬등록';
-
     var addModalTitle = document.querySelector('#addDishModal h3');
     if (addModalTitle) addModalTitle.textContent = '반찬등록';
   }
@@ -14391,26 +14472,18 @@
     row.className = 'v11-ing-row';
 
     var nameInp = document.createElement('input');
-    nameInp.type = 'text';
-    nameInp.className = 'v11-ing-input v11-ing-name-field';
-    nameInp.placeholder = '재료이름';
-    nameInp.value = String(initName || '');
-    nameInp.autocomplete = 'off';
-    nameInp.readOnly = Boolean(readOnlyMode);
+    nameInp.type = 'text'; nameInp.className = 'v11-ing-input v11-ing-name-field';
+    nameInp.placeholder = '재료이름'; nameInp.value = String(initName || '');
+    nameInp.autocomplete = 'off'; nameInp.readOnly = Boolean(readOnlyMode);
 
     var qtyInp = document.createElement('input');
-    qtyInp.type = 'text';
-    qtyInp.className = 'v11-ing-input v11-ing-qty v11-ing-qty-field';
-    qtyInp.placeholder = 'kg,L,박스';
-    qtyInp.value = String(initQty || '');
-    qtyInp.autocomplete = 'off';
-    qtyInp.readOnly = Boolean(readOnlyMode);
+    qtyInp.type = 'text'; qtyInp.className = 'v11-ing-input v11-ing-qty v11-ing-qty-field';
+    qtyInp.placeholder = 'kg,L,박스'; qtyInp.value = String(initQty || '');
+    qtyInp.autocomplete = 'off'; qtyInp.readOnly = Boolean(readOnlyMode);
 
     var delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'v11-ing-del-btn';
-    delBtn.title = '재료 행 삭제';
-    delBtn.textContent = '✕';
+    delBtn.type = 'button'; delBtn.className = 'v11-ing-del-btn';
+    delBtn.title = '재료 행 삭제'; delBtn.textContent = '✕';
     delBtn.disabled = Boolean(readOnlyMode);
     if (readOnlyMode) delBtn.style.opacity = '0.35';
     delBtn.onclick = function() {
@@ -14420,9 +14493,7 @@
       row.remove();
     };
 
-    row.appendChild(nameInp);
-    row.appendChild(qtyInp);
-    row.appendChild(delBtn);
+    row.appendChild(nameInp); row.appendChild(qtyInp); row.appendChild(delBtn);
     return row;
   }
 
@@ -14696,7 +14767,6 @@
     currentCat = item.cat;
     window.highlightedBasketDishIdV111 = item.id;
 
-    // 현재 날짜 장보기 트리 미완료 시 즉시 동기화
     var curEl = document.getElementById('currentDate');
     var cleanDate = normalizeCompactDateStr(curEl ? curEl.value : getCurrentWeekSundayString());
     var trees = window.shoppingTreesMap || {};
@@ -15438,7 +15508,6 @@
     if (typeof window.updateShoppingFooterButtonsV110 === 'function') window.updateShoppingFooterButtonsV110(cleanDate);
   };
 
-  // A안: 장보기 완료 시 이번 주 수정·체크된 재료 & 비고를 반찬 바구니 DB에 자동 반영
   window.syncShoppingGroupBackToBasketV11 = async function(tree) {
     if (!tree || !Array.isArray(tree.groups) || !Array.isArray(masterBasket)) return;
     var updatedDishes = [];
@@ -15581,8 +15650,7 @@
         if (!g || g.isCommon || g.id === 'common_group') return;
         var safeMenu = window.resolveDishDisplayNameV11(g.id, g.name);
         var cleanItems = (g.items || []).map(function(it) {
-          var n = String((it && it.name) || '').trim();
-          var q = String((it && it.qty) || '').trim();
+          var n = String((it && it.name) || '').trim(), q = String((it && it.qty) || '').trim();
           if (!q && n) { var sp = window.splitIngredientNameAndQtyV11(n); if (sp && sp.name) { n = sp.name; q = sp.qty || ''; } }
           return n ? { name: n, qty: q } : null;
         }).filter(Boolean);
@@ -15594,13 +15662,9 @@
 
     if (groups.length === 0 && item && item.rawIngredients && String(item.rawIngredients).trim()) {
       String(item.rawIngredients).split(/\r?\n/).map(function(s) { return s.trim(); }).filter(Boolean).forEach(function(line) {
-        var clean = line.replace(/^[•\-*●]\s*/, '').trim();
-        var cIdx = clean.indexOf(':');
-        if (cIdx > 0) {
-          groups.push({ name: clean.slice(0, cIdx).trim(), items: window.parseLegacyIngredientsV11(clean.slice(cIdx + 1).trim()), memo: '' });
-        } else {
-          groups.push({ name: '재료', items: window.parseLegacyIngredientsV11(clean), memo: '' });
-        }
+        var clean = line.replace(/^[•\-*●]\s*/, '').trim(), cIdx = clean.indexOf(':');
+        if (cIdx > 0) groups.push({ name: clean.slice(0, cIdx).trim(), items: window.parseLegacyIngredientsV11(clean.slice(cIdx + 1).trim()), memo: '' });
+        else groups.push({ name: '재료', items: window.parseLegacyIngredientsV11(clean), memo: '' });
       });
     }
 
@@ -15622,25 +15686,21 @@
     }
 
     groups.forEach(function(g) {
-      var grpDiv = document.createElement('div');
-      grpDiv.className = 'v111-tree-group';
-      var headDiv = document.createElement('div');
-      headDiv.className = 'v111-tree-menu';
+      var grpDiv = document.createElement('div'); grpDiv.className = 'v111-tree-group';
+      var headDiv = document.createElement('div'); headDiv.className = 'v111-tree-menu';
       headDiv.innerHTML = '<span>●</span><span class="truncate">' + escapeHtmlV11(g.name) + '</span><span class="text-[10.5px] font-extrabold text-teal-700 shrink-0">(' + g.items.length + ')</span>';
       grpDiv.appendChild(headDiv);
 
       var hasMemo = Boolean(g.memo && g.memo.trim());
       g.items.forEach(function(it, idx) {
         var isLast = (!hasMemo && idx === g.items.length - 1);
-        var row = document.createElement('div');
-        row.className = 'v111-tree-item';
+        var row = document.createElement('div'); row.className = 'v111-tree-item';
         var qtyHtml = it.qty ? '<span class="v111-tree-qty">' + escapeHtmlV11(it.qty) + '</span>' : '';
         row.innerHTML = '<span class="v111-tree-branch">' + (isLast ? '└' : '├') + '</span><span class="v111-tree-name">' + escapeHtmlV11(it.name) + '</span>' + qtyHtml;
         grpDiv.appendChild(row);
       });
       if (hasMemo) {
-        var mRow = document.createElement('div');
-        mRow.className = 'v111-tree-item';
+        var mRow = document.createElement('div'); mRow.className = 'v111-tree-item';
         mRow.innerHTML = '<span class="v111-tree-branch">└</span><span class="v111-tree-memo">비고: ' + escapeHtmlV11(g.memo.replace(/\r?\n/g, ' / ')) + '</span>';
         grpDiv.appendChild(mRow);
       }
@@ -15661,10 +15721,8 @@
     if (!item) return;
     if (window.getSelection) { try { window.getSelection().removeAllRanges(); } catch (e) {} }
 
-    var imgEl = document.getElementById('archModalImg');
-    var noPhotoEl = document.getElementById('archModalNoPhotoText');
-    var overlayBox = document.getElementById('archModalOverlayTitle');
-    var overlaySpan = document.getElementById('archModalOverlaySpan');
+    var imgEl = document.getElementById('archModalImg'), noPhotoEl = document.getElementById('archModalNoPhotoText');
+    var overlayBox = document.getElementById('archModalOverlayTitle'), overlaySpan = document.getElementById('archModalOverlaySpan');
     var firstPhotoSrc = (typeof getFirstPhotoSrcForArchive === 'function') ? getFirstPhotoSrcForArchive(item) : null;
     var mainTitle = (typeof getMainMenuDisplayTitle === 'function') ? getMainMenuDisplayTitle(item) : (item.title || '공동체 식단');
 
@@ -15787,7 +15845,7 @@
   };
 
   // =========================================================================
-  // 8. CSV 양방향 호환성 + 지난식단 카드 custom_ 정화 + 자동확대 완화
+  // 8. CSV 양방향 호환 + 지난식단 카드 custom_ 정화 + 자동확대 완화
   // =========================================================================
   function escapeCsvCellV11(val) {
     var str = String(val == null ? '' : val).replace(/\r?\n/g, ' ').trim();
@@ -15927,5 +15985,5 @@
   renderArchiveGrid();
 })();
 </script>
-<!-- ================= [패치 v11.0 + v11.1 통합 END] ================= -->
+<!-- ================= [패치 v11.0 + v11.1 + v11.2 통합 END] ================= -->
 </body></html>
