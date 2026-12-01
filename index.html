@@ -13841,8 +13841,10 @@
 </script>
 <!-- ================= [먹통해결 1단계 END] ================= -->
 
-<!-- ================= [패치 v11.0 START: 개별 재료 DB 구조화 / 3줄 등록 UI / 비고 통일 / custom_ 차단 / 입력 확대 방지] ================= -->
-<style id="sejongPatchStyleV110">
+
+
+<!-- ================= [패치 v11.0 + v11.1 통합 START] ================= -->
+<style id="sejongPatchStyleV11_0">
   /* 1. 모든 텍스트 입력창·textarea 터치 시 모바일 자동 확대(Auto-Zoom) 원천 차단 */
   input[type="text"],
   input[type="password"],
@@ -13859,7 +13861,6 @@
     box-sizing: border-box !important;
   }
 
-  /* 16px 고정 시 기존 슬림 입력창들이 가로로 밀리거나 뚱뚱해지지 않도록 정밀 보정 */
   #basketSearch {
     padding-top: 3px !important;
     padding-bottom: 3px !important;
@@ -13873,16 +13874,8 @@
     padding: 2px 4px !important;
     line-height: 1.2 !important;
   }
-  #archiveModal #archExtraFieldsBox input,
-  #archiveModal #archExtraFieldsBox textarea,
-  #archiveModal #archModalDate,
-  #archiveModal #archModalTitle {
-    font-size: 16px !important;
-    line-height: 1.3 !important;
-    padding: 3px 7px !important;
-  }
 
-  /* 2. 직접등록(#addDishModal) & 세부수정(#dishDetailModal) 재료 입력 행: 가로 밀림·2열 깨짐 원천 차단 */
+  /* 2. 반찬등록(#addDishModal) & 세부수정(#dishDetailModal) 가로 밀림·2열 깨짐 방지 */
   .v11-modal-card {
     width: 94vw !important;
     max-width: 390px !important;
@@ -13899,15 +13892,7 @@
     min-height: 0 !important;
     padding-right: 2px !important;
   }
-  .v11-ing-header-grid {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) 86px 26px !important;
-    gap: 5px !important;
-    align-items: center !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-    padding: 0 2px !important;
-  }
+  .v11-ing-header-grid,
   .v11-ing-row {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) 86px 26px !important;
@@ -13917,6 +13902,7 @@
     max-width: 100% !important;
     box-sizing: border-box !important;
   }
+  .v11-ing-header-grid { padding: 0 2px !important; }
   .v11-ing-input {
     width: 100% !important;
     min-width: 0 !important;
@@ -13991,19 +13977,192 @@
     margin-left: 4px !important;
     white-space: nowrap !important;
   }
-  .line-through .v11-shop-qty-badge {
+  .line-through .v11-shop-qty-badge { color: #94a3b8 !important; }
+
+  /* 4. 방금 수정 완료된 반찬 바구니 카드 테두리 강조 */
+  .v111-basket-edited-highlight {
+    border: 3px solid #ec4899 !important;
+    box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.35) !important;
+    background-color: #fdf2f8 !important;
+  }
+
+  /* 5. 지난 식단 상세창(#archiveModal): 완전 읽기 전용 & 복사/선택 차단 & 2열 깨짐 방지 */
+  #archiveModal,
+  #archiveModal * {
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+  }
+  #archiveModal > div {
+    max-height: 92dvh !important;
+    min-height: auto !important;
+    width: 93vw !important;
+    max-width: 390px !important;
+    box-sizing: border-box !important;
+  }
+  #archViewBadgeV111 {
+    animation: none !important;
+    background-color: rgba(240, 253, 250, 0.96) !important;
+    color: #0f766e !important;
+    border: 1.5px solid #2dd4bf !important;
+    white-space: nowrap !important;
+  }
+  .v111-arch-dish-box {
+    background-color: #fdf2f8 !important;
+    border: 2px solid #f9a8d4 !important;
+    border-radius: 12px !important;
+    padding: 7px 10px !important;
+    line-height: 1.5 !important;
+    word-break: keep-all !important;
+  }
+  .v111-arch-dish-item {
+    display: inline !important;
+    color: #831843 !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+  .v111-big-comma {
+    display: inline !important;
+    color: #db2777 !important;
+    font-size: 16px !important;
+    font-weight: 900 !important;
+    margin: 0 4px 0 1px !important;
+    line-height: 1 !important;
+  }
+  .v111-arch-meta-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) !important;
+    gap: 6px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .v111-arch-meta-cell {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+    padding: 4px 7px !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+  }
+  .v111-arch-meta-label {
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    color: #64748b !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .v111-arch-meta-val {
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    min-width: 0 !important;
+    flex: 1 !important;
+  }
+  .v111-arch-tree-wrap {
+    background: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 10px !important;
+    padding: 7px 9px !important;
+    max-height: 195px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+  }
+  .v111-tree-group + .v111-tree-group {
+    margin-top: 6px !important;
+    padding-top: 6px !important;
+    border-top: 1px dashed #e2e8f0 !important;
+  }
+  .v111-tree-menu {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    font-size: 12px !important;
+    font-weight: 900 !important;
+    color: #1e3a8a !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    line-height: 1.3 !important;
+  }
+  .v111-tree-item {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding-left: 4px !important;
+    font-size: 11.5px !important;
+    line-height: 1.38 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+  }
+  .v111-tree-branch {
     color: #94a3b8 !important;
+    font-family: monospace !important;
+    font-size: 10.5px !important;
+    flex-shrink: 0 !important;
+  }
+  .v111-tree-name {
+    font-weight: 800 !important;
+    color: #1e293b !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    min-width: 0 !important;
+  }
+  .v111-tree-qty {
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    color: #475569 !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+  .v111-tree-memo {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: #0f766e !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    min-width: 0 !important;
+  }
+  .v111-arch-supplies-box {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+    padding: 5px 8px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    color: #334155 !important;
+    line-height: 1.38 !important;
+    word-break: keep-all !important;
+  }
+  .v111-arch-footer-btn {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+    letter-spacing: -0.04em !important;
+    font-size: 11px !important;
+    padding-left: 2px !important;
+    padding-right: 2px !important;
   }
 </style>
-<script id="sejongPatchScriptV110">
-(function applyStructuredIngredientsPatchV110() {
-  var SHOPPING_STORAGE_KEY     = 'sejong_shopping_trees_v1';
-  var SHOP_DONE_MAP_KEY        = 'sejong_shopping_done_map_v109';
-  var BASKET_CACHE_KEY         = 'sejong_fast_basket_cache_v1';
-  var ARCHIVE_CACHE_KEY        = 'sejong_fast_archive_cache_v1';
-  var CONFIRMED_ONLY_DATES_KEY = 'sejong_confirmed_only_dates_v105';
-  var MSG_MENU_CONFIRMED       = '식단이 확정 되었습니다.';
-  var MSG_SHOPPING_DONE        = '장보기 완료되어 수정이 안됩니다.';
+<script id="sejongPatchScriptV11_All">
+(function applyUnifiedMasterPatchV11All() {
+  var SHOPPING_STORAGE_KEY = 'sejong_shopping_trees_v1';
+  var SHOP_DONE_MAP_KEY    = 'sejong_shopping_done_map_v109';
+  var BASKET_CACHE_KEY     = 'sejong_fast_basket_cache_v1';
+  var MSG_MENU_CONFIRMED   = '식단이 확정 되었습니다.';
+  var MSG_SHOPPING_DONE    = '장보기 완료되어 수정이 안됩니다.';
 
   function smileAlertV11(msg) { return showCustomAlert(msg, '😊'); }
 
@@ -14021,7 +14180,7 @@
   }
 
   // =========================================================================
-  // 1. 내부 ID(custom_..., csv_...) 판별 및 정상 메뉴명 복구 엔진 (추가사항 1)
+  // 1. 내부 ID(custom_..., csv_...) 판별 및 정상 메뉴명 복구 엔진
   // =========================================================================
   window.isInternalIdStringV11 = function(str) {
     var s = String(str || '').trim();
@@ -14031,22 +14190,13 @@
 
   window.resolveDishDisplayNameV11 = function(dishId, hintName) {
     var targetId = String(dishId || '').trim();
-
-    // 1순위: 현재 반찬 바구니(masterBasket)에서 ID로 조회
     if (Array.isArray(masterBasket)) {
       var found = masterBasket.find(function(d) { return d && String(d.id) === targetId; });
-      if (found && found.name && !window.isInternalIdStringV11(found.name)) {
-        return String(found.name).trim();
-      }
+      if (found && found.name && !window.isInternalIdStringV11(found.name)) return String(found.name).trim();
     }
-
-    // 2순위: 전달받은 힌트 이름이 정상 문자열이면 사용
     var cleanHint = String(hintName || '').trim();
-    if (cleanHint && !window.isInternalIdStringV11(cleanHint)) {
-      return cleanHint;
-    }
+    if (cleanHint && !window.isInternalIdStringV11(cleanHint)) return cleanHint;
 
-    // 3순위: 지난 식단 기록(archiveList)의 장보기 트리에서 정상 이름 검색
     if (Array.isArray(archiveList)) {
       for (var i = 0; i < archiveList.length; i++) {
         var arch = archiveList[i];
@@ -14058,8 +14208,6 @@
         }
       }
     }
-
-    // 4순위: 로컬 저장된 다른 날짜 장보기 트리에서 검색
     var map = window.shoppingTreesMap || {};
     var keys = Object.keys(map);
     for (var k = 0; k < keys.length; k++) {
@@ -14071,11 +14219,7 @@
         if (matchedG) return String(matchedG.name).trim();
       }
     }
-
-    // 최후 폴백: 절대 custom_... 같은 내부 ID를 그대로 노출하지 않음
-    if (window.isInternalIdStringV11(targetId)) {
-      return '등록 반찬';
-    }
+    if (window.isInternalIdStringV11(targetId)) return '등록 반찬';
     return targetId || '등록 반찬';
   };
 
@@ -14090,39 +14234,23 @@
     var txt = String(rawChunk || '').trim();
     if (!txt || txt === '기본 조리' || txt === '적당량') return null;
 
-    // 1) 끝부분 괄호 수량 패턴: 예) "돼지고기(25kg)" -> name:"돼지고기", qty:"25kg"
     var parenMatch = txt.match(/^(.*?)\s*\(([^()]*\d[^()]*)\)\s*$/);
     if (parenMatch && parenMatch[1].trim()) {
-      return {
-        name: parenMatch[1].trim(),
-        qty: parenMatch[2].trim()
-      };
+      return { name: parenMatch[1].trim(), qty: parenMatch[2].trim() };
     }
-
-    // 2) 공백 + 숫자/단위 패턴: 예) "양파 5kg", "식용유 18L", "당근 3박스"
     var spaceMatch = txt.match(REG_END_QTY_SPACE);
     if (spaceMatch && spaceMatch[1].trim()) {
-      return {
-        name: spaceMatch[1].trim(),
-        qty: spaceMatch[2].trim()
-      };
+      return { name: spaceMatch[1].trim(), qty: spaceMatch[2].trim() };
     }
-
-    // 3) 띄어쓰기 없이 붙은 수량: 예) "대파2단", "마늘1kg"
     var tightMatch = txt.match(REG_END_QTY_TIGHT);
     if (tightMatch && tightMatch[1].trim()) {
-      return {
-        name: tightMatch[1].trim(),
-        qty: tightMatch[2].trim()
-      };
+      return { name: tightMatch[1].trim(), qty: tightMatch[2].trim() };
     }
-
     return { name: txt, qty: '' };
   };
 
   window.parseLegacyIngredientsV11 = function(rawStr) {
     if (!rawStr) return [];
-    // 쉼표(,), 줄바꿈, 그리고 숫자가 바로 이어지지 않는 슬래시(/)로 분리 (1/2개 보호)
     var chunks = String(rawStr)
       .split(/(?:,|\/(?![0-9])|\r?\n)+/)
       .map(function(s) { return s.trim(); })
@@ -14132,41 +14260,26 @@
     chunks.forEach(function(ch, idx) {
       var parsed = window.splitIngredientNameAndQtyV11(ch);
       if (parsed && parsed.name) {
-        result.push({
-          id: makeIngIdV11(idx),
-          name: parsed.name,
-          qty: parsed.qty || ''
-        });
+        result.push({ id: makeIngIdV11(idx), name: parsed.name, qty: parsed.qty || '' });
       }
     });
     return result;
   };
 
-  // 재료 배열 -> 하위호환 필드(note, kg, remark, recipe) 동기화
   window.syncDishDerivedFieldsV11 = function(dish) {
     if (!dish) return dish;
     var cleanIngs = Array.isArray(dish.ingredients)
       ? dish.ingredients
           .filter(function(it) { return it && String(it.name || '').trim().length > 0; })
           .map(function(it, idx) {
-            return {
-              id: it.id || makeIngIdV11(idx),
-              name: String(it.name || '').trim(),
-              qty: String(it.qty || '').trim()
-            };
+            return { id: it.id || makeIngIdV11(idx), name: String(it.name || '').trim(), qty: String(it.qty || '').trim() };
           })
       : [];
 
     dish.ingredients = cleanIngs;
-    dish.note = cleanIngs.map(function(it) {
-      return it.qty ? (it.name + ' ' + it.qty) : it.name;
-    }).join(', ');
-
-    if (cleanIngs.length > 0 && cleanIngs[0].qty) {
-      dish.kg = cleanIngs[0].qty;
-    } else if (!dish.kg) {
-      dish.kg = '적당량';
-    }
+    dish.note = cleanIngs.map(function(it) { return it.qty ? (it.name + ' ' + it.qty) : it.name; }).join(', ');
+    if (cleanIngs.length > 0 && cleanIngs[0].qty) dish.kg = cleanIngs[0].qty;
+    else if (!dish.kg) dish.kg = '적당량';
 
     var rawRemark = (dish.remark != null ? dish.remark : (dish.recipe != null ? dish.recipe : ''));
     var cleanRemark = String(rawRemark).trim();
@@ -14177,7 +14290,6 @@
     return dish;
   };
 
-  // 기존 DB 문서를 개별 재료 구조로 1회 자동 마이그레이션
   var migratedSyncedIdsV11 = new Set();
 
   window.ensureDishStructuredV11 = function(dish) {
@@ -14186,9 +14298,7 @@
 
     if (!Array.isArray(dish.ingredients)) {
       var parsed = [];
-      if (dish.note && String(dish.note).trim()) {
-        parsed = window.parseLegacyIngredientsV11(dish.note);
-      }
+      if (dish.note && String(dish.note).trim()) parsed = window.parseLegacyIngredientsV11(dish.note);
       if (parsed.length === 0 && dish.kg && dish.kg !== '적당량' && dish.kg !== '기본제공') {
         var bare = String(dish.name || '').replace(/\(👶\)/g, '').trim();
         if (bare && !window.isInternalIdStringV11(bare)) {
@@ -14198,15 +14308,10 @@
       dish.ingredients = parsed;
       changed = true;
     } else {
-      // 기존 ingredients 요소에 qty/id 누락 보정
       dish.ingredients = dish.ingredients
         .filter(function(it) { return it && String(it.name || '').trim(); })
         .map(function(it, idx) {
-          return {
-            id: it.id || makeIngIdV11(idx),
-            name: String(it.name || '').trim(),
-            qty: String(it.qty || '').trim()
-          };
+          return { id: it.id || makeIngIdV11(idx), name: String(it.name || '').trim(), qty: String(it.qty || '').trim() };
         });
     }
 
@@ -14222,7 +14327,7 @@
 
   window.migrateAllBasketIngredientsV11 = function() {
     if (!Array.isArray(masterBasket) || masterBasket.length === 0) return;
-    var docsToUpdateInCloud = [];
+    var docsToUpdate = [];
 
     masterBasket.forEach(function(dish) {
       if (!dish || !dish.id) return;
@@ -14230,25 +14335,20 @@
       var changed = window.ensureDishStructuredV11(dish);
       if (changed && !migratedSyncedIdsV11.has(String(dish.id))) {
         migratedSyncedIdsV11.add(String(dish.id));
-        docsToUpdateInCloud.push(dish);
+        docsToUpdate.push(dish);
       }
     });
 
-    if (docsToUpdateInCloud.length > 0) {
+    if (docsToUpdate.length > 0) {
       try { localStorage.setItem(BASKET_CACHE_KEY, JSON.stringify(masterBasket)); } catch (e) {}
-      // 관리자 로그인 + 클라우드 연결 시 기존 DB를 새 구조로 자동 안전 이관
       if (typeof db !== 'undefined' && db && typeof isLeader !== 'undefined' && isLeader) {
         try {
-          for (var c = 0; c < docsToUpdateInCloud.length; c += 300) {
-            var chunk = docsToUpdateInCloud.slice(c, c + 300);
+          for (var c = 0; c < docsToUpdate.length; c += 300) {
+            var chunk = docsToUpdate.slice(c, c + 300);
             var batch = db.batch();
             chunk.forEach(function(d) {
               batch.set(db.collection('basket').doc(String(d.id)), {
-                ingredients: d.ingredients,
-                remark: d.remark,
-                recipe: d.recipe,
-                note: d.note,
-                kg: d.kg
+                ingredients: d.ingredients, remark: d.remark, recipe: d.recipe, note: d.note, kg: d.kg
               }, { merge: true });
             });
             batch.commit().catch(function() {});
@@ -14258,26 +14358,34 @@
     }
   };
 
-  // 반찬 바구니 카드 보조 문구: 첫 번째 재료 요약 (컨펌 5-2)
   window.getFirstIngredientSummaryV11 = function(dish) {
     if (!dish) return '';
     window.ensureDishStructuredV11(dish);
     var ings = dish.ingredients || [];
-    if (ings.length === 0) {
-      return (dish.kg && dish.kg !== '적당량') ? dish.kg : '';
-    }
+    if (ings.length === 0) return (dish.kg && dish.kg !== '적당량') ? dish.kg : '';
     var first = ings[0];
     var baseLabel = first.qty ? (first.name + ' ' + first.qty) : first.name;
-    if (ings.length > 1) {
-      return baseLabel + ' 외 ' + (ings.length - 1) + '건';
-    }
-    return baseLabel;
+    return ings.length > 1 ? (baseLabel + ' 외 ' + (ings.length - 1) + '건') : baseLabel;
   };
 
   // =========================================================================
-  // 3. 직접등록(#addDishModal) & 메뉴 세부수정(#dishDetailModal) UI 통일 개편
-  //    - 카테고리 -> 반찬 메뉴이름 -> 재료이름 + 준비량(기본 3줄, +재료추가) -> 비고
+  // 3. 문구 정리 ('메인' → '반찬', '+반찬등록' → '반찬등록') + 3줄 재료 입력 UI
   // =========================================================================
+  function applyLabelRenamesV111() {
+    var mainTab = document.getElementById('tab-메인반찬');
+    if (mainTab) mainTab.textContent = '반찬';
+
+    document.querySelectorAll('#addDishModal button[data-cat="메인반찬"], #dishDetailModal button[data-cat="메인반찬"]').forEach(function(btn) {
+      btn.textContent = '반찬';
+    });
+
+    var addDropBtn = document.querySelector('#basketSlideDropdown button[onclick*="\'add\'"] span:first-child');
+    if (addDropBtn) addDropBtn.textContent = '반찬등록';
+
+    var addModalTitle = document.querySelector('#addDishModal h3');
+    if (addModalTitle) addModalTitle.textContent = '반찬등록';
+  }
+
   function createIngredientRowElementV11(containerId, initName, initQty, readOnlyMode) {
     var row = document.createElement('div');
     row.className = 'v11-ing-row';
@@ -14308,11 +14416,7 @@
     delBtn.onclick = function() {
       var box = document.getElementById(containerId);
       if (!box) return;
-      if (box.children.length <= 1) {
-        nameInp.value = '';
-        qtyInp.value = '';
-        return;
-      }
+      if (box.children.length <= 1) { nameInp.value = ''; qtyInp.value = ''; return; }
       row.remove();
     };
 
@@ -14330,9 +14434,7 @@
     box.scrollTop = box.scrollHeight;
     if (shouldFocus) {
       var inp = row.querySelector('.v11-ing-name-field');
-      if (inp) {
-        try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); }
-      }
+      if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }
     }
   };
 
@@ -14341,7 +14443,6 @@
     if (!box) return;
     box.innerHTML = '';
     var list = Array.isArray(ingredientsArr) ? ingredientsArr.slice() : [];
-    // 처음에는 최소 3줄 표시 (기존 재료가 3개 이상이면 모두 표시)
     var minRows = Math.max(3, list.length);
     for (var i = 0; i < minRows; i++) {
       var item = list[i] || { name: '', qty: '' };
@@ -14352,28 +14453,24 @@
   window.collectIngRowsV11 = function(containerId) {
     var box = document.getElementById(containerId);
     if (!box) return [];
-    var rows = box.querySelectorAll('.v11-ing-row');
     var collected = [];
-    rows.forEach(function(row, idx) {
+    box.querySelectorAll('.v11-ing-row').forEach(function(row, idx) {
       var nEl = row.querySelector('.v11-ing-name-field');
       var qEl = row.querySelector('.v11-ing-qty-field');
       var nVal = nEl ? String(nEl.value || '').trim() : '';
       var qVal = qEl ? String(qEl.value || '').trim() : '';
-      if (nVal) {
-        collected.push({ id: makeIngIdV11(idx), name: nVal, qty: qVal });
-      }
+      if (nVal) collected.push({ id: makeIngIdV11(idx), name: nVal, qty: qVal });
     });
     return collected;
   };
 
-  // [UI 재구성 A] #addDishModal (반찬 바구니 직접등록)
   function upgradeAddDishModalDOMV11() {
     var modal = document.getElementById('addDishModal');
     if (!modal) return;
     modal.innerHTML =
       '<div class="bg-white rounded-2xl p-4 shadow-2xl border-2 border-emerald-300 v11-modal-card">' +
         '<div class="flex justify-between items-center pb-2 border-b border-slate-100 shrink-0">' +
-          '<h3 class="text-sm font-black text-emerald-900">＋ 새로운 반찬 직접 등록</h3>' +
+          '<h3 class="text-sm font-black text-emerald-900">반찬등록</h3>' +
           '<button type="button" onclick="closeAddDishModal()" class="text-slate-400 hover:text-slate-700 font-bold px-1">✕</button>' +
         '</div>' +
         '<div class="v11-modal-body space-y-2.5 my-2.5 text-xs">' +
@@ -14382,7 +14479,7 @@
             '<input type="hidden" id="newDishCat" value="밥/국">' +
             '<div id="newDishCatCustomGroup" class="grid grid-cols-5 gap-1 text-[11px] font-bold text-center">' +
               '<button type="button" onclick="selectCustomNewDishCat(\'밥/국\')" data-cat="밥/국" class="new-dish-cat-btn py-1.5 rounded-lg border-2 border-slate-800 bg-slate-800 text-white font-extrabold">밥/국</button>' +
-              '<button type="button" onclick="selectCustomNewDishCat(\'메인반찬\')" data-cat="메인반찬" class="new-dish-cat-btn py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600">메인</button>' +
+              '<button type="button" onclick="selectCustomNewDishCat(\'메인반찬\')" data-cat="메인반찬" class="new-dish-cat-btn py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600">반찬</button>' +
               '<button type="button" onclick="selectCustomNewDishCat(\'어린이반찬\')" data-cat="어린이반찬" class="new-dish-cat-btn py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600">어린이</button>' +
               '<button type="button" onclick="selectCustomNewDishCat(\'일반/김치\')" data-cat="일반/김치" class="new-dish-cat-btn py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600">일반/김치</button>' +
               '<button type="button" onclick="selectCustomNewDishCat(\'사이드메뉴\')" data-cat="사이드메뉴" class="new-dish-cat-btn py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600">사이드</button>' +
@@ -14407,23 +14504,20 @@
             '<textarea id="newDishRemark" rows="2" placeholder="특이사항 또는 참고 메모" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium text-slate-800 bg-slate-50/50 focus:bg-white focus:outline-none focus:border-emerald-500 resize-none"></textarea>' +
           '</div>' +
         '</div>' +
-        '<div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 shrink-0">' +
+        '<div id="addDishFooterRowV111" class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 shrink-0">' +
           '<button type="button" onclick="closeAddDishModal()" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-extrabold py-2 rounded-xl text-xs transition active:scale-95">취소</button>' +
           '<button type="button" onclick="createNewDishInBasket()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2 rounded-xl text-xs shadow-2xs transition active:scale-95">등록</button>' +
         '</div>' +
       '</div>';
   }
 
-  // [UI 재구성 B] #dishDetailModal (식판 메뉴 세부사항 설정)
   window.selectDetailDishCatV11 = function(catVal) {
     var hiddenEl = document.getElementById('detailCat');
     if (hiddenEl) hiddenEl.value = catVal;
     document.querySelectorAll('.detail-dish-cat-btn').forEach(function(btn) {
-      if (btn.getAttribute('data-cat') === catVal) {
-        btn.className = 'detail-dish-cat-btn py-1.5 rounded-lg border-2 border-slate-800 bg-slate-800 text-white font-extrabold';
-      } else {
-        btn.className = 'detail-dish-cat-btn py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600';
-      }
+      btn.className = (btn.getAttribute('data-cat') === catVal)
+        ? 'detail-dish-cat-btn py-1.5 rounded-lg border-2 border-slate-800 bg-slate-800 text-white font-extrabold'
+        : 'detail-dish-cat-btn py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600';
     });
   };
 
@@ -14442,7 +14536,7 @@
             '<input type="hidden" id="detailCat" value="밥/국">' +
             '<div id="detailCatCustomGroup" class="grid grid-cols-5 gap-1 text-[11px] font-bold text-center">' +
               '<button type="button" onclick="selectDetailDishCatV11(\'밥/국\')" data-cat="밥/국" class="detail-dish-cat-btn py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600">밥/국</button>' +
-              '<button type="button" onclick="selectDetailDishCatV11(\'메인반찬\')" data-cat="메인반찬" class="detail-dish-cat-btn py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600">메인</button>' +
+              '<button type="button" onclick="selectDetailDishCatV11(\'메인반찬\')" data-cat="메인반찬" class="detail-dish-cat-btn py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600">반찬</button>' +
               '<button type="button" onclick="selectDetailDishCatV11(\'어린이반찬\')" data-cat="어린이반찬" class="detail-dish-cat-btn py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600">어린이</button>' +
               '<button type="button" onclick="selectDetailDishCatV11(\'일반/김치\')" data-cat="일반/김치" class="detail-dish-cat-btn py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600">일반/김치</button>' +
               '<button type="button" onclick="selectDetailDishCatV11(\'사이드메뉴\')" data-cat="사이드메뉴" class="detail-dish-cat-btn py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600">사이드</button>' +
@@ -14476,30 +14570,51 @@
 
   upgradeAddDishModalDOMV11();
   upgradeDishDetailModalDOMV11();
+  applyLabelRenamesV111();
 
-  // 직접등록 모달 열기/저장
+  // =========================================================================
+  // 4. 반찬등록 신규/수정 모드 + 확인창 [수정(연분홍)] [예] [아니요] + 바구니 강조
+  // =========================================================================
+  window.activeConfirmDishIdV111      = null;
+  window.addDishModalEditTargetIdV111 = null;
+  window.highlightedBasketDishIdV111  = null;
+
+  function setAddDishModalFooterModeV111(isEditMode) {
+    var footer = document.getElementById('addDishFooterRowV111');
+    var titleEl = document.querySelector('#addDishModal h3');
+    if (titleEl) titleEl.textContent = '반찬등록';
+    if (!footer) return;
+
+    if (isEditMode) {
+      footer.innerHTML =
+        '<button type="button" onclick="closeAddDishModal()" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-extrabold py-2 rounded-xl text-xs transition active:scale-95 whitespace-nowrap">닫기</button>' +
+        '<button type="button" onclick="saveEditedDishAndAddToTrayV111()" style="background-color: #1e3a8a;" class="hover:opacity-95 text-white font-extrabold py-2 rounded-xl text-xs shadow-2xs transition active:scale-95 whitespace-nowrap">수정후 식판올리기</button>';
+    } else {
+      footer.innerHTML =
+        '<button type="button" onclick="closeAddDishModal()" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-extrabold py-2 rounded-xl text-xs transition active:scale-95 whitespace-nowrap">취소</button>' +
+        '<button type="button" onclick="createNewDishInBasket()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2 rounded-xl text-xs shadow-2xs transition active:scale-95 whitespace-nowrap">등록</button>';
+    }
+  }
+
   openAddDishModal = function() {
+    window.addDishModalEditTargetIdV111 = null;
     selectCustomNewDishCat(currentCat || '밥/국');
     var nameEl = document.getElementById('newDishName');
     var remarkEl = document.getElementById('newDishRemark');
     if (nameEl) nameEl.value = '';
     if (remarkEl) remarkEl.value = '';
     window.renderIngRowsV11('addDishIngRows', [], false);
+    applyLabelRenamesV111();
+    setAddDishModalFooterModeV111(false);
     document.getElementById('addDishModal').classList.remove('hidden');
   };
 
   createNewDishInBasket = async function() {
-    if (!isLeader) {
-      closeAddDishModal();
-      return await smileAlertV11(MSG_MENU_CONFIRMED);
-    }
+    if (!isLeader) { closeAddDishModal(); return await smileAlertV11(MSG_MENU_CONFIRMED); }
     var cat = (document.getElementById('newDishCat') && document.getElementById('newDishCat').value) || '밥/국';
     var nameEl = document.getElementById('newDishName');
     var name = nameEl ? String(nameEl.value || '').trim() : '';
-    if (!name) {
-      await showCustomAlert('반찬 메뉴이름을 입력해주세요.', '✏️');
-      return;
-    }
+    if (!name) { await showCustomAlert('반찬 메뉴이름을 입력해주세요.', '✏️'); return; }
     if (cat === '어린이반찬' && name.indexOf('👶') === -1) name += '(👶)';
 
     var ingredients = window.collectIngRowsV11('addDishIngRows');
@@ -14507,22 +14622,16 @@
     var remarkStr = remarkEl ? String(remarkEl.value || '').trim() : '';
 
     var newDish = {
-      id: 'custom_' + Date.now(),
-      cat: cat,
-      name: name,
-      ingredients: ingredients,
-      remark: remarkStr,
-      recipe: remarkStr,
+      id: 'custom_' + Date.now(), cat: cat, name: name,
+      ingredients: ingredients, remark: remarkStr, recipe: remarkStr,
       kg: (ingredients[0] && ingredients[0].qty) ? ingredients[0].qty : '적당량',
-      price: 0,
-      createdAt: Date.now()
+      price: 0, createdAt: Date.now()
     };
     window.syncDishDerivedFieldsV11(newDish);
 
     masterBasket.unshift(newDish);
     currentCat = cat;
     currentTrayIds.push(newDish.id);
-
     try { localStorage.setItem(BASKET_CACHE_KEY, JSON.stringify(masterBasket)); } catch (e) {}
 
     if (db) {
@@ -14537,7 +14646,95 @@
     renderBasket();
   };
 
-  // 식판 메뉴 세부설정 모달 열기/저장
+  window.openEditFromConfirmModalV111 = async function() {
+    var confirmModal = document.getElementById('removeTrayConfirmModal');
+    if (confirmModal) confirmModal.classList.add('hidden');
+    if (!isLeader) { await smileAlertV11(MSG_MENU_CONFIRMED); return; }
+
+    var targetId = window.activeConfirmDishIdV111 || pendingRemoveDishId;
+    if (!targetId) return;
+    var item = (masterBasket || []).find(function(d) { return d && String(d.id) === String(targetId); });
+    if (!item) return;
+
+    window.ensureDishStructuredV11(item);
+    window.addDishModalEditTargetIdV111 = item.id;
+    applyLabelRenamesV111();
+    setAddDishModalFooterModeV111(true);
+
+    selectCustomNewDishCat(item.cat || '밥/국');
+    var nameEl = document.getElementById('newDishName');
+    var remarkEl = document.getElementById('newDishRemark');
+    if (nameEl) nameEl.value = item.name || '';
+    if (remarkEl) remarkEl.value = item.remark || '';
+    window.renderIngRowsV11('addDishIngRows', item.ingredients || [], false);
+    document.getElementById('addDishModal').classList.remove('hidden');
+  };
+
+  window.saveEditedDishAndAddToTrayV111 = async function() {
+    if (!isLeader) { closeAddDishModal(); await smileAlertV11(MSG_MENU_CONFIRMED); return; }
+    var targetId = window.addDishModalEditTargetIdV111;
+    var item = (masterBasket || []).find(function(d) { return d && String(d.id) === String(targetId); });
+    if (!item) { closeAddDishModal(); return; }
+
+    var newCat = (document.getElementById('newDishCat') && document.getElementById('newDishCat').value) || item.cat || '밥/국';
+    var nameEl = document.getElementById('newDishName');
+    var newName = nameEl ? String(nameEl.value || '').trim() : '';
+    if (!newName) { await showCustomAlert('반찬 메뉴이름을 입력해주세요.', '✏️'); return; }
+    if (newCat === '어린이반찬' && newName.indexOf('👶') === -1) newName += '(👶)';
+
+    item.cat = newCat;
+    item.name = newName;
+    item.ingredients = window.collectIngRowsV11('addDishIngRows');
+    item.remark = String((document.getElementById('newDishRemark') && document.getElementById('newDishRemark').value) || '').trim();
+    window.syncDishDerivedFieldsV11(item);
+
+    if (!currentTrayIds.includes(item.id)) currentTrayIds.push(item.id);
+    if (typeof window.sortTrayIdsByCategoryOrder === 'function') window.sortTrayIdsByCategoryOrder(currentTrayIds);
+    window.newlyAddedTrayDishId = item.id;
+    window.trayHighlightLockUntil = Date.now() + 750;
+
+    currentCat = item.cat;
+    window.highlightedBasketDishIdV111 = item.id;
+
+    // 현재 날짜 장보기 트리 미완료 시 즉시 동기화
+    var curEl = document.getElementById('currentDate');
+    var cleanDate = normalizeCompactDateStr(curEl ? curEl.value : getCurrentWeekSundayString());
+    var trees = window.shoppingTreesMap || {};
+    if (trees[cleanDate] && Array.isArray(trees[cleanDate].groups) && !trees[cleanDate].shoppingCompleted) {
+      var grp = trees[cleanDate].groups.find(function(g) { return String(g.id) === String(item.id); });
+      if (grp) {
+        grp.name = item.name;
+        grp.memo = item.remark || '';
+        grp.items = (item.ingredients || []).map(function(ing) {
+          var prevIt = (grp.items || []).find(function(x) { return x && x.name === ing.name; });
+          return { id: ing.id, name: ing.name, qty: ing.qty || '', checked: Boolean(prevIt && prevIt.checked) };
+        });
+        try { localStorage.setItem(SHOPPING_STORAGE_KEY, JSON.stringify(trees)); } catch (e) {}
+      }
+    }
+
+    try { localStorage.setItem(BASKET_CACHE_KEY, JSON.stringify(masterBasket)); } catch (e) {}
+    window.addDishModalEditTargetIdV111 = null;
+    closeAddDishModal();
+    renderTray();
+    renderBasket();
+    renderArchiveGrid();
+
+    if (db) {
+      setCloudStatusLamp('saving');
+      try {
+        await db.collection('basket').doc(String(item.id)).set(item, { merge: true });
+        setCloudStatusLamp('connected');
+      } catch (err) { setCloudStatusLamp('disconnected'); }
+    }
+    await syncCurrentStateToDb();
+
+    var trayBox = document.getElementById('trayCardBox');
+    if (trayBox) {
+      requestAnimationFrame(function() { trayBox.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    }
+  };
+
   openDishDetailModal = function(id) {
     editingDishId = id;
     var item = (masterBasket || []).find(function(d) { return String(d.id) === String(id); });
@@ -14552,21 +14749,15 @@
 
     if (nameEl) { nameEl.value = item.name || ''; nameEl.readOnly = readOnly; }
     if (remarkEl) { remarkEl.value = item.remark || ''; remarkEl.readOnly = readOnly; }
-    if (addBtn) { addBtn.style.display = readOnly ? 'none' : ''; }
-
-    document.querySelectorAll('.detail-dish-cat-btn').forEach(function(b) {
-      b.disabled = readOnly;
-    });
+    if (addBtn) addBtn.style.display = readOnly ? 'none' : '';
+    document.querySelectorAll('.detail-dish-cat-btn').forEach(function(b) { b.disabled = readOnly; });
 
     window.renderIngRowsV11('detailDishIngRows', item.ingredients || [], readOnly);
     document.getElementById('dishDetailModal').classList.remove('hidden');
   };
 
   saveDishDetail = async function() {
-    if (!isLeader) {
-      closeDishDetailModal();
-      return await smileAlertV11(MSG_MENU_CONFIRMED);
-    }
+    if (!isLeader) { closeDishDetailModal(); return await smileAlertV11(MSG_MENU_CONFIRMED); }
     var item = (masterBasket || []).find(function(d) { return String(d.id) === String(editingDishId); });
     if (item) {
       var newCat = (document.getElementById('detailCat') && document.getElementById('detailCat').value) || item.cat;
@@ -14580,7 +14771,6 @@
       item.remark = String(document.getElementById('detailRemark').value || '').trim();
       window.syncDishDerivedFieldsV11(item);
 
-      // 현재 날짜 장보기 트리가 아직 미완료 상태라면 해당 메뉴 그룹도 즉시 최신화
       var cleanDate = normalizeCompactDateStr((document.getElementById('currentDate') && document.getElementById('currentDate').value) || getCurrentWeekSundayString());
       var trees = window.shoppingTreesMap || {};
       if (trees[cleanDate] && Array.isArray(trees[cleanDate].groups) && !trees[cleanDate].shoppingCompleted) {
@@ -14590,12 +14780,7 @@
           grp.memo = item.remark || '';
           grp.items = (item.ingredients || []).map(function(ing) {
             var oldItem = (grp.items || []).find(function(x) { return x && x.name === ing.name; });
-            return {
-              id: ing.id || makeIngIdV11(0),
-              name: ing.name,
-              qty: ing.qty || '',
-              checked: Boolean(oldItem && oldItem.checked)
-            };
+            return { id: ing.id || makeIngIdV11(0), name: ing.name, qty: ing.qty || '', checked: Boolean(oldItem && oldItem.checked) };
           });
           try { localStorage.setItem(SHOPPING_STORAGE_KEY, JSON.stringify(trees)); } catch (e) {}
         }
@@ -14616,8 +14801,85 @@
     await syncCurrentStateToDb();
   };
 
+  function upgradeConfirmModalButtonsV111() {
+    var modal = document.getElementById('removeTrayConfirmModal');
+    if (!modal) return;
+    var btnRow = modal.querySelector('.flex.justify-center.gap-2, .grid.grid-cols-3');
+    if (!btnRow) return;
+
+    btnRow.className = 'grid grid-cols-3 gap-1.5 pt-1 whitespace-nowrap w-full';
+    btnRow.innerHTML =
+      '<button type="button" id="confirmModalEditBtnV111" onclick="openEditFromConfirmModalV111()" ' +
+        'class="bg-pink-100 hover:bg-pink-200 text-pink-900 border border-pink-300 font-extrabold py-1.5 px-1 rounded-lg text-xs transition active:scale-95 whitespace-nowrap">수정</button>' +
+      '<button type="button" onclick="confirmRemoveFromTray(true)" style="background-color: #1e3a8a;" ' +
+        'class="hover:opacity-95 text-white font-extrabold py-1.5 px-1 rounded-lg text-xs transition active:scale-95 whitespace-nowrap">예</button>' +
+      '<button type="button" onclick="confirmRemoveFromTray(false)" ' +
+        'class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold py-1.5 px-1 rounded-lg text-xs transition active:scale-95 whitespace-nowrap">아니요</button>';
+  }
+
+  function renderStructuredDishInfoBoxV11(dishId) {
+    var modal = document.getElementById('removeTrayConfirmModal');
+    var nameEl = document.getElementById('removeTrayTargetName');
+    if (!modal || !nameEl) return;
+
+    var infoBox = document.getElementById('removeTrayDishInfoBox');
+    if (!infoBox) {
+      infoBox = document.createElement('div');
+      infoBox.id = 'removeTrayDishInfoBox';
+      nameEl.parentNode.insertBefore(infoBox, nameEl.nextSibling);
+    }
+
+    var item = (masterBasket || []).find(function(d) { return String(d.id) === String(dishId); });
+    if (!item) { infoBox.classList.add('hidden'); infoBox.innerHTML = ''; return; }
+    window.ensureDishStructuredV11(item);
+
+    var ings = item.ingredients || [];
+    var remarkStr = String(item.remark || '').trim();
+    var rowsHtml = '';
+
+    if (ings.length > 0) {
+      var ingLinesHtml = ings.map(function(ing) {
+        var qtyPart = ing.qty ? ' <span class="text-[10.5px] font-medium text-slate-500">(' + escapeHtmlV11(ing.qty) + ')</span>' : '';
+        return '<div class="leading-snug">• ' + escapeHtmlV11(ing.name) + qtyPart + '</div>';
+      }).join('');
+      rowsHtml += '<div class="dish-info-row-v103"><span class="dish-info-tag-v103">재 료</span><div class="dish-info-val-v103 space-y-0.5">' + ingLinesHtml + '</div></div>';
+    }
+    if (remarkStr) {
+      rowsHtml += '<div class="dish-info-row-v103"><span class="dish-info-tag-v103">비 고</span><span class="dish-info-val-v103">' + escapeHtmlV11(remarkStr) + '</span></div>';
+    }
+    if (!rowsHtml) {
+      rowsHtml = '<div class="dish-info-row-v103"><span class="dish-info-tag-v103">정 보</span><span class="dish-info-val-v103 text-slate-400">등록된 재료 정보가 없습니다.</span></div>';
+    }
+    infoBox.innerHTML = rowsHtml;
+    infoBox.classList.remove('hidden');
+  }
+
+  var _prevReqAddV11 = window.requestAddToTrayV101;
+  window.requestAddToTrayV101 = function(id) {
+    window.activeConfirmDishIdV111 = id;
+    if (window.highlightedBasketDishIdV111 && String(window.highlightedBasketDishIdV111) === String(id)) {
+      window.highlightedBasketDishIdV111 = null;
+      renderBasket();
+    }
+    if (_prevReqAddV11) _prevReqAddV11(id);
+    renderStructuredDishInfoBoxV11(id);
+    upgradeConfirmModalButtonsV111();
+  };
+
+  var _prevReqRemV11 = window.requestRemoveFromTray;
+  window.requestRemoveFromTray = function(id) {
+    window.activeConfirmDishIdV111 = id;
+    if (window.highlightedBasketDishIdV111 && String(window.highlightedBasketDishIdV111) === String(id)) {
+      window.highlightedBasketDishIdV111 = null;
+      renderBasket();
+    }
+    if (_prevReqRemV11) _prevReqRemV11(id);
+    renderStructuredDishInfoBoxV11(id);
+    upgradeConfirmModalButtonsV111();
+  };
+
   // =========================================================================
-  // 4. 반찬 바구니 카드(첫 번째 재료 요약) & 확인창(분리된 재료 목록 + '비고') 개편
+  // 5. 반찬 바구니 렌더링 (첫 번째 재료 요약 + 수정 강조 테두리)
   // =========================================================================
   var _prevRenderTrayV11 = renderTray;
   renderTray = function() {
@@ -14627,6 +14889,7 @@
 
   renderBasket = function() {
     window.migrateAllBasketIngredientsV11();
+    applyLabelRenamesV111();
 
     Object.keys(catStyles).forEach(function(cat) {
       var btn = document.getElementById('tab-' + cat);
@@ -14647,29 +14910,22 @@
       ? (masterBasket || []).filter(function(d) {
           if (!d) return false;
           var ingJoined = (d.ingredients || []).map(function(i) { return (i.name || '') + ' ' + (i.qty || ''); }).join(' ');
-          return (d.name && d.name.indexOf(query) !== -1) ||
-                 (d.remark && d.remark.indexOf(query) !== -1) ||
-                 (d.note && d.note.indexOf(query) !== -1) ||
-                 (ingJoined.indexOf(query) !== -1);
+          return (d.name && d.name.indexOf(query) !== -1) || (d.remark && d.remark.indexOf(query) !== -1) ||
+                 (d.note && d.note.indexOf(query) !== -1) || (ingJoined.indexOf(query) !== -1);
         })
       : (masterBasket || []).filter(function(d) { return d && d.cat === currentCat; });
 
     filtered.forEach(function(dish) {
       var inTray = currentTrayIds.includes(dish.id);
       var isDelSelected = isBasketDeleteMode && selectedBasketDeleteIds.includes(dish.id);
+      var isEditedHi = window.highlightedBasketDishIdV111 && String(dish.id) === String(window.highlightedBasketDishIdV111);
       var catBadgeStyle = catStyles[dish.cat] ? catStyles[dish.cat].badge : 'bg-white text-slate-700 border-slate-200';
       var btn = document.createElement('button');
       btn.type = 'button';
 
-      var nameHtml = (typeof highlightTextWithYellow === 'function')
-        ? highlightTextWithYellow(dish.name || '', query)
-        : escapeHtmlV11(dish.name || '');
-
-      // 컨펌 5-2: 첫 번째 재료 요약 표시 (예: "앞다리 25kg 외 2건")
+      var nameHtml = (typeof highlightTextWithYellow === 'function') ? highlightTextWithYellow(dish.name || '', query) : escapeHtmlV11(dish.name || '');
       var summaryRaw = window.getFirstIngredientSummaryV11(dish);
-      var summaryHtml = (typeof highlightTextWithYellow === 'function')
-        ? highlightTextWithYellow(summaryRaw, query)
-        : escapeHtmlV11(summaryRaw);
+      var summaryHtml = (typeof highlightTextWithYellow === 'function') ? highlightTextWithYellow(summaryRaw, query) : escapeHtmlV11(summaryRaw);
 
       if (isBasketDeleteMode) {
         btn.onclick = function() { toggleSelectDishForDelete(dish.id); };
@@ -14677,105 +14933,32 @@
           ? 'flex justify-between items-center px-1.5 py-1 rounded-lg bg-rose-100 border-2 border-rose-500 text-rose-950 text-xs font-extrabold text-left whitespace-nowrap overflow-hidden'
           : 'flex justify-between items-center px-1.5 py-1 rounded-lg bg-white border border-rose-200 text-slate-700 text-xs font-medium text-left whitespace-nowrap overflow-hidden';
         btn.innerHTML =
-          '<div class="truncate pr-0.5 min-w-0 flex-1">' +
-            '<p class="truncate text-[11.5px] leading-tight">' + nameHtml + '</p>' +
-            '<p class="text-[9.5px] text-slate-500 font-normal truncate leading-tight">' + summaryHtml + '</p>' +
-          '</div>' +
+          '<div class="truncate pr-0.5 min-w-0 flex-1"><p class="truncate text-[11.5px] leading-tight">' + nameHtml + '</p><p class="text-[9.5px] text-slate-500 font-normal truncate leading-tight">' + summaryHtml + '</p></div>' +
           '<span class="text-[9px] whitespace-nowrap shrink-0 ml-0.5 ' + (isDelSelected ? 'text-rose-700 font-extrabold' : 'text-slate-400') + '">' + (isDelSelected ? '☑️' : '☐') + '</span>';
       } else {
         btn.onclick = function() { toggleDishInTray(dish.id); };
-        btn.className = inTray
+        btn.className = (inTray
           ? 'flex justify-between items-center px-1.5 py-1 rounded-lg ' + catBadgeStyle + ' border-2 border-slate-400 text-slate-900 text-xs font-extrabold text-left whitespace-nowrap overflow-hidden'
-          : 'flex justify-between items-center px-1.5 py-1 rounded-lg ' + catBadgeStyle + ' border hover:border-slate-300 text-slate-700 text-xs font-medium text-left whitespace-nowrap overflow-hidden';
+          : 'flex justify-between items-center px-1.5 py-1 rounded-lg ' + catBadgeStyle + ' border hover:border-slate-300 text-slate-700 text-xs font-medium text-left whitespace-nowrap overflow-hidden') +
+          (isEditedHi ? ' v111-basket-edited-highlight' : '');
 
         var slimActionBadge = inTray
           ? '<span class="inline-flex items-center justify-center whitespace-nowrap text-[8.5px] leading-none font-extrabold text-rose-600 bg-rose-50/90 border border-rose-200 rounded-xs px-[3px] py-[1.5px] shrink-0 ml-0.5 tracking-tighter">－제외</span>'
           : '<span class="inline-flex items-center justify-center whitespace-nowrap text-[8.5px] leading-none font-extrabold text-emerald-700 bg-emerald-50/90 border border-emerald-200 rounded-xs px-[3px] py-[1.5px] shrink-0 ml-0.5 tracking-tighter">＋담기</span>';
 
         btn.innerHTML =
-          '<div class="truncate pr-0.5 min-w-0 flex-1">' +
-            '<p class="truncate text-[11.5px] leading-tight">' + nameHtml + '</p>' +
-            '<p class="text-[9.5px] text-slate-500 font-normal truncate leading-tight">' + summaryHtml + '</p>' +
-          '</div>' +
+          '<div class="truncate pr-0.5 min-w-0 flex-1"><p class="truncate text-[11.5px] leading-tight">' + nameHtml + '</p><p class="text-[9.5px] text-slate-500 font-normal truncate leading-tight">' + summaryHtml + '</p></div>' +
           slimActionBadge;
       }
       listEl.appendChild(btn);
+      if (isEditedHi) {
+        try { btn.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+      }
     });
   };
 
-  // 확인창(#removeTrayConfirmModal): 분리된 재료 목록 + '비고' 표시
-  function renderStructuredDishInfoBoxV11(dishId) {
-    var modal = document.getElementById('removeTrayConfirmModal');
-    var nameEl = document.getElementById('removeTrayTargetName');
-    if (!modal || !nameEl) return;
-
-    var infoBox = document.getElementById('removeTrayDishInfoBox');
-    if (!infoBox) {
-      infoBox = document.createElement('div');
-      infoBox.id = 'removeTrayDishInfoBox';
-      nameEl.parentNode.insertBefore(infoBox, nameEl.nextSibling);
-    }
-
-    var item = (masterBasket || []).find(function(d) { return String(d.id) === String(dishId); });
-    if (!item) {
-      infoBox.classList.add('hidden');
-      infoBox.innerHTML = '';
-      return;
-    }
-    window.ensureDishStructuredV11(item);
-
-    var ings = item.ingredients || [];
-    var remarkStr = String(item.remark || '').trim();
-    var rowsHtml = '';
-
-    if (ings.length > 0) {
-      var ingLinesHtml = ings.map(function(ing) {
-        var qtyPart = ing.qty
-          ? ' <span class="text-[10.5px] font-medium text-slate-500">(' + escapeHtmlV11(ing.qty) + ')</span>'
-          : '';
-        return '<div class="leading-snug">• ' + escapeHtmlV11(ing.name) + qtyPart + '</div>';
-      }).join('');
-      rowsHtml +=
-        '<div class="dish-info-row-v103">' +
-          '<span class="dish-info-tag-v103">재 료</span>' +
-          '<div class="dish-info-val-v103 space-y-0.5">' + ingLinesHtml + '</div>' +
-        '</div>';
-    }
-
-    if (remarkStr) {
-      rowsHtml +=
-        '<div class="dish-info-row-v103">' +
-          '<span class="dish-info-tag-v103">비 고</span>' +
-          '<span class="dish-info-val-v103">' + escapeHtmlV11(remarkStr) + '</span>' +
-        '</div>';
-    }
-
-    if (!rowsHtml) {
-      rowsHtml =
-        '<div class="dish-info-row-v103">' +
-          '<span class="dish-info-tag-v103">정 보</span>' +
-          '<span class="dish-info-val-v103 text-slate-400">등록된 재료 정보가 없습니다.</span>' +
-        '</div>';
-    }
-
-    infoBox.innerHTML = rowsHtml;
-    infoBox.classList.remove('hidden');
-  }
-
-  var _prevReqAddV11 = window.requestAddToTrayV101;
-  window.requestAddToTrayV101 = function(id) {
-    if (_prevReqAddV11) _prevReqAddV11(id);
-    renderStructuredDishInfoBoxV11(id);
-  };
-
-  var _prevReqRemV11 = window.requestRemoveFromTray;
-  window.requestRemoveFromTray = function(id) {
-    if (_prevReqRemV11) _prevReqRemV11(id);
-    renderStructuredDishInfoBoxV11(id);
-  };
-
   // =========================================================================
-  // 5. 장보기 목록 1:1 개별 재료 트리 연동 + custom_ 차단 + A안(장보기 완료 시 바구니 DB 반영)
+  // 6. 장보기 목록 1:1 개별 재료 트리 연동 + custom_ 차단 + A안(장보기 완료 시 바구니 DB 반영)
   // =========================================================================
   function getActiveCleanDateV11() {
     var curEl = document.getElementById('currentDate');
@@ -14801,10 +14984,8 @@
   }
 
   function loadDoneMapV11() {
-    try {
-      var raw = localStorage.getItem(SHOP_DONE_MAP_KEY);
-      return raw ? (JSON.parse(raw) || {}) : {};
-    } catch (e) { return {}; }
+    try { var raw = localStorage.getItem(SHOP_DONE_MAP_KEY); return raw ? (JSON.parse(raw) || {}) : {}; }
+    catch (e) { return {}; }
   }
 
   function saveDoneMapV11(doneMap) {
@@ -14813,10 +14994,8 @@
 
   function formatItemFullLabelV11(it) {
     if (!it) return '';
-    var n = String(it.name || '').trim();
-    var q = String(it.qty || '').trim();
+    var n = String(it.name || '').trim(), q = String(it.qty || '').trim();
     if (!q) return n;
-    // 이미 이름 끝에 괄호로 동일 수량이 붙어있으면 중복 방지
     if (n.indexOf('(' + q + ')') !== -1 || n.endsWith(' ' + q)) return n;
     return n + ' (' + q + ')';
   }
@@ -14826,35 +15005,22 @@
     var rawName = String(it.name || '').trim();
     var rawQty = (it.qty != null) ? String(it.qty).trim() : '';
 
-    // 과거 custom_17... 주재료 형태로 오염된 재료명 자동 정화!
     if (window.isInternalIdStringV11(rawName)) {
       var cleanFallback = (fallbackDishName && !window.isInternalIdStringV11(fallbackDishName)) ? fallbackDishName : '주재료';
       rawName = cleanFallback.replace(/\(👶\)/g, '').trim() + ' 주재료';
     }
-
     if (!rawQty && rawName) {
       var sp = window.splitIngredientNameAndQtyV11(rawName);
-      if (sp && sp.name) {
-        rawName = sp.name;
-        rawQty = sp.qty || '';
-      }
+      if (sp && sp.name) { rawName = sp.name; rawQty = sp.qty || ''; }
     }
     if (!rawName) return null;
-
-    return {
-      id: it.id || makeIngIdV11(idx),
-      name: rawName,
-      qty: rawQty,
-      checked: Boolean(it.checked)
-    };
+    return { id: it.id || makeIngIdV11(idx), name: rawName, qty: rawQty, checked: Boolean(it.checked) };
   }
 
   window.ensureShoppingTreeForDateV11 = function(cleanDate) {
     window.migrateAllBasketIngredientsV11();
     var treesMap = loadShoppingTreesMapV11();
-    var matchedArch = (archiveList || []).find(function(a) {
-      return a && normalizeCompactDateStr(a.date) === cleanDate;
-    });
+    var matchedArch = (archiveList || []).find(function(a) { return a && normalizeCompactDateStr(a.date) === cleanDate; });
 
     if (!treesMap[cleanDate] && matchedArch && matchedArch.shoppingTree) {
       treesMap[cleanDate] = JSON.parse(JSON.stringify(matchedArch.shoppingTree));
@@ -14864,9 +15030,7 @@
       ? currentTrayIds.slice()
       : (matchedArch && Array.isArray(matchedArch.dishIds) ? matchedArch.dishIds.slice() : []);
 
-    if (typeof window.sortTrayIdsByCategoryOrder === 'function') {
-      window.sortTrayIdsByCategoryOrder(activeDishIds);
-    }
+    if (typeof window.sortTrayIdsByCategoryOrder === 'function') window.sortTrayIdsByCategoryOrder(activeDishIds);
 
     var existingTree = treesMap[cleanDate];
     var newGroups = [];
@@ -14879,80 +15043,45 @@
         ? existingTree.groups.find(function(g) { return g && !g.isCommon && (String(g.id) === String(dId) || (dish && g.name === dish.name)); })
         : null;
 
-      // ★ custom_... 노출 원천 차단: 항상 정상 메뉴이름 해석
       var safeDishName = window.resolveDishDisplayNameV11(dId, prevGroup ? prevGroup.name : '');
       var dishRemark = (dish && dish.remark) ? String(dish.remark).trim() : '';
 
       if (prevGroup && Array.isArray(prevGroup.items) && prevGroup.items.length > 0) {
-        // 기존 항목 중 custom_으로 오염된 것이 있으면 바구니 재료로 깨끗이 복구
         var hasCorrupted = prevGroup.items.some(function(it) { return it && window.isInternalIdStringV11(it.name); });
-        var fixedItems;
-        if (hasCorrupted && dish && Array.isArray(dish.ingredients) && dish.ingredients.length > 0) {
-          fixedItems = dish.ingredients.map(function(ing, idx) {
-            return { id: ing.id || makeIngIdV11(idx), name: ing.name, qty: ing.qty || '', checked: false };
-          });
-        } else {
-          fixedItems = prevGroup.items
-            .map(function(it, idx) { return normalizeShoppingItemV11(it, idx, safeDishName); })
-            .filter(Boolean);
-        }
+        var fixedItems = (hasCorrupted && dish && Array.isArray(dish.ingredients) && dish.ingredients.length > 0)
+          ? dish.ingredients.map(function(ing, idx) { return { id: ing.id || makeIngIdV11(idx), name: ing.name, qty: ing.qty || '', checked: false }; })
+          : prevGroup.items.map(function(it, idx) { return normalizeShoppingItemV11(it, idx, safeDishName); }).filter(Boolean);
 
         newGroups.push({
-          id: dId,
-          name: safeDishName,
-          isCommon: false,
-          locked: Boolean(prevGroup.locked),
+          id: dId, name: safeDishName, isCommon: false, locked: Boolean(prevGroup.locked),
           memo: (prevGroup.memo && prevGroup.memo !== '기본 조리') ? prevGroup.memo : dishRemark,
           items: fixedItems
         });
       } else {
-        // 반찬 바구니의 개별 재료 배열(ingredients)에서 1:1 생성
         var initItems = [];
         if (dish && Array.isArray(dish.ingredients) && dish.ingredients.length > 0) {
           dish.ingredients.forEach(function(ing, idx) {
-            initItems.push({
-              id: ing.id || makeIngIdV11(idx),
-              name: ing.name,
-              qty: ing.qty || '',
-              checked: false
-            });
+            initItems.push({ id: ing.id || makeIngIdV11(idx), name: ing.name, qty: ing.qty || '', checked: false });
           });
         } else {
           initItems.push({
-            id: makeIngIdV11(0),
-            name: safeDishName.replace(/\(👶\)/g, '').trim(),
-            qty: (dish && dish.kg && dish.kg !== '적당량') ? dish.kg : '',
-            checked: false
+            id: makeIngIdV11(0), name: safeDishName.replace(/\(👶\)/g, '').trim(),
+            qty: (dish && dish.kg && dish.kg !== '적당량') ? dish.kg : '', checked: false
           });
         }
-
-        newGroups.push({
-          id: dId,
-          name: safeDishName,
-          isCommon: false,
-          locked: false,
-          memo: dishRemark,
-          items: initItems
-        });
+        newGroups.push({ id: dId, name: safeDishName, isCommon: false, locked: false, memo: dishRemark, items: initItems });
       }
     });
 
-    // 공통재료 그룹
     var prevCommon = (existingTree && Array.isArray(existingTree.groups))
       ? existingTree.groups.find(function(g) { return g && (g.isCommon || g.id === 'common_group'); })
       : null;
 
     if (prevCommon) {
-      var commonFixed = (prevCommon.items || [])
-        .map(function(it, idx) { return normalizeShoppingItemV11(it, idx, '공통재료'); })
-        .filter(Boolean);
       newGroups.push({
-        id: 'common_group',
-        name: '공통재료',
-        isCommon: true,
-        locked: Boolean(prevCommon.locked),
+        id: 'common_group', name: '공통재료', isCommon: true, locked: Boolean(prevCommon.locked),
         memo: String(prevCommon.memo || '').trim(),
-        items: commonFixed
+        items: (prevCommon.items || []).map(function(it, idx) { return normalizeShoppingItemV11(it, idx, '공통재료'); }).filter(Boolean)
       });
     } else {
       var commonInit = [];
@@ -14961,23 +15090,13 @@
           commonInit.push({ id: 'com_' + Date.now() + '_' + idx, name: ing.name, qty: ing.qty || '', checked: false });
         });
       }
-      newGroups.push({
-        id: 'common_group',
-        name: '공통재료',
-        isCommon: true,
-        locked: false,
-        memo: '',
-        items: commonInit
-      });
+      newGroups.push({ id: 'common_group', name: '공통재료', isCommon: true, locked: false, memo: '', items: commonInit });
     }
 
     var doneMap = loadDoneMapV11();
-    var isDone = Boolean((doneMap[cleanDate] && doneMap[cleanDate].completed) || (existingTree && existingTree.shoppingCompleted));
-
     treesMap[cleanDate] = {
-      date: cleanDate,
-      groups: newGroups,
-      shoppingCompleted: isDone,
+      date: cleanDate, groups: newGroups,
+      shoppingCompleted: Boolean((doneMap[cleanDate] && doneMap[cleanDate].completed) || (existingTree && existingTree.shoppingCompleted)),
       autoCleaned: Boolean((doneMap[cleanDate] && doneMap[cleanDate].autoCleaned) || (existingTree && existingTree.autoCleaned)),
       updatedAt: Date.now()
     };
@@ -14985,10 +15104,9 @@
     return treesMap[cleanDate];
   };
 
-  // 장보기 내 인라인 추가 / 수정 / 삭제 / 비고 편집 (모두 재료이름 + 준비량 분리!)
-  window.activeAddGroupV11 = null;
+  window.activeAddGroupV11   = null;
   window.activeEditTargetV11 = null;
-  window.activeMemoGroupV11 = null;
+  window.activeMemoGroupV11  = null;
 
   window.openInlineAddIngV11 = function(groupId) {
     if (!isLeader) { smileAlertV11(MSG_SHOPPING_DONE); return; }
@@ -15013,7 +15131,6 @@
       var tree = window.ensureShoppingTreeForDateV11(cleanDate);
       var grp = tree.groups.find(function(g) { return String(g.id) === String(groupId); });
       if (grp && !grp.locked) {
-        // 쉼표로 여러 개 입력 시에도 자동 분리 지원
         if (nVal.indexOf(',') !== -1 && !qVal) {
           window.parseLegacyIngredientsV11(nVal).forEach(function(parsed, idx) {
             grp.items.push({ id: makeIngIdV11(idx), name: parsed.name, qty: parsed.qty || '', checked: false });
@@ -15055,10 +15172,7 @@
     var grp = tree.groups.find(function(g) { return String(g.id) === String(groupId); });
     if (grp && !grp.locked && nVal) {
       var target = (grp.items || []).find(function(it) { return String(it.id) === String(itemId); });
-      if (target) {
-        target.name = nVal;
-        target.qty = qVal;
-      }
+      if (target) { target.name = nVal; target.qty = qVal; }
       saveShoppingTreesMapV11(window.shoppingTreesMap);
     }
     window.activeEditTargetV11 = null;
@@ -15113,21 +15227,18 @@
     window.renderShoppingTreeModal();
   };
 
-  // 장보기 트리 전체 렌더링 (v11.0 통합)
   window.renderShoppingTreeModal = function() {
     var container = document.getElementById('shoppingTreeContainer');
     if (!container) return;
     var cleanDate = getActiveCleanDateV11();
     var tree = window.ensureShoppingTreeForDateV11(cleanDate);
     container.innerHTML = '';
-
     var totalItemCount = 0;
 
     (tree.groups || []).forEach(function(group) {
       var itemsArr = Array.isArray(group.items) ? group.items : [];
       totalItemCount += itemsArr.length;
-      var isLocked = Boolean(group.locked);
-      var isCommon = Boolean(group.isCommon);
+      var isLocked = Boolean(group.locked), isCommon = Boolean(group.isCommon);
       var safeGroupTitle = isCommon ? '공통재료' : window.resolveDishDisplayNameV11(group.id, group.name);
       group.name = safeGroupTitle;
 
@@ -15135,7 +15246,6 @@
       card.className = 'w-full max-w-full overflow-hidden box-border rounded-xl border px-1.5 py-1.5 shadow-2xs transition ' +
         (isLocked ? 'shop-group-locked border-slate-300' : (isCommon ? 'bg-amber-50/40 border-amber-200' : 'bg-white border-slate-200'));
 
-      // 그룹 헤더
       var headerRow = document.createElement('div');
       headerRow.className = 'w-full max-w-full overflow-hidden flex items-center justify-between gap-1 pb-1 border-b whitespace-nowrap ' +
         (isLocked ? 'border-slate-200' : (isCommon ? 'border-amber-200/70' : 'border-slate-100'));
@@ -15172,23 +15282,18 @@
       headerRow.appendChild(rightBtns);
       card.appendChild(headerRow);
 
-      // 인라인 재료 추가 행 (재료명 + 준비량 + 추가)
       if (!isLocked && window.activeAddGroupV11 === group.id) {
         var addBox = document.createElement('div');
         addBox.className = 'mt-1.5 bg-teal-50/70 p-1.5 rounded-lg border border-teal-300 v11-shop-inline-grid';
 
         var addN = document.createElement('input');
         addN.id = 'v11ShopAddName_' + group.id;
-        addN.type = 'text';
-        addN.placeholder = '재료이름';
-        addN.className = 'v11-shop-inline-input';
+        addN.type = 'text'; addN.placeholder = '재료이름'; addN.className = 'v11-shop-inline-input';
         addN.onkeydown = function(ev) { if (ev.key === 'Enter') { ev.preventDefault(); window.submitInlineAddIngV11(group.id); } };
 
         var addQ = document.createElement('input');
         addQ.id = 'v11ShopAddQty_' + group.id;
-        addQ.type = 'text';
-        addQ.placeholder = '준비량';
-        addQ.className = 'v11-shop-inline-input text-center';
+        addQ.type = 'text'; addQ.placeholder = '준비량'; addQ.className = 'v11-shop-inline-input text-center';
         addQ.onkeydown = function(ev) { if (ev.key === 'Enter') { ev.preventDefault(); window.submitInlineAddIngV11(group.id); } };
 
         var addSubmit = document.createElement('button');
@@ -15197,24 +15302,15 @@
         addSubmit.textContent = '추가';
         addSubmit.onclick = function() { window.submitInlineAddIngV11(group.id); };
 
-        addBox.appendChild(addN);
-        addBox.appendChild(addQ);
-        addBox.appendChild(addSubmit);
+        addBox.appendChild(addN); addBox.appendChild(addQ); addBox.appendChild(addSubmit);
         card.appendChild(addBox);
       }
 
-      // 하위 재료 트리 리스트
       var treeList = document.createElement('div');
       treeList.className = 'mt-1 pl-0 space-y-0.5 w-full max-w-full overflow-hidden box-border';
 
       itemsArr.forEach(function(item) {
-        var isEditing = Boolean(
-          !isLocked &&
-          window.activeEditTargetV11 &&
-          window.activeEditTargetV11.groupId === group.id &&
-          window.activeEditTargetV11.itemId === item.id
-        );
-
+        var isEditing = Boolean(!isLocked && window.activeEditTargetV11 && window.activeEditTargetV11.groupId === group.id && window.activeEditTargetV11.itemId === item.id);
         var row = document.createElement('div');
         row.className = 'w-full max-w-full overflow-hidden box-border flex items-center justify-between gap-1 py-[2px] px-0 rounded transition ' +
           (item.checked ? 'bg-teal-50/40' : 'hover:bg-slate-50');
@@ -15224,49 +15320,25 @@
           editWrap.className = 'v11-shop-inline-grid bg-teal-50/70 p-1 rounded-lg border border-teal-300';
 
           var eN = document.createElement('input');
-          eN.id = 'v11ShopEditName_' + item.id;
-          eN.type = 'text';
-          eN.value = String(item.name || '');
-          eN.placeholder = '재료이름';
-          eN.className = 'v11-shop-inline-input';
-          eN.onkeydown = function(ev) {
-            if (ev.key === 'Enter') { ev.preventDefault(); window.saveEditShopIngV11(group.id, item.id); }
-            else if (ev.key === 'Escape') { window.activeEditTargetV11 = null; window.renderShoppingTreeModal(); }
-          };
+          eN.id = 'v11ShopEditName_' + item.id; eN.type = 'text'; eN.value = String(item.name || ''); eN.placeholder = '재료이름'; eN.className = 'v11-shop-inline-input';
+          eN.onkeydown = function(ev) { if (ev.key === 'Enter') { ev.preventDefault(); window.saveEditShopIngV11(group.id, item.id); } else if (ev.key === 'Escape') { window.activeEditTargetV11 = null; window.renderShoppingTreeModal(); } };
 
           var eQ = document.createElement('input');
-          eQ.id = 'v11ShopEditQty_' + item.id;
-          eQ.type = 'text';
-          eQ.value = String(item.qty || '');
-          eQ.placeholder = '준비량';
-          eQ.className = 'v11-shop-inline-input text-center';
-          eQ.onkeydown = function(ev) {
-            if (ev.key === 'Enter') { ev.preventDefault(); window.saveEditShopIngV11(group.id, item.id); }
-            else if (ev.key === 'Escape') { window.activeEditTargetV11 = null; window.renderShoppingTreeModal(); }
-          };
+          eQ.id = 'v11ShopEditQty_' + item.id; eQ.type = 'text'; eQ.value = String(item.qty || ''); eQ.placeholder = '준비량'; eQ.className = 'v11-shop-inline-input text-center';
+          eQ.onkeydown = function(ev) { if (ev.key === 'Enter') { ev.preventDefault(); window.saveEditShopIngV11(group.id, item.id); } else if (ev.key === 'Escape') { window.activeEditTargetV11 = null; window.renderShoppingTreeModal(); } };
 
           var eBtnBox = document.createElement('div');
           eBtnBox.className = 'flex items-center gap-1 shrink-0';
-
           var saveB = document.createElement('button');
-          saveB.type = 'button';
-          saveB.className = 'bg-teal-600 text-white text-[10px] font-extrabold px-2 py-1 rounded';
-          saveB.textContent = '저장';
+          saveB.type = 'button'; saveB.className = 'bg-teal-600 text-white text-[10px] font-extrabold px-2 py-1 rounded'; saveB.textContent = '저장';
           saveB.onclick = function() { window.saveEditShopIngV11(group.id, item.id); };
-
           var cancelB = document.createElement('button');
-          cancelB.type = 'button';
-          cancelB.className = 'bg-white text-slate-600 border border-slate-300 text-[10px] font-bold px-1.5 py-1 rounded';
-          cancelB.textContent = '취소';
+          cancelB.type = 'button'; cancelB.className = 'bg-white text-slate-600 border border-slate-300 text-[10px] font-bold px-1.5 py-1 rounded'; cancelB.textContent = '취소';
           cancelB.onclick = function() { window.activeEditTargetV11 = null; window.renderShoppingTreeModal(); };
 
-          eBtnBox.appendChild(saveB);
-          eBtnBox.appendChild(cancelB);
-          editWrap.appendChild(eN);
-          editWrap.appendChild(eQ);
-          editWrap.appendChild(eBtnBox);
-          row.appendChild(editWrap);
-          treeList.appendChild(row);
+          eBtnBox.appendChild(saveB); eBtnBox.appendChild(cancelB);
+          editWrap.appendChild(eN); editWrap.appendChild(eQ); editWrap.appendChild(eBtnBox);
+          row.appendChild(editWrap); treeList.appendChild(row);
           return;
         }
 
@@ -15287,10 +15359,7 @@
         var qtyHtml = item.qty ? '<span class="v11-shop-qty-badge">' + escapeHtmlV11(item.qty) + '</span>' : '';
         textSpan.innerHTML = escapeHtmlV11(item.name) + qtyHtml;
 
-        leftArea.appendChild(branch);
-        leftArea.appendChild(chk);
-        leftArea.appendChild(textSpan);
-
+        leftArea.appendChild(branch); leftArea.appendChild(chk); leftArea.appendChild(textSpan);
         leftArea.onclick = function(e) {
           e.stopPropagation();
           if (!isLeader) { smileAlertV11(MSG_SHOPPING_DONE); return; }
@@ -15299,37 +15368,25 @@
           saveShoppingTreesMapV11(window.shoppingTreesMap);
           window.renderShoppingTreeModal();
         };
-
         row.appendChild(leftArea);
 
         if (!isLocked && !item.checked) {
           var actWrap = document.createElement('div');
           actWrap.className = 'flex items-center gap-1 shrink-0 ml-0.5';
-
           var editBtn = document.createElement('button');
-          editBtn.type = 'button';
-          editBtn.className = 'text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 font-bold px-1.5 py-0.5 rounded leading-none whitespace-nowrap';
-          editBtn.textContent = '수정';
+          editBtn.type = 'button'; editBtn.className = 'text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 font-bold px-1.5 py-0.5 rounded leading-none whitespace-nowrap'; editBtn.textContent = '수정';
           editBtn.onclick = function(e) { e.stopPropagation(); window.openEditShopIngV11(group.id, item.id); };
-
           var delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'text-[10px] bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 font-bold px-1.5 py-0.5 rounded leading-none whitespace-nowrap';
-          delBtn.textContent = '✕';
+          delBtn.type = 'button'; delBtn.className = 'text-[10px] bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 font-bold px-1.5 py-0.5 rounded leading-none whitespace-nowrap'; delBtn.textContent = '✕';
           delBtn.onclick = function(e) { e.stopPropagation(); window.deleteShopIngV11(group.id, item.id); };
-
-          actWrap.appendChild(editBtn);
-          actWrap.appendChild(delBtn);
+          actWrap.appendChild(editBtn); actWrap.appendChild(delBtn);
           row.appendChild(actWrap);
         }
-
         treeList.appendChild(row);
       });
 
-      // 하단 비고(메모) 행
       var memoRow = document.createElement('div');
       memoRow.className = 'w-full max-w-full overflow-hidden pt-[2px] box-border';
-
       var hasMemo = Boolean(group.memo && String(group.memo).trim().length > 0);
       var memoLines = hasMemo ? String(group.memo).trim().split(/\r?\n/).slice(0, 2) : [];
 
@@ -15355,41 +15412,17 @@
       if (window.activeMemoGroupV11 === group.id) {
         var memoBox = document.createElement('div');
         memoBox.className = 'mt-1 p-1.5 bg-teal-50/60 border border-teal-300 rounded-lg space-y-1 w-full box-border';
-
         var ta = document.createElement('textarea');
-        ta.id = 'v11ShopMemoTa_' + group.id;
-        ta.rows = 2;
-        ta.maxLength = 100;
-        ta.placeholder = '비고 내용 입력 (최대 2줄)';
+        ta.id = 'v11ShopMemoTa_' + group.id; ta.rows = 2; ta.maxLength = 100; ta.placeholder = '비고 내용 입력 (최대 2줄)';
         ta.className = 'w-full font-bold text-slate-800 bg-white border border-teal-200 rounded px-2 py-1 leading-snug resize-none focus:outline-none focus:border-teal-500 box-border';
         ta.value = hasMemo ? String(group.memo).trim() : '';
 
-        var mBtns = document.createElement('div');
-        mBtns.className = 'flex justify-end gap-1';
-
-        var clearB = document.createElement('button');
-        clearB.type = 'button';
-        clearB.className = 'bg-white border border-slate-300 text-slate-500 text-[10px] font-bold px-2 py-0.5 rounded';
-        clearB.textContent = '비우기';
-        clearB.onclick = function() { ta.value = ''; window.saveShopMemoV11(group.id); };
-
-        var cancelMB = document.createElement('button');
-        cancelMB.type = 'button';
-        cancelMB.className = 'bg-white border border-slate-300 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded';
-        cancelMB.textContent = '취소';
-        cancelMB.onclick = function() { window.activeMemoGroupV11 = null; window.renderShoppingTreeModal(); };
-
-        var saveMB = document.createElement('button');
-        saveMB.type = 'button';
-        saveMB.className = 'bg-teal-600 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded';
-        saveMB.textContent = '비고저장';
-        saveMB.onclick = function() { window.saveShopMemoV11(group.id); };
-
-        mBtns.appendChild(clearB);
-        mBtns.appendChild(cancelMB);
-        mBtns.appendChild(saveMB);
-        memoBox.appendChild(ta);
-        memoBox.appendChild(mBtns);
+        var mBtns = document.createElement('div'); mBtns.className = 'flex justify-end gap-1';
+        var clearB = document.createElement('button'); clearB.type = 'button'; clearB.className = 'bg-white border border-slate-300 text-slate-500 text-[10px] font-bold px-2 py-0.5 rounded'; clearB.textContent = '비우기'; clearB.onclick = function() { ta.value = ''; window.saveShopMemoV11(group.id); };
+        var cancelMB = document.createElement('button'); cancelMB.type = 'button'; cancelMB.className = 'bg-white border border-slate-300 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded'; cancelMB.textContent = '취소'; cancelMB.onclick = function() { window.activeMemoGroupV11 = null; window.renderShoppingTreeModal(); };
+        var saveMB = document.createElement('button'); saveMB.type = 'button'; saveMB.className = 'bg-teal-600 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded'; saveMB.textContent = '비고저장'; saveMB.onclick = function() { window.saveShopMemoV11(group.id); };
+        mBtns.appendChild(clearB); mBtns.appendChild(cancelMB); mBtns.appendChild(saveMB);
+        memoBox.appendChild(ta); memoBox.appendChild(mBtns);
         memoRow.appendChild(memoBox);
       }
 
@@ -15398,41 +15431,27 @@
       container.appendChild(card);
     });
 
-    // 상단 타이틀 및 날짜 배지 갱신
     var badgeEl = document.getElementById('shoppingModalDateBadge');
     if (badgeEl) badgeEl.textContent = cleanDate.replace(/^\d{4}년\s*/, '').trim() || cleanDate;
     var titleEl = document.getElementById('shoppingModalTitleText');
     if (titleEl) titleEl.textContent = '장보기 목록(총 ' + totalItemCount + '품목)';
-
-    if (typeof window.updateShoppingFooterButtonsV110 === 'function') {
-      window.updateShoppingFooterButtonsV110(cleanDate);
-    }
+    if (typeof window.updateShoppingFooterButtonsV110 === 'function') window.updateShoppingFooterButtonsV110(cleanDate);
   };
 
-  // [컨펌 5-1 A안 핵심]: 장보기 완료 시 이번 주 수정·체크된 재료 & 비고를 반찬 바구니 기본 DB에도 자동 동기화!
-  // (미체크 메뉴를 반찬 바구니 원본 DB에서 삭제하지 않아 향후 custom_ 유령 ID 원천 차단!)
+  // A안: 장보기 완료 시 이번 주 수정·체크된 재료 & 비고를 반찬 바구니 DB에 자동 반영
   window.syncShoppingGroupBackToBasketV11 = async function(tree) {
     if (!tree || !Array.isArray(tree.groups) || !Array.isArray(masterBasket)) return;
     var updatedDishes = [];
-
     tree.groups.forEach(function(group) {
       if (!group || group.isCommon || group.id === 'common_group') return;
       var checkedItems = (group.items || []).filter(function(it) { return Boolean(it && it.checked); });
       if (checkedItems.length === 0) return;
-
       var dishObj = masterBasket.find(function(d) { return d && String(d.id) === String(group.id); });
       if (!dishObj) return;
-
       dishObj.ingredients = checkedItems.map(function(it, idx) {
-        return {
-          id: it.id || makeIngIdV11(idx),
-          name: String(it.name || '').trim(),
-          qty: String(it.qty || '').trim()
-        };
+        return { id: it.id || makeIngIdV11(idx), name: String(it.name || '').trim(), qty: String(it.qty || '').trim() };
       });
-      if (typeof group.memo === 'string') {
-        dishObj.remark = group.memo.trim();
-      }
+      if (typeof group.memo === 'string') dishObj.remark = group.memo.trim();
       window.syncDishDerivedFieldsV11(dishObj);
       updatedDishes.push(dishObj);
     });
@@ -15442,19 +15461,15 @@
       if (typeof db !== 'undefined' && db) {
         try {
           var batch = db.batch();
-          updatedDishes.forEach(function(d) {
-            batch.set(db.collection('basket').doc(String(d.id)), d, { merge: true });
-          });
+          updatedDishes.forEach(function(d) { batch.set(db.collection('basket').doc(String(d.id)), d, { merge: true }); });
           await batch.commit();
         } catch (err) {}
       }
     }
   };
 
-  // 장보기 완료 버튼 재정의 (A안: 바구니 DB 자동 동기화 + 완료 상태 기록 + 결과 공유 펄스 유도)
   window.completeShoppingAndCommit = async function() {
     if (!isLeader) return await smileAlertV11(MSG_SHOPPING_DONE);
-
     var cleanDate = getActiveCleanDateV11();
     var tree = window.ensureShoppingTreeForDateV11(cleanDate);
 
@@ -15462,81 +15477,321 @@
     (tree.groups || []).forEach(function(g) {
       checkedCount += (g.items || []).filter(function(it) { return Boolean(it && it.checked); }).length;
     });
-
     if (checkedCount === 0) {
       await showCustomAlert('체크된 품목이 없습니다.\n장보기 품목을 체크한 후 [장보기 완료]를 눌러주세요.', '☑️');
       return;
     }
-
     tree.groups.forEach(function(g) {
-      var hasChecked = (g.items || []).some(function(it) { return Boolean(it && it.checked); });
-      if (hasChecked) g.locked = true;
+      if ((g.items || []).some(function(it) { return Boolean(it && it.checked); })) g.locked = true;
     });
 
-    // ★ A안: 체크·수정된 재료와 비고를 반찬 바구니 기본 DB에 자동 반영
     await window.syncShoppingGroupBackToBasketV11(tree);
-
-    tree.shoppingCompleted = true;
-    tree.autoCleaned = false;
-    tree.updatedAt = Date.now();
+    tree.shoppingCompleted = true; tree.autoCleaned = false; tree.updatedAt = Date.now();
     saveShoppingTreesMapV11(window.shoppingTreesMap);
 
     var doneMap = loadDoneMapV11();
     doneMap[cleanDate] = { completed: true, autoCleaned: false, updatedAt: Date.now() };
     saveDoneMapV11(doneMap);
 
-    window.activeAddGroupV11 = null;
-    window.activeEditTargetV11 = null;
-    window.activeMemoGroupV11 = null;
-
+    window.activeAddGroupV11 = null; window.activeEditTargetV11 = null; window.activeMemoGroupV11 = null;
     window.renderShoppingTreeModal();
     renderBasket();
-    if (typeof window.updateShoppingFooterButtonsV110 === 'function') {
-      window.updateShoppingFooterButtonsV110(cleanDate);
-    }
+    if (typeof window.updateShoppingFooterButtonsV110 === 'function') window.updateShoppingFooterButtonsV110(cleanDate);
   };
 
-  // 결과 공유 미리보기 진입 전: 각 아이템에 qty를 포함한 깔끔한 표시명으로 정렬·정리
   var _prevOpenOrderShareV11 = window.openOrderSharePreview;
   window.openOrderSharePreview = async function(mode, qualityKey) {
     var cleanDate = getActiveCleanDateV11();
     var tree = window.ensureShoppingTreeForDateV11(cleanDate);
-
-    // v10.10의 이미지/문자 빌더가 item.name만 읽더라도 준비량(qty)이 함께 깔끔히 출력되도록 보강
     if (tree && Array.isArray(tree.groups)) {
-      var snapshotForShare = JSON.parse(JSON.stringify(tree));
-      snapshotForShare.groups.forEach(function(g) {
+      var snap = JSON.parse(JSON.stringify(tree));
+      snap.groups.forEach(function(g) {
         g.name = g.isCommon ? '공통재료' : window.resolveDishDisplayNameV11(g.id, g.name);
-        g.items = (g.items || []).map(function(it) {
-          return Object.assign({}, it, { name: formatItemFullLabelV11(it) });
-        });
+        g.items = (g.items || []).map(function(it) { return Object.assign({}, it, { name: formatItemFullLabelV11(it) }); });
       });
       var map = loadShoppingTreesMapV11();
-      map[cleanDate] = snapshotForShare;
+      map[cleanDate] = snap;
       saveShoppingTreesMapV11(map);
-
-      try {
-        if (_prevOpenOrderShareV11) await _prevOpenOrderShareV11(mode, qualityKey);
-      } finally {
-        // 공유 후에도 내부 데이터는 다시 { name, qty } 정식 분리 구조로 복원 유지
-        window.ensureShoppingTreeForDateV11(cleanDate);
-        window.renderShoppingTreeModal();
-      }
+      try { if (_prevOpenOrderShareV11) await _prevOpenOrderShareV11(mode, qualityKey); }
+      finally { window.ensureShoppingTreeForDateV11(cleanDate); window.renderShoppingTreeModal(); }
       return;
     }
-
     if (_prevOpenOrderShareV11) await _prevOpenOrderShareV11(mode, qualityKey);
   };
 
   // =========================================================================
-  // 6. CSV 양방향 호환성 (개별 재료 배열 <-> CSV 5열 자동 변환 & '비고' 헤더 적용)
+  // 7. 지난 식단 관리 상세창(#archiveModal): 완전 읽기 전용 뷰어 & 트리뷰 & 큰 콤마
+  // =========================================================================
+  function rebuildArchiveModalAsReadonlyViewerV111() {
+    var modal = document.getElementById('archiveModal');
+    if (!modal) return;
+    modal.innerHTML =
+      '<div class="bg-white rounded-2xl flex flex-col overflow-hidden shadow-2xl border-[4px] border-teal-400 box-border">' +
+        '<div class="relative h-24 bg-slate-100 flex items-center justify-center overflow-hidden shrink-0 border-b border-slate-200">' +
+          '<img id="archModalImg" src="" class="w-full h-full object-cover">' +
+          '<div id="archModalNoPhotoText" class="hidden inset-0 flex items-center justify-center p-2 text-center select-none"><span class="text-slate-400 font-black text-base tracking-tight leading-snug break-keep"></span></div>' +
+          '<div id="archModalOverlayTitle" class="absolute inset-0 flex items-center justify-center pointer-events-none p-2 text-center"><span id="archModalOverlaySpan" class="bg-slate-900/65 text-white font-black text-xs px-2.5 py-0.5 rounded-lg shadow opacity-85 break-keep"></span></div>' +
+          '<span id="archModalSeason" class="absolute top-1.5 left-1.5 bg-teal-50/95 text-teal-900 border border-teal-200 text-[9.5px] px-1.5 py-0.5 rounded font-extrabold shadow-2xs whitespace-nowrap"></span>' +
+          '<span id="archViewBadgeV111" class="absolute top-1.5 right-1.5 text-[9.5px] px-2 py-0.5 rounded-md font-extrabold shadow-2xs whitespace-nowrap">상세내용 확인 관리</span>' +
+        '</div>' +
+        '<div class="p-2.5 space-y-2 overflow-y-auto overscroll-contain flex-1 text-xs">' +
+          '<div id="archViewDateV111" class="text-center font-black text-[13.5px] text-teal-800 tracking-tight whitespace-nowrap truncate leading-tight"></div>' +
+          '<div class="space-y-1 bg-slate-50 p-1.5 rounded-xl border border-slate-200">' +
+            '<div id="archViewSeasonRowV111" class="grid grid-cols-4 gap-1 text-[10.5px] font-bold text-center whitespace-nowrap"></div>' +
+            '<div id="archViewTypeRowV111" class="grid grid-cols-3 gap-1 text-[10.5px] font-bold text-center whitespace-nowrap"></div>' +
+          '</div>' +
+          '<div id="archViewDishesV111" class="v111-arch-dish-box"></div>' +
+          '<div class="v111-arch-meta-row">' +
+            '<div class="v111-arch-meta-cell"><span class="v111-arch-meta-label">식수인원</span><span id="archViewHeadcountV111" class="v111-arch-meta-val"></span></div>' +
+            '<div class="v111-arch-meta-cell"><span class="v111-arch-meta-label">기타사항</span><span id="archViewEtcV111" class="v111-arch-meta-val"></span></div>' +
+          '</div>' +
+          '<div class="space-y-1">' +
+            '<div class="flex items-center justify-between whitespace-nowrap">' +
+              '<span class="text-[11px] font-extrabold text-slate-700">주간 장보기 재료 목록</span>' +
+              '<span class="text-[10px] font-bold text-slate-400">보기 전용</span>' +
+            '</div>' +
+            '<div id="archViewTreeV111" class="v111-arch-tree-wrap"></div>' +
+          '</div>' +
+          '<div class="space-y-1">' +
+            '<span class="text-[11px] font-extrabold text-slate-700 block whitespace-nowrap truncate">공통 품목 및 비품(양념,소모품, 기타)</span>' +
+            '<div id="archViewSuppliesV111" class="v111-arch-supplies-box"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="p-2 bg-slate-50 border-t border-slate-200 grid grid-cols-3 gap-1.5 shrink-0">' +
+          '<button type="button" onclick="closeArchiveModal()" class="v111-arch-footer-btn bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-extrabold py-2 rounded-xl transition active:scale-95">취소후 돌아가기</button>' +
+          '<button type="button" id="archModalDeleteBtn" onclick="deleteArchiveFromModal()" class="v111-arch-footer-btn bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-extrabold py-2 rounded-xl transition active:scale-95">식단 삭제</button>' +
+          '<button type="button" onclick="loadArchiveToCurrentTray()" class="v111-arch-footer-btn bg-teal-600 hover:bg-teal-700 border border-teal-500 text-white font-extrabold py-2 rounded-xl shadow-2xs transition active:scale-95">식판에 올리기</button>' +
+        '</div>' +
+      '</div>';
+
+    ['copy', 'cut', 'contextmenu', 'selectstart'].forEach(function(evtName) {
+      modal.addEventListener(evtName, function(e) { e.preventDefault(); e.stopPropagation(); return false; }, { capture: true });
+    });
+  }
+  rebuildArchiveModalAsReadonlyViewerV111();
+
+  window.renderArchiveTreeReadonlyV111 = function(item) {
+    var treeWrap = document.getElementById('archViewTreeV111');
+    if (!treeWrap) return;
+    treeWrap.innerHTML = '';
+    var groups = [];
+
+    if (item && item.shoppingTree && Array.isArray(item.shoppingTree.groups)) {
+      item.shoppingTree.groups.forEach(function(g) {
+        if (!g || g.isCommon || g.id === 'common_group') return;
+        var safeMenu = window.resolveDishDisplayNameV11(g.id, g.name);
+        var cleanItems = (g.items || []).map(function(it) {
+          var n = String((it && it.name) || '').trim();
+          var q = String((it && it.qty) || '').trim();
+          if (!q && n) { var sp = window.splitIngredientNameAndQtyV11(n); if (sp && sp.name) { n = sp.name; q = sp.qty || ''; } }
+          return n ? { name: n, qty: q } : null;
+        }).filter(Boolean);
+        if (cleanItems.length > 0 || (g.memo && g.memo.trim())) {
+          groups.push({ name: safeMenu, items: cleanItems, memo: String(g.memo || '').trim() });
+        }
+      });
+    }
+
+    if (groups.length === 0 && item && item.rawIngredients && String(item.rawIngredients).trim()) {
+      String(item.rawIngredients).split(/\r?\n/).map(function(s) { return s.trim(); }).filter(Boolean).forEach(function(line) {
+        var clean = line.replace(/^[•\-*●]\s*/, '').trim();
+        var cIdx = clean.indexOf(':');
+        if (cIdx > 0) {
+          groups.push({ name: clean.slice(0, cIdx).trim(), items: window.parseLegacyIngredientsV11(clean.slice(cIdx + 1).trim()), memo: '' });
+        } else {
+          groups.push({ name: '재료', items: window.parseLegacyIngredientsV11(clean), memo: '' });
+        }
+      });
+    }
+
+    if (groups.length === 0 && item && Array.isArray(item.dishIds)) {
+      var sortedIds = item.dishIds.slice();
+      if (typeof window.sortTrayIdsByCategoryOrder === 'function') window.sortTrayIdsByCategoryOrder(sortedIds);
+      sortedIds.forEach(function(dId) {
+        var dish = (masterBasket || []).find(function(x) { return x && String(x.id) === String(dId); });
+        if (dish) window.ensureDishStructuredV11(dish);
+        var mName = window.resolveDishDisplayNameV11(dId, dish ? dish.name : '');
+        var ings = (dish && Array.isArray(dish.ingredients)) ? dish.ingredients : [];
+        if (ings.length > 0) groups.push({ name: mName, items: ings, memo: (dish && dish.remark) ? dish.remark : '' });
+      });
+    }
+
+    if (groups.length === 0) {
+      treeWrap.innerHTML = '<div class="text-[11px] font-bold text-slate-400 text-center py-2">등록된 장보기 재료 목록이 없습니다.</div>';
+      return;
+    }
+
+    groups.forEach(function(g) {
+      var grpDiv = document.createElement('div');
+      grpDiv.className = 'v111-tree-group';
+      var headDiv = document.createElement('div');
+      headDiv.className = 'v111-tree-menu';
+      headDiv.innerHTML = '<span>●</span><span class="truncate">' + escapeHtmlV11(g.name) + '</span><span class="text-[10.5px] font-extrabold text-teal-700 shrink-0">(' + g.items.length + ')</span>';
+      grpDiv.appendChild(headDiv);
+
+      var hasMemo = Boolean(g.memo && g.memo.trim());
+      g.items.forEach(function(it, idx) {
+        var isLast = (!hasMemo && idx === g.items.length - 1);
+        var row = document.createElement('div');
+        row.className = 'v111-tree-item';
+        var qtyHtml = it.qty ? '<span class="v111-tree-qty">' + escapeHtmlV11(it.qty) + '</span>' : '';
+        row.innerHTML = '<span class="v111-tree-branch">' + (isLast ? '└' : '├') + '</span><span class="v111-tree-name">' + escapeHtmlV11(it.name) + '</span>' + qtyHtml;
+        grpDiv.appendChild(row);
+      });
+      if (hasMemo) {
+        var mRow = document.createElement('div');
+        mRow.className = 'v111-tree-item';
+        mRow.innerHTML = '<span class="v111-tree-branch">└</span><span class="v111-tree-memo">비고: ' + escapeHtmlV11(g.memo.replace(/\r?\n/g, ' / ')) + '</span>';
+        grpDiv.appendChild(mRow);
+      }
+      treeWrap.appendChild(grpDiv);
+    });
+  };
+
+  var seasonStyleMapV111 = {
+    '봄':   { active: 'border-2 border-pink-500 bg-pink-100 text-pink-950 font-black',     inactive: 'border border-pink-200 bg-white text-slate-400',   badge: 'bg-pink-100/95 text-pink-900 border-pink-300' },
+    '여름': { active: 'border-2 border-sky-500 bg-sky-100 text-sky-950 font-black',       inactive: 'border border-sky-200 bg-white text-slate-400',    badge: 'bg-sky-100/95 text-sky-900 border-sky-300' },
+    '가을': { active: 'border-2 border-amber-500 bg-amber-100 text-amber-950 font-black', inactive: 'border border-amber-200 bg-white text-slate-400',  badge: 'bg-amber-100/95 text-amber-900 border-amber-300' },
+    '겨울': { active: 'border-2 border-indigo-500 bg-indigo-100 text-indigo-950 font-black', inactive: 'border border-indigo-200 bg-white text-slate-400', badge: 'bg-indigo-100/95 text-indigo-900 border-indigo-300' }
+  };
+
+  openArchiveModal = function(id) {
+    selectedArchiveId = String(id);
+    var item = (archiveList || []).find(function(a) { return a && String(a.id) === selectedArchiveId; });
+    if (!item) return;
+    if (window.getSelection) { try { window.getSelection().removeAllRanges(); } catch (e) {} }
+
+    var imgEl = document.getElementById('archModalImg');
+    var noPhotoEl = document.getElementById('archModalNoPhotoText');
+    var overlayBox = document.getElementById('archModalOverlayTitle');
+    var overlaySpan = document.getElementById('archModalOverlaySpan');
+    var firstPhotoSrc = (typeof getFirstPhotoSrcForArchive === 'function') ? getFirstPhotoSrcForArchive(item) : null;
+    var mainTitle = (typeof getMainMenuDisplayTitle === 'function') ? getMainMenuDisplayTitle(item) : (item.title || '공동체 식단');
+
+    if (firstPhotoSrc) {
+      if (imgEl) { imgEl.src = firstPhotoSrc; imgEl.classList.remove('hidden'); }
+      if (noPhotoEl) noPhotoEl.classList.add('hidden');
+      if (overlayBox && overlaySpan) { overlaySpan.textContent = mainTitle; overlayBox.classList.remove('hidden'); }
+    } else {
+      if (imgEl) { imgEl.src = ''; imgEl.classList.add('hidden'); }
+      if (overlayBox) overlayBox.classList.add('hidden');
+      if (noPhotoEl) { noPhotoEl.classList.remove('hidden'); var sp = noPhotoEl.querySelector('span'); if (sp) sp.textContent = mainTitle; }
+    }
+
+    var curSeason = item.season || '가을', curType = item.menuType || '육류';
+    var sTheme = seasonStyleMapV111[curSeason] || seasonStyleMapV111['가을'];
+    var seasonBadge = document.getElementById('archModalSeason');
+    if (seasonBadge) {
+      seasonBadge.className = 'absolute top-1.5 left-1.5 ' + sTheme.badge + ' border text-[9.5px] px-1.5 py-0.5 rounded font-extrabold shadow-2xs whitespace-nowrap';
+      seasonBadge.textContent = curSeason + ' · ' + curType;
+    }
+
+    var dateEl = document.getElementById('archViewDateV111');
+    if (dateEl) dateEl.textContent = item.date || '';
+
+    var sRow = document.getElementById('archViewSeasonRowV111');
+    if (sRow) {
+      sRow.innerHTML = ['봄', '여름', '가을', '겨울'].map(function(s) {
+        var st = seasonStyleMapV111[s];
+        return '<span class="py-0.5 rounded ' + (s === curSeason ? st.active : st.inactive) + '">' + s + '</span>';
+      }).join('');
+    }
+    var tRow = document.getElementById('archViewTypeRowV111');
+    if (tRow) {
+      tRow.innerHTML = ['육류', '해물/두부', '일품/간편'].map(function(t) {
+        var cls = (t === curType) ? 'border-2 border-teal-500 bg-teal-50 text-teal-950 font-black' : 'border border-slate-200 bg-white text-slate-400';
+        return '<span class="py-0.5 rounded ' + cls + '">' + t + '</span>';
+      }).join('');
+    }
+
+    var dishBox = document.getElementById('archViewDishesV111');
+    if (dishBox) {
+      var sortedIds = Array.isArray(item.dishIds) ? item.dishIds.slice() : [];
+      if (typeof window.sortTrayIdsByCategoryOrder === 'function') window.sortTrayIdsByCategoryOrder(sortedIds);
+      if (sortedIds.length === 0) {
+        dishBox.innerHTML = '<span class="v111-arch-dish-item opacity-60">등록된 식판 메뉴가 없습니다.</span>';
+      } else {
+        dishBox.innerHTML = sortedIds.map(function(dId, idx) {
+          var d = (masterBasket || []).find(function(x) { return x && String(x.id) === String(dId); });
+          var dName = window.resolveDishDisplayNameV11(dId, d ? d.name : '');
+          var kgStr = (d && d.kg && d.kg !== '적당량') ? ('(' + d.kg + ')') : '';
+          var commaHtml = (idx < sortedIds.length - 1) ? '<span class="v111-big-comma">,</span>' : '';
+          return '<span class="v111-arch-dish-item">' + escapeHtmlV11(dName + kgStr) + '</span>' + commaHtml;
+        }).join('');
+      }
+    }
+
+    var hcEl = document.getElementById('archViewHeadcountV111');
+    if (hcEl) hcEl.textContent = (item.headcount ? String(item.headcount).replace(/\s*\(기준\)/g, '').trim() : '') || '-';
+    var etcEl = document.getElementById('archViewEtcV111');
+    if (etcEl) etcEl.textContent = (item.leftoverNote ? String(item.leftoverNote).trim() : '') || '-';
+
+    window.renderArchiveTreeReadonlyV111(item);
+
+    var supEl = document.getElementById('archViewSuppliesV111');
+    if (supEl) supEl.textContent = (item.supplies && String(item.supplies).trim()) ? String(item.supplies).trim() : '-';
+
+    var modal = document.getElementById('archiveModal');
+    if (modal) modal.classList.remove('hidden');
+  };
+
+  loadArchiveToCurrentTray = async function() {
+    if (!isLeader) return await smileAlertV11(MSG_MENU_CONFIRMED);
+    var item = (archiveList || []).find(function(a) { return a && String(a.id) === String(selectedArchiveId); });
+    if (!item) return;
+
+    var curDateEl = document.getElementById('currentDate');
+    var targetDateStr = normalizeCompactDateStr((curDateEl && curDateEl.value) ? curDateEl.value : getCurrentWeekSundayString());
+    var ok = await showCustomConfirm("이 식단은 지정된 '" + targetDateStr + "' 식판으로 올라갑니다.\n진행할까요?", '🍱');
+    if (!ok) return;
+
+    var nextTrayIds = Array.isArray(item.dishIds) ? item.dishIds.slice() : [];
+    if (typeof window.sortTrayIdsByCategoryOrder === 'function') window.sortTrayIdsByCategoryOrder(nextTrayIds);
+    currentTrayIds = nextTrayIds;
+
+    if (Array.isArray(item.photoIds) && item.photoIds.length > 0) {
+      currentSavedPhotoIds = item.photoIds.filter(function(pid) { return pid && !String(pid).startsWith('default_'); }).slice(0, 5);
+    } else if (item.photoId && !String(item.photoId).startsWith('default_')) {
+      currentSavedPhotoIds = [item.photoId];
+    } else {
+      currentSavedPhotoIds = [];
+    }
+    currentSavedPhotoId = currentSavedPhotoIds[0] || item.photoId || 'default_4';
+
+    if (typeof weeklyPlanMap !== 'undefined' && weeklyPlanMap) {
+      weeklyPlanMap[targetDateStr] = {
+        trayIds: currentTrayIds.slice(), photoId: currentSavedPhotoId, photoIds: currentSavedPhotoIds.slice(),
+        title: item.title || '', season: item.season || '가을', menuType: item.menuType || '육류',
+        headcount: item.headcount || '300명', leftoverNote: item.leftoverNote || '',
+        rawIngredients: item.rawIngredients || '', supplies: item.supplies || '', updatedAt: Date.now()
+      };
+      if (typeof saveLocalWeeklyPlans === 'function') saveLocalWeeklyPlans();
+    }
+
+    if (item.shoppingTree && Array.isArray(item.shoppingTree.groups)) {
+      var copiedTree = JSON.parse(JSON.stringify(item.shoppingTree));
+      copiedTree.date = targetDateStr; copiedTree.shoppingCompleted = false; copiedTree.autoCleaned = false;
+      copiedTree.groups.forEach(function(g) { g.locked = false; (g.items || []).forEach(function(it) { it.checked = false; }); });
+      var treesMap = window.shoppingTreesMap || {};
+      treesMap[targetDateStr] = copiedTree;
+      saveShoppingTreesMapV11(treesMap);
+    }
+
+    closeArchiveModal();
+    populateDateDropdownOptions(targetDateStr);
+    renderTray();
+    renderBasket();
+    renderArchiveGrid();
+    await syncCurrentStateToDb();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // =========================================================================
+  // 8. CSV 양방향 호환성 + 지난식단 카드 custom_ 정화 + 자동확대 완화
   // =========================================================================
   function escapeCsvCellV11(val) {
     var str = String(val == null ? '' : val).replace(/\r?\n/g, ' ').trim();
-    if (str.indexOf(',') !== -1 || str.indexOf('"') !== -1) {
-      return '"' + str.replace(/"/g, '""') + '"';
-    }
-    return str;
+    return (str.indexOf(',') !== -1 || str.indexOf('"') !== -1) ? ('"' + str.replace(/"/g, '""') + '"') : str;
   }
 
   window.downloadCsvTemplate = function() {
@@ -15547,21 +15802,15 @@
 
     if (includeCurrent && Array.isArray(masterBasket) && masterBasket.length > 0) {
       var catOrder = { '밥/국': 1, '메인반찬': 2, '어린이반찬': 3, '일반/김치': 4, '사이드메뉴': 5 };
-      var sorted = masterBasket.slice().sort(function(a, b) {
+      masterBasket.slice().sort(function(a, b) {
         var rA = catOrder[a.cat] || 99, rB = catOrder[b.cat] || 99;
-        if (rA !== rB) return rA - rB;
-        return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
-      });
-
-      sorted.forEach(function(item) {
+        return rA !== rB ? rA - rB : String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+      }).forEach(function(item) {
         if (!item || !item.name) return;
         window.ensureDishStructuredV11(item);
         csvLines.push([
-          escapeCsvCellV11(item.cat || '일반/김치'),
-          escapeCsvCellV11(item.name || ''),
-          escapeCsvCellV11(item.kg || ''),
-          escapeCsvCellV11(item.note || ''),
-          escapeCsvCellV11(item.remark || '')
+          escapeCsvCellV11(item.cat || '일반/김치'), escapeCsvCellV11(item.name || ''),
+          escapeCsvCellV11(item.kg || ''), escapeCsvCellV11(item.note || ''), escapeCsvCellV11(item.remark || '')
         ].join(','));
       });
     } else {
@@ -15571,23 +15820,16 @@
     }
 
     var blob = new Blob(['\uFEFF' + csvLines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8;' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = includeCurrent ? '세종꿈의교회_반찬바구니_현재재료DB.csv' : '세종꿈의교회_반찬바구니_기본양식.csv';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    var url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = includeCurrent ? '세종꿈의교회_반찬바구니_현재재료DB.csv' : '세종꿈의교회_반찬바구니_기본양식.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
   };
 
   window.importCsvFile = async function() {
     var fileInput = document.getElementById('csvFileInput');
     var file = fileInput && fileInput.files ? fileInput.files[0] : null;
-    if (!file) {
-      await showCustomAlert('불러올 CSV 파일을 선택해주세요!', '📂');
-      return;
-    }
+    if (!file) { await showCustomAlert('불러올 CSV 파일을 선택해주세요!', '📂'); return; }
 
     var reader = new FileReader();
     reader.onload = async function(e) {
@@ -15595,25 +15837,17 @@
       var text = new TextDecoder('utf-8').decode(buffer);
       if (text.indexOf('\uFFFD') !== -1) text = new TextDecoder('euc-kr').decode(buffer);
 
-      var lines = text.split(/\r?\n/);
-      var addedCount = 0, updatedCount = 0, itemsToSave = [];
-
+      var lines = text.split(/\r?\n/), addedCount = 0, updatedCount = 0, itemsToSave = [];
       function normalizeKey(str) { return String(str || '').replace(/\(👶\)/g, '').replace(/\s+/g, '').trim(); }
 
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line) continue;
-        var cols = (typeof window.parseCsvLineRespectQuotes === 'function')
-          ? window.parseCsvLineRespectQuotes(line)
-          : line.split(',');
-
-        if (i === 0 && (cols[0].indexOf('카테고리') !== -1 || cols[0].indexOf('분류') !== -1 || (cols[1] && cols[1].indexOf('이름') !== -1))) {
-          continue;
-        }
+        var cols = (typeof window.parseCsvLineRespectQuotes === 'function') ? window.parseCsvLineRespectQuotes(line) : line.split(',');
+        if (i === 0 && (cols[0].indexOf('카테고리') !== -1 || cols[0].indexOf('분류') !== -1 || (cols[1] && cols[1].indexOf('이름') !== -1))) continue;
         if (cols.length < 2) continue;
 
-        var cat = normalizeCategoryName(cols[0]);
-        var name = String(cols[1] || '').trim();
+        var cat = normalizeCategoryName(cols[0]), name = String(cols[1] || '').trim();
         if (!name) continue;
         if (cat === '어린이반찬' && name.indexOf('👶') === -1) name += '(👶)';
 
@@ -15629,31 +15863,19 @@
 
         var key = normalizeKey(name);
         var existing = (masterBasket || []).find(function(d) { return d && normalizeKey(d.name) === key; });
-
         if (existing) {
-          existing.cat = cat;
-          existing.name = name;
-          existing.ingredients = parsedIngs;
-          existing.remark = rawRemark;
-          existing.kg = kgVal || (parsedIngs[0] && parsedIngs[0].qty) || '적당량';
+          existing.cat = cat; existing.name = name; existing.ingredients = parsedIngs;
+          existing.remark = rawRemark; existing.kg = kgVal || (parsedIngs[0] && parsedIngs[0].qty) || '적당량';
           window.syncDishDerivedFieldsV11(existing);
-          itemsToSave.push(existing);
-          updatedCount++;
+          itemsToSave.push(existing); updatedCount++;
         } else {
           var newItem = {
             id: 'csv_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
-            cat: cat,
-            name: name,
-            ingredients: parsedIngs,
-            remark: rawRemark,
-            kg: kgVal || (parsedIngs[0] && parsedIngs[0].qty) || '적당량',
-            price: 0,
-            createdAt: Date.now() + i
+            cat: cat, name: name, ingredients: parsedIngs, remark: rawRemark,
+            kg: kgVal || (parsedIngs[0] && parsedIngs[0].qty) || '적당량', price: 0, createdAt: Date.now() + i
           };
           window.syncDishDerivedFieldsV11(newItem);
-          masterBasket.unshift(newItem);
-          itemsToSave.push(newItem);
-          addedCount++;
+          masterBasket.unshift(newItem); itemsToSave.push(newItem); addedCount++;
         }
       }
 
@@ -15662,8 +15884,7 @@
         setCloudStatusLamp('saving');
         try {
           for (var c = 0; c < itemsToSave.length; c += 300) {
-            var chunk = itemsToSave.slice(c, c + 300);
-            var batch = db.batch();
+            var chunk = itemsToSave.slice(c, c + 300), batch = db.batch();
             chunk.forEach(function(item) { batch.set(db.collection('basket').doc(String(item.id)), item, { merge: true }); });
             await batch.commit();
           }
@@ -15672,24 +15893,17 @@
       }
 
       await syncCurrentStateToDb();
-      closeCsvModal();
-      renderTray();
-      renderBasket();
-      renderArchiveGrid();
+      closeCsvModal(); renderTray(); renderBasket(); renderArchiveGrid();
       if (fileInput) fileInput.value = '';
       await showCustomAlert('CSV 재료 DB 반영 완료!\n• 신규 등록: ' + addedCount + '개\n• 기존 업데이트: ' + updatedCount + '개', '🎉');
     };
     reader.readAsArrayBuffer(file);
   };
 
-  // =========================================================================
-  // 7. 지난 식단 카드/상세창에서도 custom_ ID 노출 차단 & 초기 마이그레이션 즉시 실행
-  // =========================================================================
   var _prevRenderArchV11 = renderArchiveGrid;
   renderArchiveGrid = function() {
     window.migrateAllBasketIngredientsV11();
     if (_prevRenderArchV11) _prevRenderArchV11();
-    // 렌더링된 카드 텍스트 중 custom_... ID 문자열이 혹시라도 노출되었다면 즉시 정화
     var grid = document.getElementById('archiveGrid');
     if (grid) {
       grid.querySelectorAll('p').forEach(function(p) {
@@ -15702,15 +15916,16 @@
     }
   };
 
-  // v10.14의 강제 뷰포트 배율 리셋이 이미 확대해서 보고 있는 화면을 덜컥거리지 않도록 부드럽게 완화
-  window.lockViewportZoomV114 = function() { /* 16px 입력창 고정으로 자동확대 원천 차단됨 */ };
+  window.lockViewportZoomV114 = function() {};
 
-  // 즉시 마이그레이션 및 화면 갱신 실행
+  // 즉시 마이그레이션 & 화면 갱신
   window.migrateAllBasketIngredientsV11();
+  applyLabelRenamesV111();
+  upgradeConfirmModalButtonsV111();
   renderTray();
   renderBasket();
   renderArchiveGrid();
 })();
 </script>
-<!-- ================= [패치 v11.0 END] ================= -->
+<!-- ================= [패치 v11.0 + v11.1 통합 END] ================= -->
 </body></html>
