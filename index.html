@@ -15990,8 +15990,9 @@
 
 
 
-<!-- ================= [패치 v11.5 통합 START] ================= -->
-<style id="sejongPatchStyleV115">
+
+<!-- ================= [패치 v11.6 통합 START] ================= -->
+<style id="sejongPatchStyleV116">
   /* [1] 모달 오픈 시 배경 스크롤 완전 고정 (position: fixed 미사용 -> 먹통 원천 차단) */
   html.v114-modal-open,
   body.v114-modal-open {
@@ -16137,7 +16138,6 @@
     color: #0f766e !important;
     word-break: keep-all !important;
   }
-  /* [v11.5] 하단 식단확정 일자 선택 프레임: 3줄(84px) 슬림 축소로 상단 미리보기와 황금 비율 */
   #confirmDialFooterFrameV113 {
     flex-shrink: 0 !important;
     border-top: 2px solid #f9a8d4 !important;
@@ -16196,8 +16196,8 @@
     border-radius: 8px !important;
   }
 </style>
-<script id="sejongPatchScriptV115">
-(function applyUnifiedPatchV115() {
+<script id="sejongPatchScriptV116">
+(function applyUnifiedPatchV116() {
   var SHOPPING_STORAGE_KEY = "sejong_shopping_trees_v1";
   var SHOP_DONE_MAP_KEY    = "sejong_shopping_done_map_v109";
   var cloudSyncTimerV114   = null;
@@ -16225,8 +16225,7 @@
   }
 
   // =========================================================================
-  // [v11.5 신규 1] 로그인 이름 입력: 등록된 이름과 정확히 일치할 때만 코드창 자동 이동
-  //   - 미일치 2글자 이상 강제 이동(520ms) 완전 제거 -> 천천히 입력해도 숫자키패드로 안 튕김
+  // [로그인] 등록된 이름과 100% 정확 일치 시에만 코드창 자동 이동
   // =========================================================================
   var exactAdvanceTimerV115 = null;
   var lastMovedExactNameV115 = "";
@@ -16243,20 +16242,12 @@
   window.handleGateNameAutoAdvance = function(inputEl, evt, isCompositionEnd) {
     if (exactAdvanceTimerV115) { clearTimeout(exactAdvanceTimerV115); exactAdvanceTimerV115 = null; }
     if (!inputEl) return;
-    if (typeof window.adjustLoginCardForKeyboard === "function") {
-      window.adjustLoginCardForKeyboard(true);
-    }
+    if (typeof window.adjustLoginCardForKeyboard === "function") window.adjustLoginCardForKeyboard(true);
 
     var val = String(inputEl.value || "").trim();
-    if (!val) {
-      lastMovedExactNameV115 = "";
-      return;
-    }
-
-    // 한글 조합 중에는 이동하지 않고 조합이 끝날 때까지 대기
+    if (!val) { lastMovedExactNameV115 = ""; return; }
     if (evt && evt.isComposing && !isCompositionEnd) return;
 
-    // 등록된 이름(관리자/팀장/팀원/등록멤버)과 100% 정확히 일치할 때만 코드창으로 이동
     var matched = (typeof findMatchedGateMember === "function") ? findMatchedGateMember(val) : null;
     if (!matched || String(matched.name || "").trim() !== val) {
       lastMovedExactNameV115 = "";
@@ -16281,7 +16272,7 @@
   };
 
   // =========================================================================
-  // [순서 1] 모든 확인창 (Y), (N) 영어문자 완전 제거 보장
+  // [Y/N 제거] 모든 확인창 영어문자 제거 보장
   // =========================================================================
   showCustomConfirm = function(msg, iconStr) {
     return new Promise(function(resolve) {
@@ -16309,7 +16300,7 @@
   };
 
   // =========================================================================
-  // [순서 2] 통합 모달 감지 + 배경(식단 피드) 스크롤 완전 격리 엔진
+  // [모달 스크롤 격리] 15개 전체 모달 통합 감지 + 배경 스크롤 체이닝 원천 차단
   // =========================================================================
   var ALL_MODAL_IDS_V114 = [
     "loginGateModal", "photoUploadModal", "dishDetailModal", "csvModal",
@@ -16360,9 +16351,7 @@
           if (node.id === "confirmDialWheel") return null;
           var st = window.getComputedStyle(node);
           var oy = st ? st.overflowY : "";
-          if ((oy === "auto" || oy === "scroll") && node.scrollHeight > node.clientHeight + 1) {
-            return node;
-          }
+          if ((oy === "auto" || oy === "scroll") && node.scrollHeight > node.clientHeight + 1) return node;
         }
         node = node.parentNode;
       }
@@ -16377,27 +16366,21 @@
 
     document.addEventListener("touchmove", function(e) {
       var openModal = window.getOpenModalRootV114();
-      if (!openModal) return;
-      if (!e.touches || e.touches.length !== 1) return;
-
+      if (!openModal || !e.touches || e.touches.length !== 1) return;
       var target = e.target || touchStartTarget;
       if (target && target.closest && target.closest("#cropViewport")) return;
       if (target && target.closest && target.closest("#confirmDialWheel")) {
         if (e.cancelable) e.preventDefault();
         return;
       }
-
       var scroller = findScrollableInsideModal(target, openModal);
       if (!scroller) {
         if (e.cancelable) e.preventDefault();
         return;
       }
-
-      var curY = e.touches[0].clientY;
-      var dy = curY - touchStartY;
+      var dy = e.touches[0].clientY - touchStartY;
       var atTop = scroller.scrollTop <= 0;
       var atBottom = (scroller.scrollTop + scroller.clientHeight) >= (scroller.scrollHeight - 1);
-
       if ((atTop && dy > 0) || (atBottom && dy < 0)) {
         if (e.cancelable) e.preventDefault();
       }
@@ -16405,16 +16388,12 @@
   })();
 
   // =========================================================================
-  // [순서 3] 메인 화면 새로고침: 2초(2000ms) 드래그 유지 홀드 엔진
+  // [새로고침] 2초(2000ms) 드래그 유지 홀드 엔진
   // =========================================================================
   (function setupTwoSecondPullToRefreshV114() {
     var HOLD_DURATION_MS = 2000;
     var PULL_MIN_PX      = 65;
-    var startY = 0, startX = 0;
-    var isTracking = false;
-    var holdStartTs = 0;
-    var isReady = false;
-    var tickTimer = null;
+    var startY = 0, startX = 0, isTracking = false, holdStartTs = 0, isReady = false, tickTimer = null;
 
     function ensureBarParts() {
       var bar = document.getElementById("pullToRefreshBar");
@@ -16431,8 +16410,7 @@
 
     function hideBar() {
       if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
-      holdStartTs = 0;
-      isReady = false;
+      holdStartTs = 0; isReady = false;
       var parts = ensureBarParts();
       if (!parts) return;
       parts.bar.style.top = "-48px";
@@ -16448,12 +16426,8 @@
       var elapsed = Date.now() - holdStartTs;
       var pct = Math.min(100, Math.round((elapsed / HOLD_DURATION_MS) * 100));
       if (parts.fill) parts.fill.style.width = pct + "%";
-
       if (elapsed >= HOLD_DURATION_MS) {
-        if (!isReady) {
-          isReady = true;
-          if (navigator.vibrate) { try { navigator.vibrate(35); } catch (e) {} }
-        }
+        if (!isReady) { isReady = true; if (navigator.vibrate) { try { navigator.vibrate(35); } catch (e) {} } }
         parts.bar.style.backgroundColor = "#1e3a8a";
         parts.txt.textContent = "✅ 손을 떼면 새로고침 됩니다";
       } else {
@@ -16464,43 +16438,23 @@
     }
 
     window.addEventListener("touchstart", function(e) {
-      if (!e.touches || e.touches.length !== 1 || window.isAnyModalOpenV114()) {
-        isTracking = false; hideBar(); return;
-      }
+      if (!e.touches || e.touches.length !== 1 || window.isAnyModalOpenV114()) { isTracking = false; hideBar(); return; }
       var bList = document.getElementById("basketList");
-      if (bList && bList.contains(e.target) && bList.scrollTop > 0) {
-        isTracking = false; hideBar(); return;
-      }
+      if (bList && bList.contains(e.target) && bList.scrollTop > 0) { isTracking = false; hideBar(); return; }
       var sy = window.scrollY || document.documentElement.scrollTop || 0;
-      if (sy <= 2) {
-        startY = e.touches[0].clientY;
-        startX = e.touches[0].clientX;
-        isTracking = true;
-        holdStartTs = 0;
-        isReady = false;
-      } else {
-        isTracking = false;
-      }
+      if (sy <= 2) { startY = e.touches[0].clientY; startX = e.touches[0].clientX; isTracking = true; holdStartTs = 0; isReady = false; }
+      else { isTracking = false; }
     }, { passive: true });
 
     window.addEventListener("touchmove", function(e) {
       if (!isTracking || !e.touches || e.touches.length !== 1) return;
-      if (window.isAnyModalOpenV114() || (window.scrollY || document.documentElement.scrollTop || 0) > 5) {
-        isTracking = false; hideBar(); return;
-      }
-      var dy = e.touches[0].clientY - startY;
-      var dx = Math.abs(e.touches[0].clientX - startX);
+      if (window.isAnyModalOpenV114() || (window.scrollY || document.documentElement.scrollTop || 0) > 5) { isTracking = false; hideBar(); return; }
+      var dy = e.touches[0].clientY - startY, dx = Math.abs(e.touches[0].clientX - startX);
       var parts = ensureBarParts();
       if (!parts) return;
-
       if (dy >= PULL_MIN_PX && dy > dx * 1.35) {
-        parts.bar.style.top = "16px";
-        parts.bar.style.opacity = "1";
-        if (!holdStartTs) {
-          holdStartTs = Date.now();
-          if (tickTimer) clearInterval(tickTimer);
-          tickTimer = setInterval(updateHoldProgress, 60);
-        }
+        parts.bar.style.top = "16px"; parts.bar.style.opacity = "1";
+        if (!holdStartTs) { holdStartTs = Date.now(); if (tickTimer) clearInterval(tickTimer); tickTimer = setInterval(updateHoldProgress, 60); }
         updateHoldProgress();
       } else if (dy > 20 && dy > dx * 1.35) {
         if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
@@ -16510,9 +16464,7 @@
         parts.bar.style.backgroundColor = "#475569";
         parts.txt.textContent = "더 아래로 당겨 2초간 유지";
         if (parts.fill) parts.fill.style.width = "0%";
-      } else {
-        hideBar();
-      }
+      } else { hideBar(); }
     }, { passive: true });
 
     function finishPull() {
@@ -16521,16 +16473,9 @@
       if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
       if (isReady && !window.isAnyModalOpenV114()) {
         var parts = ensureBarParts();
-        if (parts) {
-          parts.bar.style.top = "16px";
-          parts.bar.style.opacity = "1";
-          parts.bar.style.backgroundColor = "#1e3a8a";
-          parts.txt.textContent = "🔄 새로고침 중...";
-        }
+        if (parts) { parts.bar.style.top = "16px"; parts.bar.style.opacity = "1"; parts.bar.style.backgroundColor = "#1e3a8a"; parts.txt.textContent = "🔄 새로고침 중..."; }
         setTimeout(function() { location.reload(); }, 120);
-      } else {
-        hideBar();
-      }
+      } else { hideBar(); }
       holdStartTs = 0; isReady = false;
     }
     window.addEventListener("touchend", finishPull, { passive: true });
@@ -16538,7 +16483,7 @@
   })();
 
   // =========================================================================
-  // [순서 4] 반찬등록/수정 & 메뉴세부사항: 기본 빈칸 0개 + ✕ 클릭 시 즉시 완전 삭제
+  // [재료 입력칸] 기본 빈칸 0개 + ✕ 클릭 시 즉시 완전 삭제
   // =========================================================================
   function renderEmptyHintIfNoRowsV114(box, readOnlyMode) {
     if (!box) return;
@@ -16551,25 +16496,19 @@
         hint.textContent = readOnlyMode ? "등록된 재료가 없습니다." : "등록된 재료가 없습니다. [＋ 추가]를 눌러 입력하세요.";
         box.appendChild(hint);
       }
-    } else if (existingHint) {
-      existingHint.remove();
-    }
+    } else if (existingHint) { existingHint.remove(); }
   }
 
   function createIngRowV114(containerId, initName, initQty, readOnlyMode) {
-    var row = document.createElement("div");
-    row.className = "v11-ing-row";
-
+    var row = document.createElement("div"); row.className = "v11-ing-row";
     var nameInp = document.createElement("input");
     nameInp.type = "text"; nameInp.className = "v11-ing-input v11-ing-name-field";
     nameInp.placeholder = "재료이름"; nameInp.value = String(initName || "");
     nameInp.autocomplete = "off"; nameInp.readOnly = Boolean(readOnlyMode);
-
     var qtyInp = document.createElement("input");
     qtyInp.type = "text"; qtyInp.className = "v11-ing-input v11-ing-qty v11-ing-qty-field";
     qtyInp.placeholder = "kg,L,박스"; qtyInp.value = String(initQty || "");
     qtyInp.autocomplete = "off"; qtyInp.readOnly = Boolean(readOnlyMode);
-
     var delBtn = document.createElement("button");
     delBtn.type = "button"; delBtn.className = "v11-ing-del-btn";
     delBtn.title = "재료 행 삭제"; delBtn.textContent = "✕";
@@ -16580,7 +16519,6 @@
       row.remove();
       if (box) renderEmptyHintIfNoRowsV114(box, readOnlyMode);
     };
-
     row.appendChild(nameInp); row.appendChild(qtyInp); row.appendChild(delBtn);
     return row;
   }
@@ -16592,9 +16530,7 @@
     var list = (Array.isArray(ingredientsArr) ? ingredientsArr : []).filter(function(it) {
       return it && String(it.name || "").trim().length > 0;
     });
-    list.forEach(function(item) {
-      box.appendChild(createIngRowV114(containerId, item.name, item.qty, readOnlyMode));
-    });
+    list.forEach(function(item) { box.appendChild(createIngRowV114(containerId, item.name, item.qty, readOnlyMode)); });
     renderEmptyHintIfNoRowsV114(box, readOnlyMode);
   };
 
@@ -16613,7 +16549,7 @@
   };
 
   // =========================================================================
-  // [순서 5] 장보기 +재료 저장 누락 버그 해결 & Firebase 실시간 클라우드 동기화
+  // [장보기 클라우드 동기화] +재료 저장 누락 해결 & Firestore 실시간 연동
   // =========================================================================
   function writeShoppingToCloudNowV114() {
     if (isApplyingRemoteV114) return Promise.resolve();
@@ -16642,14 +16578,8 @@
       try { localStorage.setItem(SHOPPING_STORAGE_KEY, JSON.stringify(window.shoppingTreesMap)); } catch (e) {}
     }
     if (cloudSyncTimerV114) { clearTimeout(cloudSyncTimerV114); cloudSyncTimerV114 = null; }
-    if (immediate) {
-      writeShoppingToCloudNowV114();
-    } else {
-      cloudSyncTimerV114 = setTimeout(function() {
-        cloudSyncTimerV114 = null;
-        writeShoppingToCloudNowV114();
-      }, 180);
-    }
+    if (immediate) writeShoppingToCloudNowV114();
+    else cloudSyncTimerV114 = setTimeout(function() { cloudSyncTimerV114 = null; writeShoppingToCloudNowV114(); }, 180);
   };
 
   window.closeShoppingListModal = function() {
@@ -16678,9 +16608,14 @@
     window.syncShoppingTreesToCloudV113(true);
   };
 
-  var _prevExecDialSaveV114 = executeDialConfirmSave;
+  // [v11.6 신규] 실제 확정 저장 시에만 팀원 권한 차단 (미리보기 창 열람은 팀원도 허용)
+  var _prevExecDialSaveV116 = executeDialConfirmSave;
   executeDialConfirmSave = async function() {
-    if (_prevExecDialSaveV114) await _prevExecDialSaveV114();
+    if (!isLeader) {
+      if (typeof closeConfirmDialModal === "function") closeConfirmDialModal();
+      return await showCustomAlert("식단이 확정 되었습니다.", "😊");
+    }
+    if (_prevExecDialSaveV116) await _prevExecDialSaveV116();
     window.syncShoppingTreesToCloudV113(true);
   };
 
@@ -16705,9 +16640,7 @@
       db.collection("settings").doc("shoppingTrees").onSnapshot(function(doc) {
         if (!doc.exists) {
           var initLocal = readLocalJsonV114(SHOPPING_STORAGE_KEY);
-          if (Object.keys(initLocal).length > 0 && typeof isLeader !== "undefined" && isLeader) {
-            writeShoppingToCloudNowV114();
-          }
+          if (Object.keys(initLocal).length > 0 && typeof isLeader !== "undefined" && isLeader) writeShoppingToCloudNowV114();
           return;
         }
         var data = doc.data() || {};
@@ -16758,7 +16691,7 @@
   startShoppingCloudRealtimeV114();
 
   // =========================================================================
-  // [순서 6 / v11.5 신규 2] 식단확정 미리보기: 세로 2열 트리 + 하단 슬림 3줄(84px) 일자선택
+  // [식단확정 미리보기] 세로 2열 트리 + 하단 슬림 3줄(84px) + 팀원 열람 허용
   // =========================================================================
   var CAT_BADGE_V114 = {
     "밥/국":     { label: "밥/국",  cls: "bg-amber-100 text-amber-900 border border-amber-200" },
@@ -16775,7 +16708,6 @@
     if (!existingWheel) return;
 
     modal.className = "fixed inset-0 bg-slate-900/55 backdrop-blur-[1px] z-50 hidden flex items-center justify-center p-2 select-none overscroll-none";
-    // 3줄(84px) 중앙(top:28px)에 정확히 정렬되도록 paddingTop/Bottom = 28px 설정
     existingWheel.style.paddingTop = "28px";
     existingWheel.style.paddingBottom = "28px";
 
@@ -16944,18 +16876,44 @@
 
   ensureConfirmModalTreeLayoutV115();
 
-  var _prevConfirmMenuToGridV115 = confirmMenuToGrid;
+  // [v11.6 신규] 팀장·팀원 모두 미리보기 창 열람 가능! (실제 [확정] 클릭 시에만 팀원 차단)
   confirmMenuToGrid = async function() {
-    if (!isLeader) return await showCustomAlert("식단이 확정 되었습니다.", "😊");
     if (!currentTrayIds || currentTrayIds.length === 0) {
       await showCustomAlert("식판에 메뉴를 담아주세요.", "🍱");
       return;
     }
     ensureConfirmModalTreeLayoutV115();
     renderConfirmModalMenuTreeV115();
-    return await _prevConfirmMenuToGridV115();
+
+    var curDateStr = normalizeCompactDateStr(document.getElementById("currentDate").value || getCurrentWeekSundayString());
+    dialSundaysList = buildDialSundayOptions(curDateStr);
+    dialSelectedDateStr = curDateStr;
+
+    var wheel = document.getElementById("confirmDialWheel");
+    if (!wheel) return;
+    wheel.innerHTML = "";
+
+    var targetIdx = 16;
+    dialSundaysList.forEach(function(dStr, idx) {
+      if (dStr === curDateStr) targetIdx = idx;
+      var item = document.createElement("div");
+      item.className = "dial-wheel-item cursor-pointer select-none text-xs font-bold text-slate-400";
+      item.setAttribute("data-idx", String(idx));
+      item.textContent = dStr;
+      item.onclick = function() {
+        setDialScrollPosition(idx * DIAL_ITEM_HEIGHT, true);
+      };
+      wheel.appendChild(item);
+    });
+
+    document.getElementById("confirmMenuDialModal").classList.remove("hidden");
+    requestAnimationFrame(function() {
+      dialVirtualScrollTop = targetIdx * DIAL_ITEM_HEIGHT;
+      wheel.scrollTop = dialVirtualScrollTop;
+      highlightDialActiveItem(targetIdx);
+    });
   };
 })();
 </script>
-<!-- ================= [패치 v11.5 통합 END] ================= -->
+<!-- ================= [패치 v11.6 통합 END] ================= -->
 </body></html>
