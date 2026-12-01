@@ -187,7 +187,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
             <style>
@@ -741,10 +740,10 @@
       <p class="text-sm font-extrabold text-slate-800">식판에서 제외 할까요.?</p>
       <div class="flex justify-center gap-2 pt-1 whitespace-nowrap">
         <button type="button" onclick="confirmRemoveFromTray(true)" style="background-color: #1e3a8a;" class="hover:opacity-95 text-white font-extrabold px-4 py-1.5 rounded-lg text-xs transition active:scale-95">
-          예 (Y)
+          예
         </button>
         <button type="button" onclick="confirmRemoveFromTray(false)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold px-4 py-1.5 rounded-lg text-xs transition active:scale-95">
-          아니오 (N)
+          아니요
         </button>
       </div>
     </div>
@@ -803,14 +802,14 @@
         if (msgEl) msgEl.innerText = String(msg || '');
         if (cancelBtn) {
           cancelBtn.classList.remove('hidden');
-          cancelBtn.innerText = '취소 (N)';
+          cancelBtn.innerText = '취소';
           cancelBtn.onclick = () => {
             modal.classList.add('hidden');
             resolve(false);
           };
         }
         if (okBtn) {
-          okBtn.innerText = '확인 (Y)';
+          okBtn.innerText = '확인';
           okBtn.onclick = () => {
             modal.classList.add('hidden');
             resolve(true);
@@ -2318,7 +2317,7 @@
       modalIds.forEach(function(id) {
         const el = document.getElementById(id);
         if (el) {
-          observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+          /* [v11.3 정리됨: 미사용 스크롤락 옵저버 제거] */
         }
       });
 
@@ -4437,8 +4436,6 @@
   </div>
 
 <!-- ================= [패치 v8.8 START] ================= -->
-<link rel="apple-touch-icon" href="hlogo.png">
-<link rel="icon" type="image/png" href="hlogo.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="식단관리">
 <meta name="mobile-web-app-capable" content="yes">
@@ -11206,7 +11203,7 @@
         var hasGhostInTree = treesMap[targetDate].groups.some(function(g) {
           return !g.isCommon && g.id !== 'common_group' && !validIdSet.has(String(g.id)) && !validNameSet.has(g.name);
         });
-        if (hasGhostInTree) {
+        if (false && hasGhostInTree) {
           delete treesMap[targetDate];
           window.shoppingTreesMap = treesMap;
           try { localStorage.setItem(SHOPPING_STORAGE_KEY, JSON.stringify(treesMap)); } catch (e) {}
@@ -13910,9 +13907,9 @@
     }
   }
   forceUnlockBody();
-  document.addEventListener("touchstart", forceUnlockBody, { passive: true });
-  document.addEventListener("pointerdown", forceUnlockBody, { passive: true });
-  document.addEventListener("click", forceUnlockBody, { passive: true });
+  /* [v11.3 정리됨] */
+  /* [v11.3 정리됨] */
+  /* [v11.3 정리됨] */
 })();
 </script>
 <!-- ================= [먹통해결 1단계 END] ================= -->
@@ -15048,9 +15045,12 @@
     return map;
   }
 
-  function saveShoppingTreesMapV11(map) {
+  function saveShoppingTreesMapV11(map, skipCloud) {
     window.shoppingTreesMap = map;
     try { localStorage.setItem(SHOPPING_STORAGE_KEY, JSON.stringify(map)); } catch (e) {}
+    if (!skipCloud && typeof window.syncShoppingTreesToCloudV113 === "function") {
+      window.syncShoppingTreesToCloudV113(false);
+    }
   }
 
   function loadDoneMapV11() {
@@ -15168,9 +15168,9 @@
       date: cleanDate, groups: newGroups,
       shoppingCompleted: Boolean((doneMap[cleanDate] && doneMap[cleanDate].completed) || (existingTree && existingTree.shoppingCompleted)),
       autoCleaned: Boolean((doneMap[cleanDate] && doneMap[cleanDate].autoCleaned) || (existingTree && existingTree.autoCleaned)),
-      updatedAt: Date.now()
+      updatedAt: (existingTree && existingTree.updatedAt) ? existingTree.updatedAt : Date.now()
     };
-    saveShoppingTreesMapV11(treesMap);
+    saveShoppingTreesMapV11(treesMap, true);
     return treesMap[cleanDate];
   };
 
@@ -15986,4 +15986,582 @@
 })();
 </script>
 <!-- ================= [패치 v11.0 + v11.1 + v11.2 통합 END] ================= -->
+
+<!-- ================= [패치 v11.3 START: 찌꺼기정리 / 장보기 클라우드저장 / Y·N제거 / 식단확정 트리미리보기] ================= -->
+<style id="sejongPatchStyleV113">
+  /* [v11.3] 식단확정 트리 미리보기 + 하단 테두리 일자선택 다이얼 전용 스타일 */
+  #confirmMenuDialModal {
+    touch-action: pan-y !important;
+  }
+  #confirmMenuDialCardV113 {
+    width: 94vw !important;
+    max-width: 392px !important;
+    height: 90dvh !important;
+    max-height: 92dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  #confirmMenuTreePreviewV113 {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-y !important;
+    text-align: left !important;
+    padding: 8px 10px !important;
+    background: #f8fafc !important;
+  }
+  .v113-confirm-tree-card {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    padding: 7px 9px !important;
+    margin-bottom: 6px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+  }
+  .v113-confirm-tree-card:last-child { margin-bottom: 0 !important; }
+  .v113-confirm-tree-card.is-common {
+    background: #fffbeb !important;
+    border-color: #fde68a !important;
+  }
+  .v113-confirm-menu-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding-bottom: 4px !important;
+    border-bottom: 1px dashed #e2e8f0 !important;
+    margin-bottom: 4px !important;
+  }
+  .v113-confirm-menu-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+    flex: 1 !important;
+  }
+  .v113-cat-pill {
+    font-size: 9.5px !important;
+    font-weight: 800 !important;
+    padding: 1px 5px !important;
+    border-radius: 5px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  .v113-menu-title {
+    font-size: 13px !important;
+    font-weight: 900 !important;
+    color: #1e3a8a !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .v113-ing-count {
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    color: #0f766e !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  .v113-tree-row {
+    display: flex !important;
+    align-items: baseline !important;
+    gap: 5px !important;
+    padding-left: 4px !important;
+    line-height: 1.42 !important;
+    font-size: 12px !important;
+  }
+  .v113-tree-branch {
+    font-family: monospace !important;
+    font-size: 11px !important;
+    color: #94a3b8 !important;
+    flex-shrink: 0 !important;
+  }
+  .v113-tree-ing-name {
+    font-weight: 800 !important;
+    color: #1e293b !important;
+    word-break: keep-all !important;
+  }
+  .v113-tree-ing-qty {
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    color: #64748b !important;
+    white-space: nowrap !important;
+  }
+  .v113-tree-memo {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: #0f766e !important;
+    word-break: keep-all !important;
+  }
+  #confirmDialFooterFrameV113 {
+    flex-shrink: 0 !important;
+    border-top: 2.5px solid #f9a8d4 !important;
+    background: linear-gradient(180deg, #fdf2f8 0%, #ffffff 35%) !important;
+    padding: 8px 12px 10px !important;
+    box-sizing: border-box !important;
+  }
+  .v113-dial-viewport {
+    position: relative !important;
+    height: 140px !important;
+    background: #f8fafc !important;
+    border: 1.5px solid #e2e8f0 !important;
+    border-radius: 14px !important;
+    overflow: hidden !important;
+    touch-action: none !important;
+    user-select: none !important;
+    margin-top: 5px !important;
+    margin-bottom: 8px !important;
+  }
+  .v113-dial-center-bar {
+    pointer-events: none !important;
+    position: absolute !important;
+    left: 8px !important;
+    right: 8px !important;
+    top: 56px !important;
+    height: 28px !important;
+    border-radius: 8px !important;
+    background: rgba(254, 242, 242, 0.92) !important;
+    border: 2px solid #ef4444 !important;
+    z-index: 0 !important;
+  }
+</style>
+<script id="sejongPatchScriptV113">
+(function applyPatchV113() {
+  var SHOPPING_STORAGE_KEY = "sejong_shopping_trees_v1";
+  var SHOP_DONE_MAP_KEY    = "sejong_shopping_done_map_v109";
+  var cloudSyncTimerV113   = null;
+  var isApplyingRemoteV113 = false;
+  var isShopCloudSubActive = false;
+
+  function escapeHtmlV113(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function getActiveCleanDateV113() {
+    var curEl = document.getElementById("currentDate");
+    return normalizeCompactDateStr(curEl ? curEl.value : getCurrentWeekSundayString());
+  }
+
+  function sanitizeForFirestoreV113(obj) {
+    try { return JSON.parse(JSON.stringify(obj || {})); } catch (e) { return {}; }
+  }
+
+  function readLocalJsonV113(key) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? (JSON.parse(raw) || {}) : {};
+    } catch (e) { return {}; }
+  }
+
+  // =========================================================================
+  // [1] 모든 확인창의 (Y), (N) 영어문자 완전 제거 보장
+  // =========================================================================
+  showCustomConfirm = function(msg, iconStr) {
+    return new Promise(function(resolve) {
+      var modal = document.getElementById("customSystemDialogModal");
+      var iconEl = document.getElementById("customDialogIcon");
+      var msgEl = document.getElementById("customDialogMessage");
+      var cancelBtn = document.getElementById("customDialogCancelBtn");
+      var okBtn = document.getElementById("customDialogOkBtn");
+      if (!modal) { resolve(false); return; }
+      if (iconEl) iconEl.innerText = iconStr || "❓";
+      if (msgEl) msgEl.innerText = String(msg || "");
+      if (cancelBtn) {
+        cancelBtn.classList.remove("hidden");
+        cancelBtn.innerText = "취소";
+        cancelBtn.onclick = function() { modal.classList.add("hidden"); resolve(false); };
+      }
+      if (okBtn) {
+        okBtn.innerText = "확인";
+        okBtn.style.backgroundColor = "#1e3a8a";
+        okBtn.style.color = "#ffffff";
+        okBtn.onclick = function() { modal.classList.add("hidden"); resolve(true); };
+      }
+      modal.classList.remove("hidden");
+    });
+  };
+
+  // =========================================================================
+  // [2] 장보기 +재료 저장 누락 버그 해결 & Firebase 실시간 클라우드 동기화
+  //     - v10.1 옛날 closeShoppingListModal 덮어쓰기 원천 차단
+  //     - localStorage + Firestore(settings/shoppingTrees) 실시간 양방향 병합
+  // =========================================================================
+  function writeShoppingToCloudNowV113() {
+    if (isApplyingRemoteV113) return Promise.resolve();
+    var trees = window.shoppingTreesMap || readLocalJsonV113(SHOPPING_STORAGE_KEY);
+    var doneMap = readLocalJsonV113(SHOP_DONE_MAP_KEY);
+    try {
+      localStorage.setItem(SHOPPING_STORAGE_KEY, JSON.stringify(trees));
+    } catch (e) {}
+    if (typeof db === "undefined" || !db) return Promise.resolve();
+    if (typeof setCloudStatusLamp === "function") setCloudStatusLamp("saving");
+    return db.collection("settings").doc("shoppingTrees").set({
+      trees: sanitizeForFirestoreV113(trees),
+      doneMap: sanitizeForFirestoreV113(doneMap),
+      updatedAt: Date.now()
+    }, { merge: true }).then(function() {
+      if (typeof setCloudStatusLamp === "function") setCloudStatusLamp("connected");
+    }).catch(function(err) {
+      console.warn("shoppingTrees 클라우드 저장 오류:", err);
+      if (typeof setCloudStatusLamp === "function") setCloudStatusLamp("disconnected");
+    });
+  }
+
+  window.syncShoppingTreesToCloudV113 = function(immediate) {
+    if (isApplyingRemoteV113) return;
+    var cleanDate = getActiveCleanDateV113();
+    if (window.shoppingTreesMap && window.shoppingTreesMap[cleanDate]) {
+      window.shoppingTreesMap[cleanDate].updatedAt = Date.now();
+      try { localStorage.setItem(SHOPPING_STORAGE_KEY, JSON.stringify(window.shoppingTreesMap)); } catch (e) {}
+    }
+    if (cloudSyncTimerV113) { clearTimeout(cloudSyncTimerV113); cloudSyncTimerV113 = null; }
+    if (immediate) {
+      writeShoppingToCloudNowV113();
+    } else {
+      cloudSyncTimerV113 = setTimeout(function() {
+        cloudSyncTimerV113 = null;
+        writeShoppingToCloudNowV113();
+      }, 180);
+    }
+  };
+
+  // v10.1 구버전 closeShoppingListModal 덮어쓰기 완전 교체 (최신 window.shoppingTreesMap 저장 + 클라우드 즉시 반영)
+  window.closeShoppingListModal = function() {
+    if (typeof window.closeShoppingSharePullup === "function") window.closeShoppingSharePullup();
+    var trees = window.shoppingTreesMap || readLocalJsonV113(SHOPPING_STORAGE_KEY);
+    try { localStorage.setItem(SHOPPING_STORAGE_KEY, JSON.stringify(trees)); } catch (e) {}
+    writeShoppingToCloudNowV113();
+    var modal = document.getElementById("shoppingListModal");
+    if (modal) modal.classList.add("hidden");
+  };
+
+  // +재료 추가 시 즉시 로컬 + 클라우드 확정 저장
+  var _prevSubmitInlineAddV113 = window.submitInlineAddIngV11;
+  window.submitInlineAddIngV11 = function(groupId) {
+    if (_prevSubmitInlineAddV113) _prevSubmitInlineAddV113(groupId);
+    window.syncShoppingTreesToCloudV113(true);
+  };
+
+  // 재료 수정/삭제/잠금/비고/완료 시 즉시 클라우드 동기화 보장
+  ["saveEditShopIngV11", "deleteShopIngV11", "toggleShopLockV11", "saveShopMemoV11"].forEach(function(fnName) {
+    var origFn = window[fnName];
+    if (typeof origFn === "function") {
+      window[fnName] = function() {
+        var res = origFn.apply(this, arguments);
+        window.syncShoppingTreesToCloudV113(true);
+        return res;
+      };
+    }
+  });
+
+  var _prevCompleteShopV113 = window.completeShoppingAndCommit;
+  window.completeShoppingAndCommit = async function() {
+    if (_prevCompleteShopV113) await _prevCompleteShopV113();
+    window.syncShoppingTreesToCloudV113(true);
+  };
+
+  // 식단확정 완료 시에도 장보기 트리를 클라우드에 동기화
+  var _prevExecDialSaveV113 = executeDialConfirmSave;
+  executeDialConfirmSave = async function() {
+    if (_prevExecDialSaveV113) await _prevExecDialSaveV113();
+    window.syncShoppingTreesToCloudV113(true);
+  };
+
+  // 식단삭제 시 해당 날짜 장보기 트리도 함께 클라우드 정리
+  var _prevDelMenuV113 = deleteCurrentDateMenu;
+  deleteCurrentDateMenu = async function() {
+    var targetDate = getActiveCleanDateV113();
+    var beforeCount = (currentTrayIds || []).length;
+    if (_prevDelMenuV113) await _prevDelMenuV113();
+    if (beforeCount > 0 && (!currentTrayIds || currentTrayIds.length === 0)) {
+      if (window.shoppingTreesMap && window.shoppingTreesMap[targetDate]) {
+        delete window.shoppingTreesMap[targetDate];
+        try { localStorage.setItem(SHOPPING_STORAGE_KEY, JSON.stringify(window.shoppingTreesMap)); } catch (e) {}
+        writeShoppingToCloudNowV113();
+      }
+    }
+  };
+
+  // Firebase settings/shoppingTrees 실시간 구독 및 updatedAt 기준 병합
+  function startShoppingCloudRealtimeV113() {
+    if (isShopCloudSubActive || typeof db === "undefined" || !db) return;
+    isShopCloudSubActive = true;
+    try {
+      db.collection("settings").doc("shoppingTrees").onSnapshot(function(doc) {
+        if (!doc.exists) {
+          var initLocal = readLocalJsonV113(SHOPPING_STORAGE_KEY);
+          if (Object.keys(initLocal).length > 0 && typeof isLeader !== "undefined" && isLeader) {
+            writeShoppingToCloudNowV113();
+          }
+          return;
+        }
+        var data = doc.data() || {};
+        var cloudTrees = (data.trees && typeof data.trees === "object") ? data.trees : {};
+        var cloudDone  = (data.doneMap && typeof data.doneMap === "object") ? data.doneMap : {};
+        var localTrees = Object.assign({}, readLocalJsonV113(SHOPPING_STORAGE_KEY), window.shoppingTreesMap || {});
+        var localDone  = readLocalJsonV113(SHOP_DONE_MAP_KEY);
+        var changed = false;
+
+        Object.keys(cloudTrees).forEach(function(dateKey) {
+          var cTree = cloudTrees[dateKey];
+          if (!cTree || !Array.isArray(cTree.groups)) return;
+          var lTree = localTrees[dateKey];
+          var cTime = Number(cTree.updatedAt || 0);
+          var lTime = Number((lTree && lTree.updatedAt) || 0);
+          if (!lTree || cTime > lTime) {
+            localTrees[dateKey] = cTree;
+            changed = true;
+          }
+        });
+
+        Object.keys(cloudDone).forEach(function(dateKey) {
+          var cD = cloudDone[dateKey];
+          var lD = localDone[dateKey];
+          if (cD && (!lD || Number(cD.updatedAt || 0) > Number(lD.updatedAt || 0))) {
+            localDone[dateKey] = cD;
+            changed = true;
+          }
+        });
+
+        if (changed) {
+          isApplyingRemoteV113 = true;
+          window.shoppingTreesMap = localTrees;
+          try {
+            localStorage.setItem(SHOPPING_STORAGE_KEY, JSON.stringify(localTrees));
+            localStorage.setItem(SHOP_DONE_MAP_KEY, JSON.stringify(localDone));
+          } catch (e) {}
+          var shopModal = document.getElementById("shoppingListModal");
+          var isEditingNow = Boolean(window.activeAddGroupV11 || window.activeEditTargetV11 || window.activeMemoGroupV11);
+          if (shopModal && !shopModal.classList.contains("hidden") && !isEditingNow && typeof window.renderShoppingTreeModal === "function") {
+            window.renderShoppingTreeModal();
+          }
+          isApplyingRemoteV113 = false;
+        }
+      }, function(err) {
+        console.warn("shoppingTrees 실시간 구독 경고:", err);
+      });
+    } catch (e) {}
+  }
+
+  var _prevInitFbV113 = initFirebaseRealtime;
+  initFirebaseRealtime = async function() {
+    if (_prevInitFbV113) await _prevInitFbV113();
+    startShoppingCloudRealtimeV113();
+  };
+  startShoppingCloudRealtimeV113();
+
+  // =========================================================================
+  // [3] 식판에 모으기 -> 식단확정: 상하 큰 창(트리 구조 전체 미리보기) + 하단 테두리 일자선택 다이얼
+  // =========================================================================
+  var CAT_BADGE_V113 = {
+    "밥/국":     { label: "밥/국",     cls: "bg-amber-100 text-amber-900 border border-amber-200" },
+    "메인반찬":   { label: "반찬",      cls: "bg-rose-100 text-rose-900 border border-rose-200" },
+    "어린이반찬": { label: "어린이",    cls: "bg-emerald-100 text-emerald-900 border border-emerald-200" },
+    "일반/김치":  { label: "일반/김치", cls: "bg-sky-100 text-sky-900 border border-sky-200" },
+    "사이드메뉴": { label: "사이드",    cls: "bg-purple-100 text-purple-900 border border-purple-200" }
+  };
+
+  function ensureConfirmModalTreeLayoutV113() {
+    var modal = document.getElementById("confirmMenuDialModal");
+    if (!modal || document.getElementById("confirmMenuDialCardV113")) return;
+
+    // 기존 감속/관성 포인터 리스너가 연결된 #confirmDialWheel 노드를 그대로 보존하여 이동
+    var existingWheel = document.getElementById("confirmDialWheel");
+    if (!existingWheel) return;
+
+    // 모달 백드롭에서 touch-none 제거 (상단 트리 목록 스크롤 100% 부드럽게 동작하도록)
+    modal.classList.remove("touch-none");
+    modal.className = "fixed inset-0 bg-slate-900/55 backdrop-blur-[1px] z-50 hidden flex items-center justify-center p-2.5 select-none overscroll-none";
+
+    existingWheel.style.paddingTop = "56px";
+    existingWheel.style.paddingBottom = "56px";
+
+    var newCard = document.createElement("div");
+    newCard.id = "confirmMenuDialCardV113";
+    newCard.className = "bg-white rounded-3xl shadow-2xl border-[4px] border-pink-400";
+    newCard.innerHTML =
+      '<div class="bg-pink-50/90 px-3.5 py-2.5 border-b border-pink-200 flex items-center justify-between gap-2 shrink-0">' +
+        '<div class="flex items-center gap-1.5 min-w-0">' +
+          '<span class="text-sm font-black text-pink-950 whitespace-nowrap">🍱 식단확정 미리보기</span>' +
+          '<span id="confirmTreeSummaryBadgeV113" class="text-[10.5px] font-extrabold text-pink-800 bg-white border border-pink-200 px-2 py-0.5 rounded-full whitespace-nowrap">총 0종</span>' +
+        '</div>' +
+        '<button type="button" onclick="closeConfirmDialModal()" class="text-slate-400 hover:text-slate-700 font-bold px-1.5 py-0.5 text-sm leading-none">✕</button>' +
+      '</div>' +
+      '<div id="confirmMenuTreePreviewV113"></div>' +
+      '<div id="confirmDialFooterFrameV113">' +
+        '<div class="flex items-center justify-center gap-1.5 text-xs font-black text-pink-950">' +
+          '<span>📅</span><span>식단확정 일자 선택</span>' +
+        '</div>' +
+        '<div id="confirmDialViewportSlotV113" class="v113-dial-viewport">' +
+          '<div class="v113-dial-center-bar"></div>' +
+          '<div class="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-slate-50 via-slate-50/75 to-transparent z-20"></div>' +
+          '<div class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-slate-50 via-slate-50/75 to-transparent z-20"></div>' +
+        '</div>' +
+        '<div class="grid grid-cols-2 gap-2">' +
+          '<button type="button" onclick="closeConfirmDialModal()" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-extrabold py-2.5 rounded-xl text-xs transition active:scale-95">취소</button>' +
+          '<button type="button" onclick="executeDialConfirmSave()" class="bg-pink-500 hover:bg-pink-600 border-2 border-pink-400 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm transition active:scale-95">확정</button>' +
+        '</div>' +
+      '</div>';
+
+    modal.innerHTML = "";
+    modal.appendChild(newCard);
+    var slot = document.getElementById("confirmDialViewportSlotV113");
+    if (slot) slot.appendChild(existingWheel);
+  }
+
+  function renderConfirmModalMenuTreeV113() {
+    var container = document.getElementById("confirmMenuTreePreviewV113");
+    var summaryEl = document.getElementById("confirmTreeSummaryBadgeV113");
+    if (!container) return;
+
+    if (typeof window.migrateAllBasketIngredientsV11 === "function") {
+      window.migrateAllBasketIngredientsV11();
+    }
+
+    var sortedIds = Array.isArray(currentTrayIds) ? currentTrayIds.slice() : [];
+    if (typeof window.sortTrayIdsByCategoryOrder === "function") {
+      window.sortTrayIdsByCategoryOrder(sortedIds);
+    }
+
+    var cleanDate = getActiveCleanDateV113();
+    var treesMap = Object.assign({}, readLocalJsonV113(SHOPPING_STORAGE_KEY), window.shoppingTreesMap || {});
+    var dateTree = treesMap[cleanDate];
+
+    container.innerHTML = "";
+    var totalIngCount = 0;
+
+    sortedIds.forEach(function(dId) {
+      var dish = (masterBasket || []).find(function(x) { return x && String(x.id) === String(dId); });
+      if (dish && typeof window.ensureDishStructuredV11 === "function") window.ensureDishStructuredV11(dish);
+      var dishName = (typeof window.resolveDishDisplayNameV11 === "function")
+        ? window.resolveDishDisplayNameV11(dId, dish ? dish.name : "")
+        : (dish ? dish.name : String(dId));
+      var catKey = (dish && dish.cat) ? dish.cat : "일반/김치";
+      var catMeta = CAT_BADGE_V113[catKey] || CAT_BADGE_V113["일반/김치"];
+
+      // 현재 날짜 장보기 트리에 +재료로 추가해 둔 항목이 있으면 우선 표시, 없으면 반찬 바구니 재료 표시
+      var shopGrp = (dateTree && Array.isArray(dateTree.groups))
+        ? dateTree.groups.find(function(g) { return g && !g.isCommon && (String(g.id) === String(dId) || g.name === dishName); })
+        : null;
+
+      var ingList = [];
+      var memoStr = "";
+      if (shopGrp && Array.isArray(shopGrp.items) && shopGrp.items.length > 0) {
+        ingList = shopGrp.items.map(function(it) {
+          return { name: String((it && it.name) || "").trim(), qty: String((it && it.qty) || "").trim() };
+        }).filter(function(it) { return it.name.length > 0; });
+        memoStr = String(shopGrp.memo || (dish && dish.remark) || "").trim();
+      } else if (dish && Array.isArray(dish.ingredients) && dish.ingredients.length > 0) {
+        ingList = dish.ingredients.map(function(it) {
+          return { name: String((it && it.name) || "").trim(), qty: String((it && it.qty) || "").trim() };
+        }).filter(function(it) { return it.name.length > 0; });
+        memoStr = String(dish.remark || "").trim();
+      } else {
+        var fallbackQty = (dish && dish.kg && dish.kg !== "적당량") ? String(dish.kg).trim() : "";
+        ingList = [{ name: dishName.replace(/\(👶\)/g, "").trim(), qty: fallbackQty }];
+        memoStr = String((dish && dish.remark) || "").trim();
+      }
+      if (memoStr === "기본 조리") memoStr = "";
+      totalIngCount += ingList.length;
+
+      var card = document.createElement("div");
+      card.className = "v113-confirm-tree-card";
+
+      var rowsHtml = "";
+      var hasMemo = memoStr.length > 0;
+      ingList.forEach(function(ing, idx) {
+        var isLast = (!hasMemo && idx === ingList.length - 1);
+        var qtyHtml = ing.qty ? '<span class="v113-tree-ing-qty">' + escapeHtmlV113(ing.qty) + '</span>' : "";
+        rowsHtml +=
+          '<div class="v113-tree-row">' +
+            '<span class="v113-tree-branch">' + (isLast ? "└" : "├") + '</span>' +
+            '<span class="v113-tree-ing-name">' + escapeHtmlV113(ing.name) + '</span>' +
+            qtyHtml +
+          '</div>';
+      });
+      if (hasMemo) {
+        rowsHtml +=
+          '<div class="v113-tree-row">' +
+            '<span class="v113-tree-branch">└</span>' +
+            '<span class="v113-tree-memo">비고: ' + escapeHtmlV113(memoStr.replace(/\r?\n/g, " / ")) + '</span>' +
+          '</div>';
+      }
+
+      card.innerHTML =
+        '<div class="v113-confirm-menu-head">' +
+          '<div class="v113-confirm-menu-left">' +
+            '<span class="v113-cat-pill ' + catMeta.cls + '">' + catMeta.label + '</span>' +
+            '<span class="v113-menu-title">● ' + escapeHtmlV113(dishName) + '</span>' +
+          '</div>' +
+          '<span class="v113-ing-count">(' + ingList.length + ')</span>' +
+        '</div>' +
+        rowsHtml;
+      container.appendChild(card);
+    });
+
+    // 공통재료가 등록되어 있으면 트리 맨 아래에 함께 표시
+    var commonGrp = (dateTree && Array.isArray(dateTree.groups))
+      ? dateTree.groups.find(function(g) { return g && (g.isCommon || g.id === "common_group"); })
+      : null;
+    if (commonGrp && Array.isArray(commonGrp.items) && commonGrp.items.length > 0) {
+      var cItems = commonGrp.items.filter(function(it) { return it && String(it.name || "").trim(); });
+      if (cItems.length > 0) {
+        totalIngCount += cItems.length;
+        var cCard = document.createElement("div");
+        cCard.className = "v113-confirm-tree-card is-common";
+        var cMemo = String(commonGrp.memo || "").trim();
+        var cRows = "";
+        cItems.forEach(function(it, idx) {
+          var isLast = (!cMemo && idx === cItems.length - 1);
+          var qHtml = it.qty ? '<span class="v113-tree-ing-qty">' + escapeHtmlV113(it.qty) + '</span>' : "";
+          cRows +=
+            '<div class="v113-tree-row">' +
+              '<span class="v113-tree-branch">' + (isLast ? "└" : "├") + '</span>' +
+              '<span class="v113-tree-ing-name">' + escapeHtmlV113(it.name) + '</span>' +
+              qHtml +
+            '</div>';
+        });
+        if (cMemo) {
+          cRows += '<div class="v113-tree-row"><span class="v113-tree-branch">└</span><span class="v113-tree-memo">비고: ' + escapeHtmlV113(cMemo.replace(/\r?\n/g, " / ")) + '</span></div>';
+        }
+        cCard.innerHTML =
+          '<div class="v113-confirm-menu-head">' +
+            '<div class="v113-confirm-menu-left">' +
+              '<span class="v113-cat-pill bg-amber-100 text-amber-900 border border-amber-300">공통</span>' +
+              '<span class="v113-menu-title text-amber-950">🧺 공통재료</span>' +
+            '</div>' +
+            '<span class="v113-ing-count">(' + cItems.length + ')</span>' +
+          '</div>' + cRows;
+        container.appendChild(cCard);
+      }
+    }
+
+    if (summaryEl) summaryEl.textContent = "총 " + sortedIds.length + "종 · " + totalIngCount + "품목";
+    container.scrollTop = 0;
+  }
+
+  ensureConfirmModalTreeLayoutV113();
+
+  var _prevConfirmMenuToGridV113 = confirmMenuToGrid;
+  confirmMenuToGrid = async function() {
+    if (!isLeader) {
+      return await showCustomAlert("식단이 확정 되었습니다.", "😊");
+    }
+    if (!currentTrayIds || currentTrayIds.length === 0) {
+      await showCustomAlert("식판에 메뉴를 담아주세요.", "🍱");
+      return;
+    }
+    ensureConfirmModalTreeLayoutV113();
+    renderConfirmModalMenuTreeV113();
+    return await _prevConfirmMenuToGridV113();
+  };
+})();
+</script>
+<!-- ================= [패치 v11.3 END] ================= -->
 </body></html>
