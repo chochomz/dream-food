@@ -16286,7 +16286,7 @@ renderTray();
       if (!existingHint) {
         var hint = document.createElement("div");
         hint.className = "v114-empty-ing-hint";
-        hint.textContent = readOnlyMode ? "등록된 재료가 없습니다." : "등록된 재료가 없습니다. [＋ 추가]를 눌러 입력하세요.";
+        hint.innerHTML = readOnlyMode ? "등록된 재료가 없습니다." : "등록된 재료가 없습니다.<br>[＋ 추가]를 눌러 입력하세요.";
         box.appendChild(hint);
       }
     } else if (existingHint) { existingHint.remove(); }
@@ -18746,4 +18746,538 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v12.1 통합 END] ================= -->
+
+<!-- ================= [패치 v12.2 통합 START: 이미지 사자-●정렬·인라인끝 + 지능형 미리보기 + 다이얼124px + 2줄안내] ================= -->
+<style id="sejongPatchStyleV122">
+  /* [2] 식단확정 미리보기: CSS Grid 2열 좌우 테두리 수평 레벨 100% 일치 + 긴 제목/하단 단독 1열 카드 */
+  #confirmMenuTreePreviewV113 .v114-confirm-two-col {
+    column-count: initial !important;
+    -webkit-column-count: initial !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  #confirmMenuTreePreviewV113 .v113-confirm-tree-card {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  #confirmMenuTreePreviewV113 .v113-confirm-tree-card.v122-full-span-card {
+    grid-column: 1 / -1 !important;
+  }
+  #confirmMenuTreePreviewV113 .v113-confirm-menu-left {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 3px !important;
+    min-width: 0 !important;
+    flex: 1 !important;
+  }
+  #confirmMenuTreePreviewV113 .v113-menu-title {
+    white-space: normal !important;
+    word-break: keep-all !important;
+    overflow-wrap: anywhere !important;
+    line-height: 1.25 !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+  }
+  #confirmMenuTreePreviewV113 .v113-ing-count {
+    display: none !important;
+  }
+  /* 지능형 배열: 기본 1열 세로 트리 -> 스크롤 필요 감지 시에만 2열 압축 전환 */
+  #confirmMenuTreePreviewV113 .v122-ing-list {
+    display: block !important;
+  }
+  #confirmMenuTreePreviewV113 .v122-ing-list.v122-ing-grid-2col {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    column-gap: 8px !important;
+    row-gap: 1px !important;
+  }
+
+  /* [3] 식단확정 일자 선택 다이얼 세로 여백 여유 확대 (84px -> 124px, 정중앙 top: 48px) */
+  #confirmDialFooterFrameV113 {
+    padding: 8px 10px 10px !important;
+  }
+  #confirmDialViewportSlotV113.v113-dial-viewport {
+    height: 124px !important;
+    margin-top: 5px !important;
+    margin-bottom: 8px !important;
+  }
+  #confirmDialViewportSlotV113 .v113-dial-center-bar {
+    top: 48px !important;
+    height: 28px !important;
+  }
+
+  /* [4] 반찬등록 빈 재료 안내 문구 2줄 중앙정렬 여백 최적화 */
+  .v114-empty-ing-hint {
+    line-height: 1.55 !important;
+    padding: 11px 8px !important;
+  }
+</style>
+<script id="sejongPatchScriptV122">
+(function applyPatchV122() {
+  var SHOPPING_STORAGE_KEY = "sejong_shopping_trees_v1";
+
+  function escapeHtmlV122(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function readLocalJsonV122(key) {
+    try { var raw = localStorage.getItem(key); return raw ? (JSON.parse(raw) || {}) : {}; }
+    catch (e) { return {}; }
+  }
+
+  function getActiveCleanDateV122() {
+    var curEl = document.getElementById("currentDate");
+    return normalizeCompactDateStr(curEl ? curEl.value : getCurrentWeekSundayString());
+  }
+
+  // =========================================================================
+  // [1] 이미지 저장 캔버스 v12.2 (표준 / 고화질 / 초고화질 공통)
+  //   - "사용일자 : " + 날짜(16px 확대, 진하게) 중앙정렬
+  //   - "●" 시작점을 위쪽 "사용일자"의 "사"자 X좌표(usageStartX)에 수직 일치!
+  //   - 하위 재료는 "●"보다 1글자 더 들여쓰기 (branchX = usageStartX + 14)
+  //   - 마지막 재료의 마지막 문자에서 한 칸 띄우고 인라인 "끝." 표시!
+  // =========================================================================
+  var QUALITY_PRESETS_V122 = {
+    standard: { label: "표준",     baseWidth: 480, quality: 0.78 },
+    high:     { label: "고화질",   baseWidth: 680, quality: 0.88 },
+    ultra:    { label: "초고화질", baseWidth: 920, quality: 0.95 }
+  };
+
+  function wrapCanvasLinesV122(ctx, text, maxWidth) {
+    var str = String(text || "");
+    if (!str || ctx.measureText(str).width <= maxWidth) return [str];
+    var res = [], cur = "";
+    for (var i = 0; i < str.length; i++) {
+      var test = cur + str[i];
+      if (ctx.measureText(test).width > maxWidth && cur.length > 0) { res.push(cur); cur = str[i]; }
+      else { cur = test; }
+    }
+    if (cur) res.push(cur);
+    return res;
+  }
+
+  function strokeRoundedRectV122(ctx, x, y, w, h, r) {
+    var radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y); ctx.lineTo(x + w - radius, y); ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+    ctx.lineTo(x + w, y + h - radius); ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+    ctx.lineTo(x + radius, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+    ctx.lineTo(x, y + radius); ctx.quadraticCurveTo(x, y, x + radius, y); ctx.closePath(); ctx.stroke();
+  }
+
+  window.renderOrderCanvasV121 = function(payload, qualityKey) {
+    var preset = QUALITY_PRESETS_V122[qualityKey] || QUALITY_PRESETS_V122.standard;
+    var BASE_W = 326, scale = preset.baseWidth / BASE_W;
+    var mCtx = document.createElement("canvas").getContext("2d");
+
+    var logoImg = document.getElementById("printLogoImg") || document.querySelector("header img[src*=\"tlogo\"]");
+    var titleImg = document.getElementById("printTitleImg") || document.querySelector("header img[src*=\"ttitle\"]");
+    var brandW = 148;
+    if (logoImg && logoImg.complete && logoImg.naturalWidth > 0 && titleImg && titleImg.complete && titleImg.naturalWidth > 0) {
+      var innerLogoW = (logoImg.naturalWidth / logoImg.naturalHeight) * 18;
+      brandW = (innerLogoW + 7) + 6 + (titleImg.naturalWidth / titleImg.naturalHeight) * 24;
+    }
+
+    // "사용일자 : " (13.5px) + 날짜(16px 큰 글씨) 2-폰트 중앙정렬 폭 계산
+    var usagePrefix  = "사용일자 : ";
+    var usageDateVal = String(payload.imageDate || "");
+    var orderHeaderText = "주문 목록 (총 " + payload.totalItemsCount + " 품목)";
+
+    mCtx.font = "900 13.5px Pretendard, sans-serif";
+    var prefixW = mCtx.measureText(usagePrefix).width;
+    mCtx.font = "900 16px Pretendard, sans-serif";
+    var dateValW = mCtx.measureText(usageDateVal).width;
+    var totalUsageW = prefixW + dateValW;
+
+    mCtx.font = "900 16.5px Pretendard, sans-serif";
+    var orderHeaderW = mCtx.measureText(orderHeaderText).width;
+
+    // "사"자 정확한 시작 X좌표(usageStartX) = "●" 메뉴 시작 수직 기준선!
+    var usageStartX = Math.max(16, Math.round((BASE_W - totalUsageW) / 2));
+    var dividerLen  = Math.min(BASE_W - 24, Math.max(224, Math.round(Math.max(brandW, totalUsageW, orderHeaderW) + 28)));
+    var lineStartX  = Math.round((BASE_W - dividerLen) / 2);
+    var lineEndX    = lineStartX + dividerLen;
+    var rightLimit  = BASE_W - 14;
+
+    // "●"는 위쪽 "사"자(usageStartX)에 수직 일치, 하위 재료는 "●"보다 1글자 더 들여쓰기
+    var menuBulletX = usageStartX;
+    var menuTextX   = usageStartX + 13;
+    var branchX     = usageStartX + 14;
+    var itemTextX   = usageStartX + 27;
+    var menuMaxW    = rightLimit - menuTextX;
+    var itemMaxW    = rightLimit - itemTextX;
+
+    var topPad = 16, bottomPad = 16, headerH = 104, footerH = 38;
+    var totalBaseH = topPad + headerH;
+
+    var preparedGroups = [];
+    payload.groups.forEach(function(g) {
+      mCtx.font = "900 13.5px Pretendard, sans-serif";
+      var wrappedTitle = wrapCanvasLinesV122(mCtx, g.name + " (" + g.count + ")", menuMaxW);
+      totalBaseH += wrappedTitle.length * 17 + 1;
+
+      var treeRows = [], totalChildren = g.items.length + g.memoLines.length, childIdx = 0;
+      mCtx.font = "800 12.5px Pretendard, sans-serif";
+      g.items.forEach(function(itName) {
+        childIdx++;
+        var wrapped = wrapCanvasLinesV122(mCtx, itName, itemMaxW);
+        treeRows.push({ branch: childIdx === totalChildren ? "└" : "├", lines: wrapped, isMemo: false });
+        totalBaseH += wrapped.length * 15.5;
+      });
+      mCtx.font = "700 11.5px Pretendard, sans-serif";
+      g.memoLines.forEach(function(mLine) {
+        childIdx++;
+        var wrapped = wrapCanvasLinesV122(mCtx, mLine, itemMaxW);
+        treeRows.push({ branch: childIdx === totalChildren ? "└" : "├", lines: wrapped, isMemo: true });
+        totalBaseH += wrapped.length * 14.5;
+      });
+      totalBaseH += 4;
+      preparedGroups.push({ titleLines: wrappedTitle, rows: treeRows });
+    });
+
+    // 마지막 그룹의 마지막 재료(또는 비고) 줄에 " 끝." 이 같은 줄에 들어가는지 사전 측정
+    var endMarkerOnNewLine = false;
+    if (preparedGroups.length > 0) {
+      var lastGrp = preparedGroups[preparedGroups.length - 1];
+      if (lastGrp.rows.length > 0) {
+        var lastRow = lastGrp.rows[lastGrp.rows.length - 1];
+        var lastLineStr = lastRow.lines[lastRow.lines.length - 1] || "";
+        mCtx.font = (lastRow.isMemo ? "700 11.5px" : "800 12.5px") + " Pretendard, sans-serif";
+        var lastLineW = mCtx.measureText(lastLineStr).width;
+        mCtx.font = "900 12.5px Pretendard, sans-serif";
+        var endW = mCtx.measureText(" 끝.").width;
+        if (lastLineW + endW > itemMaxW) {
+          endMarkerOnNewLine = true;
+          totalBaseH += 16;
+        }
+      }
+    }
+    totalBaseH += footerH + bottomPad;
+
+    var outW = Math.round(BASE_W * scale), outH = Math.ceil(totalBaseH * scale);
+    var canvas = document.createElement("canvas");
+    canvas.width = outW; canvas.height = outH;
+    var ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+    ctx.textBaseline = "top";
+
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, BASE_W, totalBaseH);
+    ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.2; ctx.strokeRect(0.6, 0.6, BASE_W - 1.2, totalBaseH - 1.2);
+
+    var curY = topPad;
+
+    // 1. 로고 (중앙정렬)
+    if (logoImg && logoImg.complete && logoImg.naturalWidth > 0 && titleImg && titleImg.complete && titleImg.naturalWidth > 0) {
+      var iW = (logoImg.naturalWidth / logoImg.naturalHeight) * 18;
+      var bW = iW + 7;
+      var tW = (titleImg.naturalWidth / titleImg.naturalHeight) * 24;
+      var sx = (BASE_W - (bW + 6 + tW)) / 2;
+      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.1;
+      strokeRoundedRectV122(ctx, sx, curY, bW, 24, 5);
+      try { ctx.drawImage(logoImg, sx + 3.5, curY + 3, iW, 18); ctx.drawImage(titleImg, sx + bW + 6, curY, tW, 24); } catch (e) {}
+    } else {
+      ctx.fillStyle = "#0f172a"; ctx.font = "900 16px Pretendard, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("세종꿈의교회", BASE_W / 2, curY + 3);
+    }
+    curY += 32;
+
+    // 2. 실선 (가는 실선, 중앙정렬)
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.moveTo(lineStartX, curY); ctx.lineTo(lineEndX, curY); ctx.stroke();
+    curY += 10;
+
+    // 3. 사용일자 : 날짜 (날짜만 조금 큰 글씨 16px, 진하게, 중앙정렬)
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#334155";
+    ctx.font = "900 13.5px Pretendard, sans-serif";
+    ctx.fillText(usagePrefix, usageStartX, curY + 2);
+    ctx.fillStyle = "#0f766e";
+    ctx.font = "900 16px Pretendard, sans-serif";
+    ctx.fillText(usageDateVal, usageStartX + prefixW, curY);
+    curY += 26;
+
+    // 4. 주문 목록 (총 00 품목) (조금 크고 진하게, 중앙정렬)
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "900 16.5px Pretendard, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(orderHeaderText, BASE_W / 2, curY);
+    curY += 25;
+
+    // 5. 약간 두꺼운 선
+    ctx.strokeStyle = "#334155"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(lineStartX, curY); ctx.lineTo(lineEndX, curY); ctx.stroke();
+    curY += 11;
+
+    // 6. 트리구조 재료목록 ("●"이 "사"자 수직선 usageStartX에 일치 + 마지막 재료 끝에서 한 칸 띄고 "끝.")
+    ctx.textAlign = "left";
+    preparedGroups.forEach(function(grp, gIdx) {
+      var isLastGrp = (gIdx === preparedGroups.length - 1);
+      ctx.fillStyle = "#1e3a8a"; ctx.font = "900 13.5px Pretendard, sans-serif";
+      grp.titleLines.forEach(function(tLine, tIdx) {
+        if (tIdx === 0) ctx.fillText("●", menuBulletX, curY + 0.5);
+        ctx.fillText(tLine, menuTextX, curY + 0.5);
+        curY += 17;
+      });
+      curY += 1;
+      grp.rows.forEach(function(row, rIdx) {
+        var isLastRowOfAll = isLastGrp && (rIdx === grp.rows.length - 1);
+        var stepH = row.isMemo ? 14.5 : 15.5;
+        row.lines.forEach(function(lineStr, lIdx) {
+          var isLastLineOfAll = isLastRowOfAll && (lIdx === row.lines.length - 1);
+          if (lIdx === 0) {
+            ctx.fillStyle = "#94a3b8"; ctx.font = "700 11px monospace";
+            ctx.fillText(row.branch, branchX, curY + 1);
+          }
+          ctx.fillStyle = row.isMemo ? "#0f766e" : "#1e293b";
+          ctx.font = (row.isMemo ? "700 11.5px" : "800 12.5px") + " Pretendard, sans-serif";
+          ctx.fillText(lineStr, itemTextX, curY + 1);
+
+          if (isLastLineOfAll && !endMarkerOnNewLine) {
+            var strW = ctx.measureText(lineStr).width;
+            ctx.fillStyle = "#334155";
+            ctx.font = "900 12.5px Pretendard, sans-serif";
+            ctx.fillText(" 끝.", itemTextX + strW, curY + 1);
+          }
+          curY += stepH;
+        });
+      });
+      if (isLastGrp && endMarkerOnNewLine) {
+        ctx.fillStyle = "#334155"; ctx.font = "900 12.5px Pretendard, sans-serif";
+        ctx.fillText("끝.", itemTextX, curY + 1);
+        curY += 16;
+      }
+      curY += 4;
+    });
+
+    // 7. - 식당 사역팀 제공- (중앙정렬)
+    curY += 18;
+    ctx.fillStyle = "#475569"; ctx.font = "800 12px Pretendard, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("- 식당 사역팀 제공-", BASE_W / 2, curY);
+
+    var dataUrl = canvas.toDataURL("image/jpeg", preset.quality);
+    var kbStr = (Math.round((dataUrl.length - dataUrl.indexOf(",") - 1) * 0.75) / 1024).toFixed(1) + " KB";
+    return { dataUrl: dataUrl, width: outW, height: outH, kbStr: kbStr, preset: preset };
+  };
+
+  // =========================================================================
+  // [2 & 3] 식단확정 미리보기: 2열 Grid 좌우 수평 일치 + 지능형(1열↔2열) 배열 + 다이얼 124px 확대
+  // =========================================================================
+  var CAT_BADGE_V122 = {
+    "밥/국":     { label: "밥/국",  cls: "bg-amber-100 text-amber-900 border border-amber-200" },
+    "메인반찬":   { label: "반찬",   cls: "bg-rose-100 text-rose-900 border border-rose-200" },
+    "어린이반찬": { label: "어린이", cls: "bg-emerald-100 text-emerald-900 border border-emerald-200" },
+    "일반/김치":  { label: "일반",   cls: "bg-sky-100 text-sky-900 border border-sky-200" },
+    "사이드메뉴": { label: "사이드", cls: "bg-purple-100 text-purple-900 border border-purple-200" }
+  };
+
+  function isLongMenuTitleV122(nameStr) {
+    var clean = String(nameStr || "").replace(/\s+/g, "");
+    var score = 0;
+    for (var i = 0; i < clean.length; i++) {
+      var code = clean.charCodeAt(i);
+      score += (code > 127) ? 1 : 0.6;
+    }
+    return score >= 7.5;
+  }
+
+  function buildPreviewCardHtmlV122(cardData, isFullSpan) {
+    var rowsHtml = "";
+    var ingList = cardData.ingList || [];
+    var hasMemo = Boolean(cardData.memoStr && cardData.memoStr.length > 0);
+
+    if (ingList.length === 0 && !hasMemo) {
+      rowsHtml = '<div class="v113-tree-row"><span class="v113-tree-branch">└</span><span class="v113-tree-ing-qty">등록된 재료 없음</span></div>';
+    } else {
+      ingList.forEach(function(ing, idx) {
+        var isLast = (!hasMemo && idx === ingList.length - 1);
+        var qtyHtml = ing.qty ? '<span class="v113-tree-ing-qty">' + escapeHtmlV122(ing.qty) + "</span>" : "";
+        rowsHtml +=
+          '<div class="v113-tree-row">' +
+            '<span class="v113-tree-branch">' + (isLast ? "└" : "├") + "</span>" +
+            '<span class="v113-tree-ing-name">' + escapeHtmlV122(ing.name) + "</span>" +
+            qtyHtml +
+          "</div>";
+      });
+      if (hasMemo) {
+        rowsHtml +=
+          '<div class="v113-tree-row">' +
+            '<span class="v113-tree-branch">└</span>' +
+            '<span class="v113-tree-memo">비고: ' + escapeHtmlV122(cardData.memoStr.replace(/\r?\n/g, " / ")) + "</span>" +
+          "</div>";
+      }
+    }
+
+    var cardEl = document.createElement("div");
+    cardEl.className = "v113-confirm-tree-card" + (cardData.isCommon ? " is-common" : "") + (isFullSpan ? " v122-full-span-card" : "");
+    var headTitleHtml = cardData.isCommon
+      ? '<span class="v113-cat-pill bg-amber-100 text-amber-900 border border-amber-300">공통</span><span class="v113-menu-title text-amber-950">🧺 공통재료</span>'
+      : '<span class="v113-cat-pill ' + cardData.catMeta.cls + '">' + cardData.catMeta.label + '</span><span class="v113-menu-title">● ' + escapeHtmlV122(cardData.title) + "</span>";
+
+    cardEl.innerHTML =
+      '<div class="v113-confirm-menu-head">' +
+        '<div class="v113-confirm-menu-left">' + headTitleHtml + "</div>" +
+      "</div>" +
+      '<div class="v122-ing-list">' + rowsHtml + "</div>";
+    return cardEl;
+  }
+
+  // 지능형 1열 <-> 2열 자동 재료 배열 엔진 (여유 있으면 1열 트리 유지, 스크롤 필요 시 2열 압축!)
+  window.applySmartPreviewLayoutV122 = function() {
+    var container = document.getElementById("confirmMenuTreePreviewV113");
+    if (!container) return;
+    var fullCards = Array.from(container.querySelectorAll(".v122-full-span-card"));
+    if (fullCards.length === 0) return;
+
+    // 1단계: 모든 하단 단독 카드를 기본 1열 세로 트리로 초기화
+    fullCards.forEach(function(card) {
+      var listEl = card.querySelector(".v122-ing-list");
+      if (listEl) listEl.classList.remove("v122-ing-grid-2col");
+    });
+
+    // 2단계: 아래쪽 여유가 있어 스크롤이 필요 없으면 1열 트리 그대로 유지!
+    if (container.scrollHeight <= container.clientHeight + 2) return;
+
+    // 3단계: 여유가 없어 스크롤이 생기면, 하단 단독 카드부터 필요한 만큼만 2열 압축 전환!
+    for (var i = fullCards.length - 1; i >= 0; i--) {
+      var listEl = fullCards[i].querySelector(".v122-ing-list");
+      if (!listEl) continue;
+      var rowCount = listEl.querySelectorAll(".v113-tree-row").length;
+      if (rowCount >= 2) {
+        listEl.classList.add("v122-ing-grid-2col");
+        if (container.scrollHeight <= container.clientHeight + 2) break;
+      }
+    }
+  };
+
+  window.renderConfirmModalMenuTreeV122 = function() {
+    var container = document.getElementById("confirmMenuTreePreviewV113");
+    var summaryEl = document.getElementById("confirmTreeSummaryBadgeV113");
+    if (!container) return;
+
+    if (typeof window.sanitizeAllStoredDataV117 === "function") window.sanitizeAllStoredDataV117();
+    else if (typeof window.migrateAllBasketIngredientsV11 === "function") window.migrateAllBasketIngredientsV11();
+
+    var sortedIds = Array.isArray(currentTrayIds) ? currentTrayIds.slice() : [];
+    if (typeof window.sortTrayIdsByCategoryOrder === "function") window.sortTrayIdsByCategoryOrder(sortedIds);
+
+    var cleanDate = getActiveCleanDateV122();
+    var treesMap = Object.assign({}, readLocalJsonV122(SHOPPING_STORAGE_KEY), window.shoppingTreesMap || {});
+    var dateTree = treesMap[cleanDate];
+
+    var normalCards = [];
+    var fullSpanCards = [];
+    var totalIngCount = 0;
+
+    sortedIds.forEach(function(dId) {
+      var dish = (masterBasket || []).find(function(x) { return x && String(x.id) === String(dId); });
+      if (dish && typeof window.ensureDishStructuredV11 === "function") window.ensureDishStructuredV11(dish);
+      var dishName = (typeof window.resolveDishDisplayNameV11 === "function")
+        ? window.resolveDishDisplayNameV11(dId, dish ? dish.name : "")
+        : (dish ? dish.name : String(dId));
+      var catKey = (dish && dish.cat) ? dish.cat : "일반/김치";
+      var catMeta = CAT_BADGE_V122[catKey] || CAT_BADGE_V122["일반/김치"];
+
+      var shopGrp = (dateTree && Array.isArray(dateTree.groups))
+        ? dateTree.groups.find(function(g) { return g && !g.isCommon && (String(g.id) === String(dId) || g.name === dishName); })
+        : null;
+
+      var ingList = [], memoStr = "";
+      if (shopGrp && Array.isArray(shopGrp.items) && shopGrp.items.length > 0) {
+        ingList = shopGrp.items.map(function(it) {
+          var c = (typeof window.cleanIngredientNameAndQtyV117 === "function") ? window.cleanIngredientNameAndQtyV117(it.name, it.qty) : { name: String((it && it.name) || "").trim(), qty: String((it && it.qty) || "").trim() };
+          return c.name ? c : null;
+        }).filter(Boolean);
+        memoStr = String(shopGrp.memo || (dish && dish.remark) || "").trim();
+      } else if (dish && Array.isArray(dish.ingredients) && dish.ingredients.length > 0) {
+        ingList = dish.ingredients.map(function(it) {
+          var c = (typeof window.cleanIngredientNameAndQtyV117 === "function") ? window.cleanIngredientNameAndQtyV117(it.name, it.qty) : { name: String((it && it.name) || "").trim(), qty: String((it && it.qty) || "").trim() };
+          return c.name ? c : null;
+        }).filter(Boolean);
+        memoStr = String(dish.remark || "").trim();
+      } else {
+        memoStr = String((dish && dish.remark) || "").trim();
+      }
+      if (memoStr === "기본 조리") memoStr = "";
+      totalIngCount += ingList.length;
+
+      var cardData = { title: dishName, catMeta: catMeta, ingList: ingList, memoStr: memoStr, isCommon: false };
+      if (isLongMenuTitleV122(dishName)) fullSpanCards.push(cardData);
+      else normalCards.push(cardData);
+    });
+
+    // 2열 짝이 맞지 않고 홀수로 남는 마지막 일반 카드도 제일 아래 1열(하나)로 내려 깔끔하게 배치
+    if (normalCards.length % 2 === 1) {
+      fullSpanCards.unshift(normalCards.pop());
+    }
+
+    // 공통재료 카드도 제일 아래 1열 단독 카드로 배치
+    var commonGrp = (dateTree && Array.isArray(dateTree.groups))
+      ? dateTree.groups.find(function(g) { return g && (g.isCommon || g.id === "common_group"); })
+      : null;
+    if (commonGrp && Array.isArray(commonGrp.items) && commonGrp.items.length > 0) {
+      var cItems = commonGrp.items.map(function(it) {
+        var c = (typeof window.cleanIngredientNameAndQtyV117 === "function") ? window.cleanIngredientNameAndQtyV117(it.name, it.qty) : { name: String((it && it.name) || "").trim(), qty: String((it && it.qty) || "").trim() };
+        return c.name ? c : null;
+      }).filter(Boolean);
+      if (cItems.length > 0) {
+        totalIngCount += cItems.length;
+        fullSpanCards.push({ title: "공통재료", ingList: cItems, memoStr: String(commonGrp.memo || "").trim(), isCommon: true });
+      }
+    }
+
+    container.innerHTML = "";
+    var gridWrap = document.createElement("div");
+    gridWrap.className = "v114-confirm-two-col";
+
+    normalCards.forEach(function(cd) { gridWrap.appendChild(buildPreviewCardHtmlV122(cd, false)); });
+    fullSpanCards.forEach(function(cd) { gridWrap.appendChild(buildPreviewCardHtmlV122(cd, true)); });
+
+    container.appendChild(gridWrap);
+    if (summaryEl) summaryEl.textContent = "총 " + sortedIds.length + "종 · " + totalIngCount + "품목";
+    container.scrollTop = 0;
+  };
+
+  // 다이얼 패딩(48px)과 그라데이션(h-10)을 124px 높이에 정확히 일치시키고 지능형 미리보기 실행
+  var _prevConfirmMenuV122 = confirmMenuToGrid;
+  confirmMenuToGrid = async function() {
+    if (_prevConfirmMenuV122) await _prevConfirmMenuV122();
+    var modal = document.getElementById("confirmMenuDialModal");
+    if (!modal || modal.classList.contains("hidden")) return;
+
+    var wheel = document.getElementById("confirmDialWheel");
+    if (wheel) {
+      wheel.style.paddingTop = "48px";
+      wheel.style.paddingBottom = "48px";
+    }
+    var slot = document.getElementById("confirmDialViewportSlotV113");
+    if (slot) {
+      slot.querySelectorAll(".h-6").forEach(function(g) {
+        g.classList.remove("h-6");
+        g.classList.add("h-9");
+      });
+    }
+
+    window.renderConfirmModalMenuTreeV122();
+    requestAnimationFrame(function() {
+      window.applySmartPreviewLayoutV122();
+      if (wheel && typeof dialVirtualScrollTop === "number") {
+        wheel.scrollTop = dialVirtualScrollTop;
+      }
+    });
+  };
+})();
+</script>
+<!-- ================= [패치 v12.2 통합 END] ================= -->
 </body></html>
