@@ -17327,7 +17327,7 @@ renderTray();
   }
 
   function buildOrderTextV117(payload) {
-    var lines = [payload.displayDate, LINE_10_CHARS, "세종꿈의교회", LINE_10_CHARS, "• 목록 (총 " + payload.totalItemsCount + "품목)"];
+    var lines = [payload.displayDate, LINE_10_CHARS, "세종꿈의교회", LINE_10_CHARS, "- 주문목록 (총 " + payload.totalItemsCount + " 품목)-"];
     payload.groups.forEach(function(g) {
       lines.push("● " + g.name + " (" + g.count + ")");
       g.items.forEach(function(itName) { lines.push("  " + itName); });
@@ -18480,7 +18480,7 @@ renderTray();
   }
 
   function buildOrderTextV121(payload) {
-    var lines = [payload.displayDate, LINE_10_CHARS, "세종꿈의교회", LINE_10_CHARS, "• 목록 (총 " + payload.totalItemsCount + "품목)"];
+    var lines = [payload.displayDate, LINE_10_CHARS, "세종꿈의교회", LINE_10_CHARS, "- 주문목록 (총 " + payload.totalItemsCount + " 품목)-"];
     payload.groups.forEach(function(g) {
       lines.push("● " + g.name + " (" + g.count + ")");
       g.items.forEach(function(itName) { lines.push("  " + itName); });
@@ -18957,7 +18957,7 @@ renderTray();
         mCtx.font = (lastRow.isMemo ? "700 11.5px" : "800 12.5px") + " Pretendard, sans-serif";
         var lastLineW = mCtx.measureText(lastLineStr).width;
         mCtx.font = "900 12.5px Pretendard, sans-serif";
-        var endW = mCtx.measureText(" 끝.").width;
+        var endW = 24 + mCtx.measureText("끝.").width;
         if (lastLineW + endW > itemMaxW) {
           endMarkerOnNewLine = true;
           totalBaseH += 16;
@@ -19046,15 +19046,15 @@ renderTray();
 
           if (isLastLineOfAll && !endMarkerOnNewLine) {
             var strW = ctx.measureText(lineStr).width;
-            ctx.fillStyle = "#334155";
-            ctx.font = "900 12.5px Pretendard, sans-serif";
-            ctx.fillText(" 끝.", itemTextX + strW, curY + 1);
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "700 12px Pretendard, sans-serif";
+            ctx.fillText("끝.", itemTextX + strW + 24, curY + 1);
           }
           curY += stepH;
         });
       });
       if (isLastGrp && endMarkerOnNewLine) {
-        ctx.fillStyle = "#334155"; ctx.font = "900 12.5px Pretendard, sans-serif";
+        ctx.fillStyle = "#94a3b8"; ctx.font = "700 12px Pretendard, sans-serif";
         ctx.fillText("끝.", itemTextX, curY + 1);
         curY += 16;
       }
@@ -19280,4 +19280,248 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v12.2 통합 END] ================= -->
+
+<!-- ================= [패치 v12.3 통합 START: 다이얼 3.5열 + 순수배열 지능 최적화 + 회색 끝. + 문자 타이틀] ================= -->
+<style id="sejongPatchStyleV123">
+  /* [2-A] 식단확정 일자 선택 다이얼: 정확히 상하 3.5열 높이 (28px x 3.5 = 98px, 중심 35px) */
+  #confirmDialFooterFrameV113 {
+    padding: 6px 10px 8px !important;
+  }
+  #confirmDialViewportSlotV113.v113-dial-viewport {
+    height: 98px !important;
+    margin-top: 4px !important;
+    margin-bottom: 6px !important;
+  }
+  #confirmDialViewportSlotV113 .v113-dial-center-bar {
+    top: 35px !important;
+    height: 28px !important;
+  }
+
+  /* [2-B] 폰트 크기 변경 없는 순수 여백 슬림화(스크롤 필요 시에만 자동 적용) */
+  #confirmMenuTreePreviewV113.v123-tight-gap {
+    padding: 5px 6px !important;
+  }
+  #confirmMenuTreePreviewV113.v123-tight-gap .v114-confirm-two-col {
+    gap: 4px !important;
+  }
+  #confirmMenuTreePreviewV113.v123-tight-gap .v113-confirm-tree-card {
+    padding: 4px 5px !important;
+  }
+  #confirmMenuTreePreviewV113.v123-tight-gap .v113-confirm-menu-head {
+    padding-bottom: 2px !important;
+    margin-bottom: 2px !important;
+  }
+  #confirmMenuTreePreviewV113.v123-tight-gap .v113-tree-row {
+    line-height: 1.24 !important;
+  }
+</style>
+<script id="sejongPatchScriptV123">
+(function applyPatchV123() {
+  var LINE_10_CHARS = "──────────";
+
+  // =========================================================================
+  // [1 & 2] 식단확정 미리보기: 폰트 크기 100% 고정 + 순수 배열 지능 최적화 + 다이얼 3.5열(98px)
+  // =========================================================================
+  // 유사 높이(재료 줄 수) 카드끼리 2열 짝짓기 -> 행간 빈 데드스페이스 제거!
+  window.pairCardsByHeightV123 = function(gridWrap) {
+    if (!gridWrap) return;
+    var allCards = Array.from(gridWrap.children);
+    var normalEls = allCards.filter(function(el) { return !el.classList.contains("v122-full-span-card"); });
+    var fullEls   = allCards.filter(function(el) { return el.classList.contains("v122-full-span-card"); });
+    if (normalEls.length < 3) return;
+
+    var scored = normalEls.map(function(el, idx) {
+      var rowCnt = el.querySelectorAll(".v113-tree-row").length;
+      return { el: el, rowCnt: rowCnt, idx: idx };
+    });
+    // 줄 수가 많은 카드끼리/적은 카드끼리 짝지어 같은 행 높이 편차 최소화
+    scored.sort(function(a, b) {
+      if (b.rowCnt !== a.rowCnt) return b.rowCnt - a.rowCnt;
+      return a.idx - b.idx;
+    });
+
+    gridWrap.innerHTML = "";
+    scored.forEach(function(item) { gridWrap.appendChild(item.el); });
+    fullEls.forEach(function(el) { gridWrap.appendChild(el); });
+  };
+
+  // 순수 배열 지능 엔진 (폰트 크기 변경 절대 없음!)
+  window.applySmartPreviewLayoutV123 = function() {
+    var container = document.getElementById("confirmMenuTreePreviewV113");
+    if (!container) return;
+    var gridWrap = container.querySelector(".v114-confirm-two-col");
+    if (!gridWrap) return;
+
+    // 초기화: 기본 여유 모드(여백 표준 + 모든 카드 1열 세로 트리)
+    container.classList.remove("v123-tight-gap");
+    container.querySelectorAll(".v122-ing-list").forEach(function(listEl) {
+      listEl.classList.remove("v122-ing-grid-2col");
+    });
+
+    // [단계 0] 기본 1열 트리로 이미 스크롤 없이 쏙 들어가면 그대로 유지!
+    if (container.scrollHeight <= container.clientHeight + 2) return;
+
+    // [단계 1] 유사 높이 카드 페어링 (빈 여백 제거, 폰트·1열 트리 그대로 유지!)
+    window.pairCardsByHeightV123(gridWrap);
+    if (container.scrollHeight <= container.clientHeight + 2) return;
+
+    // [단계 2] 카드 패딩/간격 미세 정돈 (폰트 크기 100% 고정, 1열 트리 유지!)
+    container.classList.add("v123-tight-gap");
+    if (container.scrollHeight <= container.clientHeight + 2) return;
+
+    // [단계 3] 그래도 넘치면 하단 단독 카드부터 필요한 만큼만 재료 2열 전환!
+    var fullCards = Array.from(gridWrap.querySelectorAll(".v122-full-span-card"));
+    for (var i = fullCards.length - 1; i >= 0; i--) {
+      var listEl = fullCards[i].querySelector(".v122-ing-list");
+      if (!listEl) continue;
+      if (listEl.querySelectorAll(".v113-tree-row").length >= 2) {
+        listEl.classList.add("v122-ing-grid-2col");
+        if (container.scrollHeight <= container.clientHeight + 2) return;
+      }
+    }
+
+    // [단계 4] 매우 많은 메뉴로 그래도 넘칠 경우: 재료 4개 이상인 일반 카드를 하단 1열 승격 + 재료 2열 배치로 높이 절반 압축!
+    var normalCards = Array.from(gridWrap.children).filter(function(el) { return !el.classList.contains("v122-full-span-card"); });
+    var tallNormals = normalCards.filter(function(el) { return el.querySelectorAll(".v113-tree-row").length >= 4; });
+    if (tallNormals.length >= 2) {
+      // 짝수(2개 단위)로 승격해 위쪽 2열 수평 균형 유지
+      var promoteCount = tallNormals.length - (tallNormals.length % 2);
+      for (var p = 0; p < promoteCount; p++) {
+        var cardEl = tallNormals[p];
+        cardEl.classList.add("v122-full-span-card");
+        var lEl = cardEl.querySelector(".v122-ing-list");
+        if (lEl) lEl.classList.add("v122-ing-grid-2col");
+        gridWrap.appendChild(cardEl);
+        if (container.scrollHeight <= container.clientHeight + 2) break;
+      }
+    }
+  };
+
+  // 기존 v12.2 스마트 레이아웃 호출점을 v12.3 순수 배열 지능 엔진으로 교체
+  window.applySmartPreviewLayoutV122 = window.applySmartPreviewLayoutV123;
+
+  // confirmMenuToGrid 래핑: 다이얼 패딩 35px (3.5열 98px 정중앙) & 그라데이션 h-7 적용
+  var _prevConfirmMenuV123 = confirmMenuToGrid;
+  confirmMenuToGrid = async function() {
+    if (_prevConfirmMenuV123) await _prevConfirmMenuV123();
+    var modal = document.getElementById("confirmMenuDialModal");
+    if (!modal || modal.classList.contains("hidden")) return;
+
+    var wheel = document.getElementById("confirmDialWheel");
+    if (wheel) {
+      wheel.style.paddingTop = "35px";
+      wheel.style.paddingBottom = "35px";
+    }
+    var slot = document.getElementById("confirmDialViewportSlotV113");
+    if (slot) {
+      slot.querySelectorAll(".h-9, .h-6").forEach(function(g) {
+        g.classList.remove("h-9", "h-6");
+        g.classList.add("h-7");
+      });
+    }
+
+    requestAnimationFrame(function() {
+      window.applySmartPreviewLayoutV123();
+      if (wheel && typeof dialVirtualScrollTop === "number") {
+        wheel.scrollTop = dialVirtualScrollTop;
+      }
+    });
+  };
+
+  // =========================================================================
+  // [4] 문자로 복사 상단 타이틀 "- 주문목록 (총 N 품목)-" 일원화
+  // =========================================================================
+  function formatOrderTextDateV123(cleanDateStr) {
+    var raw = String(cleanDateStr || "").trim();
+    var m = raw.match(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
+    if (m) return parseInt(m[1], 10) + "년 " + parseInt(m[2], 10) + "월" + parseInt(m[3], 10) + "일";
+    return raw.replace(/\s*\(\d+주\)/g, "").trim();
+  }
+
+  window.buildOrderTextV123 = function() {
+    var curEl = document.getElementById("currentDate");
+    var cleanDate = normalizeCompactDateStr(curEl ? curEl.value : getCurrentWeekSundayString());
+    var displayDate = formatOrderTextDateV123(cleanDate);
+    var tree = (typeof window.ensureShoppingTreeForDateV11 === "function")
+      ? window.ensureShoppingTreeForDateV11(cleanDate)
+      : (window.shoppingTreesMap && window.shoppingTreesMap[cleanDate]);
+
+    var groupsOut = [], totalItemsCount = 0;
+    if (tree && Array.isArray(tree.groups)) {
+      var hasChecked = tree.groups.some(function(g) {
+        return Array.isArray(g.items) && g.items.some(function(it) { return Boolean(it && it.checked); });
+      });
+      tree.groups.forEach(function(g) {
+        var rawItems = Array.isArray(g.items) ? g.items : [];
+        var activeItems = hasChecked ? rawItems.filter(function(it) { return Boolean(it && it.checked); }) : rawItems;
+        var memoStr = (g.memo && String(g.memo).trim()) ? String(g.memo).trim() : "";
+        if (activeItems.length > 0) {
+          var menuTitle = g.isCommon ? "공통재료" : ((typeof window.resolveDishDisplayNameV11 === "function") ? window.resolveDishDisplayNameV11(g.id, g.name) : String(g.name || "").trim());
+          var displayItems = activeItems.map(function(it) {
+            if (typeof window.formatOrderDisplayLabelV117 === "function") return window.formatOrderDisplayLabelV117(it.name, it.qty);
+            var n = String((it && it.name) || "").trim(), q = String((it && it.qty) || "").trim();
+            return q ? (n + " (" + q + ")") : n;
+          }).filter(Boolean);
+          totalItemsCount += displayItems.length;
+          groupsOut.push({
+            name: menuTitle, count: displayItems.length, items: displayItems,
+            memoLines: memoStr ? memoStr.split(/\r?\n/).map(function(s) { return s.trim(); }).filter(Boolean) : []
+          });
+        }
+      });
+    }
+
+    var lines = [
+      displayDate,
+      LINE_10_CHARS,
+      "세종꿈의교회",
+      LINE_10_CHARS,
+      "- 주문목록 (총 " + totalItemsCount + " 품목)-"
+    ];
+    groupsOut.forEach(function(g) {
+      lines.push("● " + g.name + " (" + g.count + ")");
+      g.items.forEach(function(itName) { lines.push("  " + itName); });
+      g.memoLines.forEach(function(mLine) { lines.push("  * " + mLine); });
+    });
+    lines.push(LINE_10_CHARS);
+    lines.push("-식당 사역팀 제공-");
+    return { text: lines.join("\n"), totalItemsCount: totalItemsCount };
+  };
+
+  var lastTextResultV123 = null;
+  var curModeV123 = "image";
+
+  var _prevOpenShareV123 = window.openOrderSharePreview;
+  window.openOrderSharePreview = async function(mode, qualityKey) {
+    curModeV123 = mode;
+    if (_prevOpenShareV123) await _prevOpenShareV123(mode, qualityKey);
+    if (mode === "text") {
+      lastTextResultV123 = window.buildOrderTextV123();
+      var preEl = document.getElementById("orderPreviewTextContent");
+      if (preEl && lastTextResultV123) preEl.textContent = lastTextResultV123.text;
+    }
+  };
+
+  var _prevConfirmShareV123 = window.confirmAndExecuteOrderShare;
+  window.confirmAndExecuteOrderShare = async function() {
+    if (curModeV123 === "text") {
+      var built = lastTextResultV123 || window.buildOrderTextV123();
+      var txt = built ? built.text : "";
+      var cnt = built ? built.totalItemsCount : 0;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(txt); }
+        else {
+          var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.left = "-9999px";
+          document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+        }
+        window.closeShoppingOrderPreviewModal();
+        await showCustomAlert("주문 목록(총 " + cnt + "품목) 문자가 복사되었습니다!", "✅");
+      } catch (e) { await showCustomAlert("복사 중 오류가 발생했습니다.", "⚠️"); }
+      return;
+    }
+    if (_prevConfirmShareV123) return await _prevConfirmShareV123();
+  };
+})();
+</script>
+<!-- ================= [패치 v12.3 통합 END] ================= -->
 </body></html>
