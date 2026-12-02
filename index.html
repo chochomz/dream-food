@@ -16,12 +16,14 @@
     // 2. 오른쪽 마우스 클릭 및 소스보기(Ctrl+U, F12, Ctrl+Shift+I/J/C, Ctrl+S) 원천 차단
     (function blockInspectAndRightClick() {
       document.addEventListener('contextmenu', function(e) {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || (e.target.closest && e.target.closest('input, textarea')))) return;
         e.preventDefault();
         e.stopPropagation();
         return false;
       }, true);
 
       document.addEventListener('dragstart', function(e) {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || (e.target.closest && e.target.closest('input, textarea')))) return;
         e.preventDefault();
         return false;
       }, true);
@@ -14445,7 +14447,7 @@ renderTray();
 
     if (isEditMode) {
       footer.innerHTML =
-        '<button type="button" onclick="closeAddDishModal()" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-extrabold py-2 rounded-xl text-xs transition active:scale-95 whitespace-nowrap">닫기</button>' +
+        '<button type="button" onclick="saveEditedDishOnlyAndCloseV120()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2 rounded-xl text-xs shadow-2xs transition active:scale-95 whitespace-nowrap">저장후 닫기</button>' +
         '<button type="button" onclick="saveEditedDishAndAddToTrayV111()" style="background-color: #1e3a8a;" class="hover:opacity-95 text-white font-extrabold py-2 rounded-xl text-xs shadow-2xs transition active:scale-95 whitespace-nowrap">수정후 식판올리기</button>';
     } else {
       footer.innerHTML =
@@ -18029,7 +18031,7 @@ renderTray();
         lastScrolledTargetV119 = target;
         setTimeout(function() {
           if (document.activeElement === target) {
-            try { target.scrollIntoView({ behavior: "auto", block: "nearest" }); } catch (err) {}
+            try { var r = target.getBoundingClientRect(); var vh = (window.visualViewport ? window.visualViewport.height : window.innerHeight) || 600; if (r.top < 36 || r.bottom > vh - 12) target.scrollIntoView({ behavior: "auto", block: "nearest" }); } catch (err) {}
           }
         }, 120);
       }
@@ -18041,7 +18043,7 @@ renderTray();
         lastScrolledTargetV119 = target;
         setTimeout(function() {
           if (document.activeElement === target) {
-            try { target.scrollIntoView({ behavior: "auto", block: "nearest" }); } catch (err) {}
+            try { var r = target.getBoundingClientRect(); var vh = (window.visualViewport ? window.visualViewport.height : window.innerHeight) || 600; if (r.top < 36 || r.bottom > vh - 12) target.scrollIntoView({ behavior: "auto", block: "nearest" }); } catch (err) {}
           }
         }, 120);
       }
@@ -18096,4 +18098,316 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v11.9 통합 END] ================= -->
+
+<!-- ================= [패치 v12.0 통합 START: 저장후 닫기 + 전 입력창 커서·하단레이어·문자열 완전안정화] ================= -->
+<style id="sejongPatchStyleV120">
+  /* [STEP 2] 모달 오픈 시 뒤쪽 하단 레이어(#protectedAppContent) 터치·스크롤 흔들림 원천 차단 */
+  body.v114-modal-open #protectedAppContent {
+    pointer-events: none !important;
+    touch-action: none !important;
+    overscroll-behavior: none !important;
+  }
+  /* 모든 입력창 커서 이동·문자 선택·드래그·지우기 100% 네이티브 보장 */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+  textarea {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+    -webkit-touch-callout: default !important;
+    touch-action: auto !important;
+    caret-color: #0f766e !important;
+  }
+</style>
+<script id="sejongPatchScriptV120">
+(function applyPatchV120() {
+  var BASKET_CACHE_KEY     = "sejong_fast_basket_cache_v1";
+  var SHOPPING_STORAGE_KEY = "sejong_shopping_trees_v1";
+  var MSG_MENU_CONFIRMED   = "식단이 확정 되었습니다.";
+
+  function isEditableFieldV120(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.tagName === "TEXTAREA") return true;
+    if (el.tagName === "INPUT") {
+      var t = String(el.type || "text").toLowerCase();
+      return t !== "checkbox" && t !== "radio" && t !== "file" && t !== "hidden" && t !== "button" && t !== "submit";
+    }
+    return false;
+  }
+
+  // =========================================================================
+  // [STEP 2] 전 입력창 커서 드래그 보호 & 백드롭 오작동 닫힘 원천 차단
+  // =========================================================================
+  var lastPointerDownTargetV120 = null;
+  document.addEventListener("pointerdown", function(e) {
+    lastPointerDownTargetV120 = e.target;
+  }, true);
+
+  // 입력창 내부의 터치/포인터 이벤트가 상위 모달·카드 핸들러로 새어 나가지 않도록 격리
+  ["pointerdown", "touchstart", "touchmove", "click"].forEach(function(evtName) {
+    document.addEventListener(evtName, function(e) {
+      var t = e.target;
+      if (isEditableFieldV120(t)) {
+        e.stopPropagation();
+      }
+    }, false);
+  });
+
+  // 모달 백드롭 클릭 시: 입력창 안에서 드래그하다 밖에서 손을 떼었거나, 입력창 포커스 중이면 창이 닫히지 않도록 보호!
+  ["shoppingListModal", "addDishModal", "dishDetailModal", "shoppingOrderPreviewModal"].forEach(function(mId) {
+    var mEl = document.getElementById(mId);
+    if (!mEl) return;
+    mEl.addEventListener("click", function(e) {
+      if (e.target !== mEl) return;
+      var act = document.activeElement;
+      var startedOutsideBackdrop = (lastPointerDownTargetV120 !== mEl);
+      var isEditingNow = isEditableFieldV120(act) && mEl.contains(act);
+      if (startedOutsideBackdrop || isEditingNow) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }, true);
+  });
+
+  // 모달이 열린 상태에서 iOS가 입력창 커서 이동 중 뒷배경 window.scrollY를 흔들 때 원위치 안정화
+  var lockedBgScrollYV120 = 0;
+  var wasModalOpenV120 = false;
+  function trackBgScrollLockV120() {
+    var isOpen = (typeof window.isAnyModalOpenV114 === "function") ? window.isAnyModalOpenV114() : false;
+    if (isOpen && !wasModalOpenV120) {
+      lockedBgScrollYV120 = window.scrollY || document.documentElement.scrollTop || 0;
+      wasModalOpenV120 = true;
+    } else if (!isOpen && wasModalOpenV120) {
+      wasModalOpenV120 = false;
+      var curY = window.scrollY || document.documentElement.scrollTop || 0;
+      if (Math.abs(curY - lockedBgScrollYV120) > 10) {
+        try { window.scrollTo(0, lockedBgScrollYV120); } catch (e) {}
+      }
+    }
+  }
+  document.addEventListener("focusin", trackBgScrollLockV120, true);
+  document.addEventListener("focusout", function() { setTimeout(trackBgScrollLockV120, 220); }, true);
+
+  // =========================================================================
+  // [STEP 3] 장보기 +재료 / 수정 / 비고입력 문자열 증발 원천 차단 (실시간 Draft 보존 + 토글 보호)
+  // =========================================================================
+  window._v120ShopDrafts = window._v120ShopDrafts || {};
+
+  function isShopDraftInputIdV120(id) {
+    if (!id) return false;
+    return id.indexOf("v11ShopAddName_") === 0 || id.indexOf("v11ShopAddQty_") === 0 ||
+           id.indexOf("v11ShopEditName_") === 0 || id.indexOf("v11ShopEditQty_") === 0 ||
+           id.indexOf("v11ShopMemoTa_") === 0;
+  }
+
+  // 사용자가 장보기 입력창에 글자를 치거나 지울 때마다 실시간 Draft 저장
+  document.addEventListener("input", function(e) {
+    var t = e.target;
+    if (t && isShopDraftInputIdV120(t.id)) {
+      window._v120ShopDrafts[t.id] = String(t.value || "");
+    }
+  }, true);
+
+  function clearDraftsForGroupV120(groupId) {
+    if (!groupId) return;
+    delete window._v120ShopDrafts["v11ShopAddName_" + groupId];
+    delete window._v120ShopDrafts["v11ShopAddQty_" + groupId];
+    delete window._v120ShopDrafts["v11ShopMemoTa_" + groupId];
+  }
+
+  function clearDraftsForItemV120(itemId) {
+    if (!itemId) return;
+    delete window._v120ShopDrafts["v11ShopEditName_" + itemId];
+    delete window._v120ShopDrafts["v11ShopEditQty_" + itemId];
+  }
+
+  function snapshotActiveShopInputsToDraftV120() {
+    var container = document.getElementById("shoppingTreeContainer");
+    if (!container) return;
+    container.querySelectorAll("input, textarea").forEach(function(el) {
+      if (el && isShopDraftInputIdV120(el.id)) {
+        window._v120ShopDrafts[el.id] = String(el.value || "");
+      }
+    });
+  }
+
+  function restoreShopDraftsAfterRenderV120(prevFocusId, prevSelStart, prevSelEnd) {
+    var container = document.getElementById("shoppingTreeContainer");
+    if (!container) return;
+    container.querySelectorAll("input, textarea").forEach(function(el) {
+      if (el && isShopDraftInputIdV120(el.id) && Object.prototype.hasOwnProperty.call(window._v120ShopDrafts, el.id)) {
+        el.value = window._v120ShopDrafts[el.id];
+      }
+      // 입력창을 감싼 편집 박스 내부 클릭/터치가 상위 카드/트리거로 버블링되어 창이 닫히는 것 원천 방지
+      if (el && isShopDraftInputIdV120(el.id)) {
+        var box = el.closest(".v11-shop-inline-grid") || el.parentElement;
+        if (box && !box.dataset.v120Bound) {
+          box.dataset.v120Bound = "1";
+          box.addEventListener("click", function(ev) { ev.stopPropagation(); });
+          box.addEventListener("pointerdown", function(ev) { ev.stopPropagation(); });
+        }
+      }
+    });
+
+    if (prevFocusId) {
+      var targetEl = document.getElementById(prevFocusId);
+      if (targetEl && document.activeElement !== targetEl) {
+        try {
+          targetEl.focus({ preventScroll: true });
+          if (typeof prevSelStart === "number" && typeof targetEl.setSelectionRange === "function") {
+            targetEl.setSelectionRange(prevSelStart, typeof prevSelEnd === "number" ? prevSelEnd : prevSelStart);
+          }
+        } catch (e) {}
+      }
+    }
+  }
+
+  // renderShoppingTreeModal 래핑: 혹시 어떤 경로로든 재렌더링되더라도 작성 중 문자열 & 커서 위치 100% 복원!
+  var _origRenderShopTreeV120 = window.renderShoppingTreeModal;
+  window.renderShoppingTreeModal = function() {
+    var act = document.activeElement;
+    var prevFocusId = (act && isShopDraftInputIdV120(act.id)) ? act.id : null;
+    var prevSelStart = null, prevSelEnd = null;
+    if (prevFocusId && act) {
+      try { prevSelStart = act.selectionStart; prevSelEnd = act.selectionEnd; } catch (e) {}
+    }
+    snapshotActiveShopInputsToDraftV120();
+    if (_origRenderShopTreeV120) _origRenderShopTreeV120();
+    restoreShopDraftsAfterRenderV120(prevFocusId, prevSelStart, prevSelEnd);
+  };
+
+  // 작성 중 실수로 상단 토글(└＋비고입력 / ＋재료 / 수정)을 스쳐도 문자열이 증발하지 않도록 보호!
+  var _origOpenAddIngV120 = window.openInlineAddIngV11;
+  window.openInlineAddIngV11 = function(groupId) {
+    if (window.activeAddGroupV11 === groupId) {
+      var nEl = document.getElementById("v11ShopAddName_" + groupId);
+      var qEl = document.getElementById("v11ShopAddQty_" + groupId);
+      var hasTyped = Boolean((nEl && nEl.value.trim()) || (qEl && qEl.value.trim()));
+      var isFocused = Boolean(document.activeElement && (document.activeElement === nEl || document.activeElement === qEl));
+      if (hasTyped || isFocused) {
+        if (nEl) { try { nEl.focus({ preventScroll: true }); } catch (e) {} }
+        return;
+      }
+      clearDraftsForGroupV120(groupId);
+    }
+    if (_origOpenAddIngV120) return _origOpenAddIngV120(groupId);
+  };
+
+  var _origToggleMemoV120 = window.toggleShopMemoV11;
+  window.toggleShopMemoV11 = function(groupId) {
+    if (window.activeMemoGroupV11 === groupId) {
+      var ta = document.getElementById("v11ShopMemoTa_" + groupId);
+      var isFocused = Boolean(document.activeElement && document.activeElement === ta);
+      var hasDraft = Boolean(ta && String(ta.value || "").trim().length > 0);
+      if (isFocused || hasDraft) {
+        if (ta) { try { ta.focus({ preventScroll: true }); } catch (e) {} }
+        return;
+      }
+      clearDraftsForGroupV120(groupId);
+    }
+    if (_origToggleMemoV120) return _origToggleMemoV120(groupId);
+  };
+
+  var _origOpenEditIngV120 = window.openEditShopIngV11;
+  window.openEditShopIngV11 = function(groupId, itemId) {
+    if (window.activeEditTargetV11 && window.activeEditTargetV11.groupId === groupId && window.activeEditTargetV11.itemId === itemId) {
+      var eN = document.getElementById("v11ShopEditName_" + itemId);
+      var eQ = document.getElementById("v11ShopEditQty_" + itemId);
+      if (document.activeElement === eN || document.activeElement === eQ) return;
+      clearDraftsForItemV120(itemId);
+    }
+    if (_origOpenEditIngV120) return _origOpenEditIngV120(groupId, itemId);
+  };
+
+  // 정상 저장/추가 완료 시 해당 Draft 정리
+  var _origSubmitAddV120 = window.submitInlineAddIngV11;
+  window.submitInlineAddIngV11 = function(groupId) {
+    var res = _origSubmitAddV120 ? _origSubmitAddV120(groupId) : undefined;
+    clearDraftsForGroupV120(groupId);
+    return res;
+  };
+  var _origSaveEditV120 = window.saveEditShopIngV11;
+  window.saveEditShopIngV11 = function(groupId, itemId) {
+    var res = _origSaveEditV120 ? _origSaveEditV120(groupId, itemId) : undefined;
+    clearDraftsForItemV120(itemId);
+    return res;
+  };
+  var _origSaveMemoV120 = window.saveShopMemoV11;
+  window.saveShopMemoV11 = function(groupId) {
+    var res = _origSaveMemoV120 ? _origSaveMemoV120(groupId) : undefined;
+    clearDraftsForGroupV120(groupId);
+    return res;
+  };
+
+  // 장보기 모달 닫힐 때 모든 임시 Draft 정리
+  var _origCloseShopModalV120 = window.closeShoppingListModal;
+  window.closeShoppingListModal = function() {
+    window._v120ShopDrafts = {};
+    if (_origCloseShopModalV120) return _origCloseShopModalV120();
+  };
+
+  // =========================================================================
+  // [STEP 4] 반찬 수정 창 하단 "저장후 닫기" 실행 함수 (식판에 올리지 않고 DB/클라우드만 저장 후 닫기)
+  // =========================================================================
+  window.saveEditedDishOnlyAndCloseV120 = async function() {
+    if (!isLeader) {
+      closeAddDishModal();
+      return await showCustomAlert(MSG_MENU_CONFIRMED, "😊");
+    }
+    var targetId = window.addDishModalEditTargetIdV111;
+    var item = (masterBasket || []).find(function(d) { return d && String(d.id) === String(targetId); });
+    if (!item) { closeAddDishModal(); return; }
+
+    var newCat = (document.getElementById("newDishCat") && document.getElementById("newDishCat").value) || item.cat || "밥/국";
+    var nameEl = document.getElementById("newDishName");
+    var newName = nameEl ? String(nameEl.value || "").trim() : "";
+    if (!newName) { await showCustomAlert("반찬 메뉴이름을 입력해주세요.", "✏️"); return; }
+    if (newCat === "어린이반찬" && newName.indexOf("👶") === -1) newName += "(👶)";
+
+    item.cat = newCat;
+    item.name = newName;
+    item.ingredients = (typeof window.collectIngRowsV11 === "function") ? window.collectIngRowsV11("addDishIngRows") : (item.ingredients || []);
+    item.remark = String((document.getElementById("newDishRemark") && document.getElementById("newDishRemark").value) || "").trim();
+    if (typeof window.syncDishDerivedFieldsV11 === "function") window.syncDishDerivedFieldsV11(item);
+
+    // 식판(currentTrayIds)에는 추가하지 않고, 바구니 카테고리 및 수정된 반찬 강조만 반영
+    currentCat = item.cat;
+    window.highlightedBasketDishIdV111 = item.id;
+
+    // 현재 날짜의 미완료 장보기 트리에 이 반찬이 이미 포함되어 있다면 재료/비고도 동기화
+    var curEl = document.getElementById("currentDate");
+    var cleanDate = normalizeCompactDateStr(curEl ? curEl.value : getCurrentWeekSundayString());
+    var trees = window.shoppingTreesMap || {};
+    if (trees[cleanDate] && Array.isArray(trees[cleanDate].groups) && !trees[cleanDate].shoppingCompleted) {
+      var grp = trees[cleanDate].groups.find(function(g) { return g && String(g.id) === String(item.id); });
+      if (grp) {
+        grp.name = item.name;
+        grp.memo = item.remark || "";
+        grp.items = (item.ingredients || []).map(function(ing) {
+          var prevIt = (grp.items || []).find(function(x) { return x && x.name === ing.name; });
+          return { id: ing.id, name: ing.name, qty: ing.qty || "", checked: Boolean(prevIt && prevIt.checked) };
+        });
+        try { localStorage.setItem(SHOPPING_STORAGE_KEY, JSON.stringify(trees)); } catch (e) {}
+        if (typeof window.syncShoppingTreesToCloudV113 === "function") window.syncShoppingTreesToCloudV113(true);
+      }
+    }
+
+    try { localStorage.setItem(BASKET_CACHE_KEY, JSON.stringify(masterBasket)); } catch (e) {}
+    window.addDishModalEditTargetIdV111 = null;
+    closeAddDishModal();
+    renderTray();
+    renderBasket();
+    renderArchiveGrid();
+
+    if (db) {
+      setCloudStatusLamp("saving");
+      try {
+        await db.collection("basket").doc(String(item.id)).set(item, { merge: true });
+        setCloudStatusLamp("connected");
+      } catch (err) {
+        setCloudStatusLamp("disconnected");
+      }
+    }
+  };
+})();
+</script>
+<!-- ================= [패치 v12.0 통합 END] ================= -->
 </body></html>
