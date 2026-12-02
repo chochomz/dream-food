@@ -16620,7 +16620,7 @@ renderTray();
             '<span class="v113-cat-pill ' + catMeta.cls + '">' + catMeta.label + '</span>' +
             '<span class="v113-menu-title">● ' + escapeHtmlV114(dishName) + '</span>' +
           '</div>' +
-          '<span class="v113-ing-count">(' + ingList.length + ')</span>' +
+          
         '</div>' +
         rowsHtml;
       twoColWrap.appendChild(card);
@@ -16656,7 +16656,7 @@ renderTray();
               '<span class="v113-cat-pill bg-amber-100 text-amber-900 border border-amber-300">공통</span>' +
               '<span class="v113-menu-title text-amber-950">🧺 공통재료</span>' +
             '</div>' +
-            '<span class="v113-ing-count">(' + cItems.length + ')</span>' +
+            
           '</div>' + cRows;
         twoColWrap.appendChild(cCard);
       }
@@ -18410,4 +18410,340 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v12.0 통합 END] ================= -->
+
+<!-- ================= [패치 v12.1 통합 START: 이미지 저장 디자인 개편 + 재료 추가 들여쓰기 + 확정미리보기 괄호 삭제] ================= -->
+<style id="sejongPatchStyleV121">
+  /* 식단확정 미리보기창: 각 메뉴 오른쪽 (숫자) 및 괄호 완전 숨김 */
+  #confirmMenuTreePreviewV113 .v113-ing-count {
+    display: none !important;
+  }
+</style>
+<script id="sejongPatchScriptV121">
+(function applyPatchV121() {
+  var SHOP_DONE_MAP_KEY = "sejong_shopping_done_map_v109";
+  var LINE_10_CHARS     = "──────────";
+
+  function getActiveCleanDateV121() {
+    var curEl = document.getElementById("currentDate");
+    return normalizeCompactDateStr(curEl ? curEl.value : getCurrentWeekSundayString());
+  }
+
+  function formatOrderDatesV121(cleanDateStr) {
+    var raw = String(cleanDateStr || "").trim();
+    var m = raw.match(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
+    if (m) {
+      var y = parseInt(m[1], 10), mo = parseInt(m[2], 10), d = parseInt(m[3], 10);
+      var dow = ["일", "월", "화", "수", "목", "금", "토"][new Date(y, mo - 1, d).getDay()] || "일";
+      return { textDate: y + "년 " + mo + "월" + d + "일", imageDate: y + "년 " + mo + "월 " + d + "일(" + dow + ")" };
+    }
+    var fb = raw.replace(/\s*\(\d+주\)/g, "").trim();
+    return { textDate: fb, imageDate: fb + "(일)" };
+  }
+
+  // 원본 장보기 트리를 절대 수정하지 않고 메모리에서만 정화된 공유용 Payload 추출
+  function extractCleanOrderPayloadV121() {
+    var cleanDate = getActiveCleanDateV121();
+    var dateInfo = formatOrderDatesV121(cleanDate);
+    var tree = (typeof window.ensureShoppingTreeForDateV11 === "function")
+      ? window.ensureShoppingTreeForDateV11(cleanDate)
+      : (window.shoppingTreesMap && window.shoppingTreesMap[cleanDate]);
+    var groupsOut = [], totalItemsCount = 0;
+
+    if (tree && Array.isArray(tree.groups)) {
+      var hasChecked = tree.groups.some(function(g) {
+        return Array.isArray(g.items) && g.items.some(function(it) { return Boolean(it && it.checked); });
+      });
+      tree.groups.forEach(function(g) {
+        var rawItems = Array.isArray(g.items) ? g.items : [];
+        var activeItems = hasChecked ? rawItems.filter(function(it) { return Boolean(it && it.checked); }) : rawItems;
+        var memoStr = (g.memo && String(g.memo).trim()) ? String(g.memo).trim() : "";
+        if (activeItems.length > 0) {
+          var menuTitle = g.isCommon ? "공통재료" : ((typeof window.resolveDishDisplayNameV11 === "function") ? window.resolveDishDisplayNameV11(g.id, g.name) : String(g.name || "").trim());
+          var displayItems = activeItems.map(function(it) {
+            if (typeof window.formatOrderDisplayLabelV117 === "function") {
+              return window.formatOrderDisplayLabelV117(it.name, it.qty);
+            }
+            var n = String((it && it.name) || "").trim(), q = String((it && it.qty) || "").trim();
+            return q ? (n + " (" + q + ")") : n;
+          }).filter(Boolean);
+          totalItemsCount += displayItems.length;
+          groupsOut.push({
+            name: menuTitle,
+            count: displayItems.length,
+            items: displayItems,
+            memoLines: memoStr ? memoStr.split(/\r?\n/).map(function(s) { return s.trim(); }).filter(Boolean) : []
+          });
+        }
+      });
+    }
+    return { cleanDate: cleanDate, displayDate: dateInfo.textDate, imageDate: dateInfo.imageDate, totalItemsCount: totalItemsCount, groups: groupsOut };
+  }
+
+  function buildOrderTextV121(payload) {
+    var lines = [payload.displayDate, LINE_10_CHARS, "세종꿈의교회", LINE_10_CHARS, "• 목록 (총 " + payload.totalItemsCount + "품목)"];
+    payload.groups.forEach(function(g) {
+      lines.push("● " + g.name + " (" + g.count + ")");
+      g.items.forEach(function(itName) { lines.push("  " + itName); });
+      g.memoLines.forEach(function(mLine) { lines.push("  * " + mLine); });
+    });
+    lines.push(LINE_10_CHARS);
+    lines.push("-식당 사역팀 제공-");
+    return lines.join("\n");
+  }
+
+  var QUALITY_PRESETS_V121 = {
+    standard: { label: "표준",     baseWidth: 480, quality: 0.78 },
+    high:     { label: "고화질",   baseWidth: 680, quality: 0.88 },
+    ultra:    { label: "초고화질", baseWidth: 920, quality: 0.95 }
+  };
+
+  function wrapCanvasLinesV121(ctx, text, maxWidth) {
+    var str = String(text || "");
+    if (!str || ctx.measureText(str).width <= maxWidth) return [str];
+    var res = [], cur = "";
+    for (var i = 0; i < str.length; i++) {
+      var test = cur + str[i];
+      if (ctx.measureText(test).width > maxWidth && cur.length > 0) { res.push(cur); cur = str[i]; }
+      else { cur = test; }
+    }
+    if (cur) res.push(cur);
+    return res;
+  }
+
+  function strokeRoundedRectV121(ctx, x, y, w, h, r) {
+    var radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y); ctx.lineTo(x + w - radius, y); ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+    ctx.lineTo(x + w, y + h - radius); ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+    ctx.lineTo(x + radius, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+    ctx.lineTo(x, y + radius); ctx.quadraticCurveTo(x, y, x + radius, y); ctx.closePath(); ctx.stroke();
+  }
+
+  // =========================================================================
+  // 새 이미지 저장 캔버스 렌더러 v12.1 (표준 / 고화질 / 초고화질 공통)
+  //  1) 로고(중앙) -> 실선 -> "사용일자 : 날짜"(진하게, 중앙) -> 여백 -> "주문 목록 (총 00 품목)"(크고 진하게, 중앙)
+  //  2) 약간 두꺼운 선 -> 메뉴명(들여쓰기 기준선) -> 하위 재료(문자 1글자 더 들여쓰기!) -> 끝. -> "- 식당 사역팀 제공-"
+  // =========================================================================
+  window.renderOrderCanvasV121 = function(payload, qualityKey) {
+    var preset = QUALITY_PRESETS_V121[qualityKey] || QUALITY_PRESETS_V121.standard;
+    var BASE_W = 320, scale = preset.baseWidth / BASE_W;
+    var mCtx = document.createElement("canvas").getContext("2d");
+
+    var logoImg = document.getElementById("printLogoImg") || document.querySelector("header img[src*=\"tlogo\"]");
+    var titleImg = document.getElementById("printTitleImg") || document.querySelector("header img[src*=\"ttitle\"]");
+    var brandW = 148;
+    if (logoImg && logoImg.complete && logoImg.naturalWidth > 0 && titleImg && titleImg.complete && titleImg.naturalWidth > 0) {
+      var innerLogoW = (logoImg.naturalWidth / logoImg.naturalHeight) * 18;
+      brandW = (innerLogoW + 7) + 6 + (titleImg.naturalWidth / titleImg.naturalHeight) * 24;
+    }
+
+    var usageDateText = "사용일자 : " + payload.imageDate;
+    var orderHeaderText = "주문 목록 (총 " + payload.totalItemsCount + " 품목)";
+
+    mCtx.font = "900 14px Pretendard, sans-serif";
+    var usageDateW = mCtx.measureText(usageDateText).width;
+    mCtx.font = "900 16.5px Pretendard, sans-serif";
+    var orderHeaderW = mCtx.measureText(orderHeaderText).width;
+
+    // 상단 실선 및 하단 두꺼운 선의 길이를 문구 최대폭보다 좌우 여유 있게 자동 맞춤
+    var dividerLen = Math.min(BASE_W - 36, Math.max(216, Math.round(Math.max(brandW, usageDateW, orderHeaderW) + 28)));
+    var lineStartX = Math.round((BASE_W - dividerLen) / 2);
+    var lineEndX   = lineStartX + dividerLen;
+    var rightLimit = BASE_W - 14;
+
+    // 하위 재료 트리를 기존(+4/+17) 대비 문자 1글자(약 12px) 더 들여쓰기 적용!
+    var branchX   = lineStartX + 16;
+    var itemTextX = lineStartX + 29;
+    var menuMaxW  = rightLimit - (lineStartX + 13);
+    var itemMaxW  = rightLimit - itemTextX;
+
+    // 상단 헤더 높이: 로고(24) + 여백(8) + 실선후여백(10) + 사용일자(14) + 여유띄움(10) + 주문목록(17) + 선전여백(8) + 두꺼운선후여백(11) = 102
+    var topPad = 16, bottomPad = 16, headerH = 102, footerH = 52;
+    var totalBaseH = topPad + headerH;
+
+    var preparedGroups = [];
+    payload.groups.forEach(function(g) {
+      mCtx.font = "900 13.5px Pretendard, sans-serif";
+      var wrappedTitle = wrapCanvasLinesV121(mCtx, g.name + " (" + g.count + ")", menuMaxW);
+      totalBaseH += wrappedTitle.length * 17 + 1;
+
+      var treeRows = [], totalChildren = g.items.length + g.memoLines.length, childIdx = 0;
+      mCtx.font = "800 12.5px Pretendard, sans-serif";
+      g.items.forEach(function(itName) {
+        childIdx++;
+        var wrapped = wrapCanvasLinesV121(mCtx, itName, itemMaxW);
+        treeRows.push({ branch: childIdx === totalChildren ? "└" : "├", lines: wrapped, isMemo: false });
+        totalBaseH += wrapped.length * 15.5;
+      });
+      mCtx.font = "700 11.5px Pretendard, sans-serif";
+      g.memoLines.forEach(function(mLine) {
+        childIdx++;
+        var wrapped = wrapCanvasLinesV121(mCtx, mLine, itemMaxW);
+        treeRows.push({ branch: childIdx === totalChildren ? "└" : "├", lines: wrapped, isMemo: true });
+        totalBaseH += wrapped.length * 14.5;
+      });
+      totalBaseH += 4;
+      preparedGroups.push({ titleLines: wrappedTitle, rows: treeRows });
+    });
+    totalBaseH += footerH + bottomPad;
+
+    var outW = Math.round(BASE_W * scale), outH = Math.ceil(totalBaseH * scale);
+    var canvas = document.createElement("canvas");
+    canvas.width = outW; canvas.height = outH;
+    var ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+    ctx.textBaseline = "top";
+
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, BASE_W, totalBaseH);
+    ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.2; ctx.strokeRect(0.6, 0.6, BASE_W - 1.2, totalBaseH - 1.2);
+
+    var curY = topPad;
+
+    // 1. 로고 (중앙정렬)
+    if (logoImg && logoImg.complete && logoImg.naturalWidth > 0 && titleImg && titleImg.complete && titleImg.naturalWidth > 0) {
+      var iW = (logoImg.naturalWidth / logoImg.naturalHeight) * 18;
+      var bW = iW + 7;
+      var tW = (titleImg.naturalWidth / titleImg.naturalHeight) * 24;
+      var sx = (BASE_W - (bW + 6 + tW)) / 2;
+      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.1;
+      strokeRoundedRectV121(ctx, sx, curY, bW, 24, 5);
+      try { ctx.drawImage(logoImg, sx + 3.5, curY + 3, iW, 18); ctx.drawImage(titleImg, sx + bW + 6, curY, tW, 24); } catch (e) {}
+    } else {
+      ctx.fillStyle = "#0f172a"; ctx.font = "900 16px Pretendard, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("세종꿈의교회", BASE_W / 2, curY + 3);
+    }
+    curY += 32;
+
+    // 2. 실선 (가는 실선, 중앙정렬)
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.moveTo(lineStartX, curY); ctx.lineTo(lineEndX, curY); ctx.stroke();
+    curY += 10;
+
+    // 3. 사용일자 : 날짜 (진하게, 중앙정렬)
+    ctx.fillStyle = "#0f766e";
+    ctx.font = "900 14px Pretendard, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(usageDateText, BASE_W / 2, curY);
+    curY += 24; // 글자 높이(14) + 여유 띄움(10)
+
+    // 4. 주문 목록 (총 00 품목) (조금 크고 진하게, 중앙정렬)
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "900 16.5px Pretendard, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(orderHeaderText, BASE_W / 2, curY);
+    curY += 25;
+
+    // 5. 약간 두꺼운 선
+    ctx.strokeStyle = "#334155"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(lineStartX, curY); ctx.lineTo(lineEndX, curY); ctx.stroke();
+    curY += 11;
+
+    // 6. 약간 들여쓰기된 트리구조 재료목록 (하위 재료 1글자 더 들여쓰기 적용)
+    ctx.textAlign = "left";
+    preparedGroups.forEach(function(grp) {
+      ctx.fillStyle = "#1e3a8a"; ctx.font = "900 13.5px Pretendard, sans-serif";
+      grp.titleLines.forEach(function(tLine, tIdx) {
+        if (tIdx === 0) ctx.fillText("●", lineStartX, curY + 0.5);
+        ctx.fillText(tLine, lineStartX + 13, curY + 0.5);
+        curY += 17;
+      });
+      curY += 1;
+      grp.rows.forEach(function(row) {
+        var stepH = row.isMemo ? 14.5 : 15.5;
+        row.lines.forEach(function(lineStr, lIdx) {
+          if (lIdx === 0) {
+            ctx.fillStyle = "#94a3b8"; ctx.font = "700 11px monospace";
+            ctx.fillText(row.branch, branchX, curY + 1);
+          }
+          ctx.fillStyle = row.isMemo ? "#0f766e" : "#1e293b";
+          ctx.font = (row.isMemo ? "700 11.5px" : "800 12.5px") + " Pretendard, sans-serif";
+          ctx.fillText(lineStr, itemTextX, curY + 1);
+          curY += stepH;
+        });
+      });
+      curY += 4;
+    });
+
+    // 7. 끝.
+    curY += 3;
+    ctx.fillStyle = "#334155"; ctx.font = "900 12.5px Pretendard, sans-serif"; ctx.textAlign = "left";
+    ctx.fillText("끝.", lineStartX, curY);
+    curY += 32;
+
+    // 8. - 식당 사역팀 제공- (중앙정렬)
+    ctx.fillStyle = "#475569"; ctx.font = "800 12px Pretendard, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("- 식당 사역팀 제공-", BASE_W / 2, curY);
+
+    var dataUrl = canvas.toDataURL("image/jpeg", preset.quality);
+    var kbStr = (Math.round((dataUrl.length - dataUrl.indexOf(",") - 1) * 0.75) / 1024).toFixed(1) + " KB";
+    return { dataUrl: dataUrl, width: outW, height: outH, kbStr: kbStr, preset: preset };
+  };
+
+  // 표준 / 고화질 / 초고화질 탭 전환 및 미리보기·저장·공유 연결
+  var curShareModeV121 = "image", curQualKeyV121 = "standard", curImgObjV121 = null, curTextStrV121 = "", curPayloadV121 = null;
+
+  window.switchOrderImageQuality = function(qualityKey) {
+    if (!QUALITY_PRESETS_V121[qualityKey]) qualityKey = "standard";
+    curQualKeyV121 = qualityKey;
+    ["standard", "high", "ultra"].forEach(function(k) {
+      var btn = document.getElementById("tabQual_" + k);
+      if (btn) btn.className = (k === qualityKey)
+        ? "py-1 rounded-lg border-2 border-teal-600 bg-teal-600 text-white font-extrabold shadow-2xs transition"
+        : "py-1 rounded-lg border border-slate-300 bg-white text-slate-600 font-bold hover:bg-slate-50 transition";
+    });
+    if (!curPayloadV121) curPayloadV121 = extractCleanOrderPayloadV121();
+    curImgObjV121 = window.renderOrderCanvasV121(curPayloadV121, qualityKey);
+    var imgTag = document.getElementById("orderPreviewImgTag"); if (imgTag) imgTag.src = curImgObjV121.dataUrl;
+    var specEl = document.getElementById("orderPreviewSpecText"); if (specEl) specEl.innerText = curImgObjV121.preset.label + " JPG (" + curImgObjV121.width + "×" + curImgObjV121.height + "px)";
+    var sizeEl = document.getElementById("orderPreviewSizeBadge"); if (sizeEl) sizeEl.innerText = "크기: " + curImgObjV121.kbStr;
+  };
+
+  var _prevOpenOrderShareV121 = window.openOrderSharePreview;
+  window.openOrderSharePreview = async function(mode, qualityKey) {
+    if (mode !== "image") {
+      curShareModeV121 = "text";
+      curPayloadV121 = extractCleanOrderPayloadV121();
+      curTextStrV121 = buildOrderTextV121(curPayloadV121);
+      if (_prevOpenOrderShareV121) return await _prevOpenOrderShareV121(mode, qualityKey);
+      return;
+    }
+    if (_prevOpenOrderShareV121) {
+      await _prevOpenOrderShareV121("image", qualityKey || "standard");
+    }
+    curShareModeV121 = "image";
+    curPayloadV121 = extractCleanOrderPayloadV121();
+    if (curPayloadV121 && curPayloadV121.totalItemsCount > 0) {
+      window.switchOrderImageQuality(qualityKey || "standard");
+    }
+  };
+
+  var _prevConfirmShareV121 = window.confirmAndExecuteOrderShare;
+  window.confirmAndExecuteOrderShare = async function() {
+    if (curShareModeV121 !== "image") {
+      if (_prevConfirmShareV121) return await _prevConfirmShareV121();
+      return;
+    }
+    var payload = curPayloadV121 || extractCleanOrderPayloadV121();
+    var imgObj = curImgObjV121 || window.renderOrderCanvasV121(payload, curQualKeyV121);
+    var safeDate = payload.displayDate.replace(/[^0-9가-힣a-zA-Z_-]/g, "_");
+    var fileName = "주문목록_" + safeDate + "_" + imgObj.preset.label + ".jpg";
+    try {
+      var parts = imgObj.dataUrl.split(","), bstr = atob(parts[1]), n = bstr.length, u8 = new Uint8Array(n);
+      while (n--) u8[n] = bstr.charCodeAt(n);
+      var blob = new Blob([u8], { type: "image/jpeg" });
+      var file = new File([blob], fileName, { type: "image/jpeg" });
+      var url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+      window.closeShoppingOrderPreviewModal();
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); return; }
+        catch (sErr) { if (sErr && sErr.name === "AbortError") return; }
+      }
+      await showCustomAlert("[" + imgObj.preset.label + " JPG · " + imgObj.kbStr + "]\n주문 목록 이미지가 저장되었습니다.", "✅");
+    } catch (e) { await showCustomAlert("이미지 저장 중 오류가 발생했습니다.", "⚠️"); }
+  };
+})();
+</script>
+<!-- ================= [패치 v12.1 통합 END] ================= -->
 </body></html>
