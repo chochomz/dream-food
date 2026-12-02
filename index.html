@@ -16159,6 +16159,7 @@ renderTray();
       if (!openModal || !e.touches || e.touches.length !== 1) return;
       var target = e.target || touchStartTarget;
       if (target && target.closest && target.closest("#cropViewport")) return;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || (target.closest && target.closest("input, textarea")))) return;
       if (target && target.closest && target.closest("#confirmDialWheel")) {
         if (e.cancelable) e.preventDefault();
         return;
@@ -17666,9 +17667,20 @@ renderTray();
 </script>
 <!-- ================= [패치 v11.7 통합 END] ================= -->
 
-<!-- ================= [패치 v11.8 통합 START: 검색창 잘림 해결 + 키보드 자동 대응] ================= -->
-<style id="sejongPatchStyleV118">
-  /* [옵션 A] 반찬 이름 검색 창: 본체 16px 유지(자동확대 방지) + placeholder 12px 슬림화로 "색" 잘림 완전 해소 */
+
+<!-- ================= [패치 v11.9 통합 START: 대안1 재료집중입력 + 커서 튕김 해결 + 검색창 최적화] ================= -->
+<style id="sejongPatchStyleV119">
+  /* [1] 입력창 네이티브 커서 이동 & 문자 선택 100% 복원 (body user-select:none 간섭 완전 차단) */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+  textarea {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+    -webkit-touch-callout: default !important;
+    touch-action: auto !important;
+    caret-color: #0f766e !important;
+  }
+
+  /* [2] 반찬 이름 검색 창: 본체 16px 유지(자동확대 방지) + placeholder 12px 슬림화로 "색" 잘림 해소 */
   #basketSearch {
     font-size: 16px !important;
     padding-left: 7px !important;
@@ -17696,7 +17708,6 @@ renderTray();
     padding: 0 2px !important;
     line-height: 1 !important;
   }
-  /* 우측 버튼 패딩 미세 슬림화 -> 검색창 가로폭 추가 확보 */
   #basketManageMenuBtn {
     padding-left: 7px !important;
     padding-right: 7px !important;
@@ -17708,123 +17719,346 @@ renderTray();
     gap: 4px !important;
   }
 
-  /* [옵션 B-1] 모바일 키보드 올라옴 감지 시 입력 모달을 키보드 위 실제 가시 높이에 자동 정렬 */
-  .v118-kb-modal-open {
-    align-items: flex-start !important;
-    padding-top: 8px !important;
-    padding-bottom: 8px !important;
-    height: var(--v118-vv-height, 100dvh) !important;
-    top: var(--v118-vv-top, 0px) !important;
-    bottom: auto !important;
+  /* [3] 대안 1: 아이폰 Safari 일반 창 대응 - 자동 재료 집중 입력 모드 (Auto-Compact) */
+  .v119-compact-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+    margin-bottom: 6px;
+    background: #ecfdf5;
+    border: 1.5px solid #6ee7b7;
+    border-radius: 10px;
+    flex-shrink: 0;
   }
-  .v118-kb-modal-open > div,
-  .v118-kb-modal-open > #shoppingModalInnerCard,
-  .v118-kb-modal-open > .v11-modal-card {
+  #dishDetailModal .v119-compact-bar {
+    background: #fdf2f8;
+    border-color: #f9a8d4;
+  }
+  .v119-compact-title {
+    font-size: 12px !important;
+    font-weight: 900 !important;
+    color: #0f172a !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1;
+  }
+  .v119-compact-btns {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .v119-btn-add {
+    background: #059669;
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 900;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .v119-btn-done {
+    background: #1e3a8a;
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 900;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  /* 키보드 올라왔을 때 모달을 상단 고정 (top 변동/출렁임 없이 안정 고정!) */
+  #addDishModal.v119-kb-active,
+  #dishDetailModal.v119-kb-active,
+  #shoppingListModal.v119-kb-active {
+    align-items: flex-start !important;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+  }
+  #addDishModal.v119-kb-active > .v11-modal-card,
+  #dishDetailModal.v119-kb-active > .v11-modal-card {
+    padding: 8px 10px !important;
+    max-height: calc(var(--v119-vv-h, 52vh) - 12px) !important;
     min-height: 0 !important;
-    max-height: calc(var(--v118-vv-height, 100dvh) - 16px) !important;
-    transition: max-height 0.14s ease-out !important;
+  }
+
+  /* 재료 입력 집중 모드: 상단 헤더/카테고리/메뉴이름 + 하단 비고/저장버튼을 잠시 접어 재료 4~6줄 확보 */
+  .v119-focus-ing-mode .v119-compact-bar {
+    display: flex !important;
+  }
+  .v119-focus-ing-mode > .v11-modal-card > div:first-child,
+  .v119-focus-ing-mode > .v11-modal-card > div:last-child {
+    display: none !important;
+  }
+  .v119-focus-ing-mode .v11-modal-body {
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  .v119-focus-ing-mode .v11-modal-body > div:nth-child(1),
+  .v119-focus-ing-mode .v11-modal-body > div:nth-child(2),
+  .v119-focus-ing-mode .v11-modal-body > div:nth-child(4) {
+    display: none !important;
+  }
+  .v119-focus-ing-mode .v11-modal-body > div:nth-child(3) {
+    margin: 0 !important;
+    padding: 6px !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .v119-focus-ing-mode .v11-modal-body > div:nth-child(3) > div:first-child {
+    display: none !important;
+  }
+  .v119-focus-ing-mode #addDishIngRows,
+  .v119-focus-ing-mode #detailDishIngRows {
+    max-height: none !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  /* 메뉴이름 / 비고 입력 모드: 재료목록만 잠시 접어 메뉴이름·비고가 키보드 바로 위에 깔끔히 표시 */
+  .v119-focus-meta-mode .v119-compact-bar {
+    display: flex !important;
+  }
+  .v119-focus-meta-mode .v119-btn-add {
+    display: none !important;
+  }
+  .v119-focus-meta-mode > .v11-modal-card > div:first-child,
+  .v119-focus-meta-mode > .v11-modal-card > div:last-child {
+    display: none !important;
+  }
+  .v119-focus-meta-mode .v11-modal-body {
+    margin: 2px 0 0 !important;
+  }
+  .v119-focus-meta-mode .v11-modal-body > div:nth-child(3) {
+    display: none !important;
+  }
+
+  /* [4] 장보기 모달(#shoppingListModal) 키보드 집중 모드: 하단 3버튼바 숨김 + 상단 완료▼ 버튼 */
+  #shoppingListModal.v119-shop-kb-mode > #shoppingModalInnerCard {
+    min-height: 0 !important;
+    max-height: calc(var(--v119-vv-h, 52vh) - 12px) !important;
+  }
+  #shoppingListModal.v119-shop-kb-mode #shoppingModalFooterBar {
+    display: none !important;
+  }
+  #shoppingListModal.v119-shop-kb-mode #shoppingModalDateBadge {
+    display: none !important;
+  }
+  #v119ShopDoneBtn {
+    display: none;
+    background: #1e3a8a;
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 900;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  #shoppingListModal.v119-shop-kb-mode #v119ShopDoneBtn {
+    display: inline-flex !important;
+    align-items: center;
   }
 </style>
-<script id="sejongPatchScriptV118">
-(function applyPatchV118() {
-  // [옵션 A] 검색창 기본 속성 보강 (엔터키에 "검색" 표시 + 엔터 시 키보드 닫고 결과 확인)
+<script id="sejongPatchScriptV119">
+(function applyPatchV119() {
+  // [1] 검색창 엔터키 최적화 ("검색" 표시 + 엔터 시 키보드 닫힘)
   var searchEl = document.getElementById("basketSearch");
   if (searchEl) {
     searchEl.setAttribute("placeholder", "반찬 이름 검색");
     searchEl.setAttribute("enterkeyhint", "search");
     searchEl.addEventListener("keydown", function(ev) {
-      if (ev.key === "Enter") {
-        ev.preventDefault();
-        searchEl.blur();
-      }
+      if (ev.key === "Enter") { ev.preventDefault(); searchEl.blur(); }
     });
   }
 
-  // [옵션 B-1] visualViewport 실시간 키보드 높이 감지 -> 입력 모달 자동 상단 정렬 & 포커스 칸 가림 방지
-  //  (※ #loginGateModal은 기존 v10.13 키보드 대응 로직이 정상 동작하므로 간섭 방지 위해 제외)
-  var KB_MANAGED_MODAL_IDS_V118 = ["addDishModal", "dishDetailModal", "shoppingListModal"];
-  var baseWindowHeightV118 = window.innerHeight || document.documentElement.clientHeight || 667;
+  // [2] 반찬등록/세부수정 모달에 1줄 집중 입력 헤더바(v119-compact-bar) 자동 장착
+  function ensureCompactBarForModalV119(modalId, rowsId, nameInputId, catInputId) {
+    var modal = document.getElementById(modalId);
+    if (!modal) return null;
+    var card = modal.querySelector(".v11-modal-card");
+    if (!card) return null;
+    var bar = card.querySelector(".v119-compact-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "v119-compact-bar";
+      bar.innerHTML =
+        '<span class="v119-compact-title"></span>' +
+        '<div class="v119-compact-btns">' +
+          '<button type="button" class="v119-btn-add">＋추가</button>' +
+          '<button type="button" class="v119-btn-done">완료▼</button>' +
+        "</div>";
 
-  function getActiveKbModalV118() {
-    for (var i = 0; i < KB_MANAGED_MODAL_IDS_V118.length; i++) {
-      var el = document.getElementById(KB_MANAGED_MODAL_IDS_V118[i]);
-      if (el && !el.classList.contains("hidden")) return el;
+      var bodyEl = card.querySelector(".v11-modal-body");
+      if (bodyEl) card.insertBefore(bar, bodyEl);
+      else card.appendChild(bar);
+
+      var addBtn = bar.querySelector(".v119-btn-add");
+      var doneBtn = bar.querySelector(".v119-btn-done");
+
+      // pointerdown에서 preventDefault로 포커스 끊김(키보드 출렁임) 없이 즉시 행 추가!
+      addBtn.addEventListener("pointerdown", function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.addIngredientRowV11 === "function") {
+          window.addIngredientRowV11(rowsId, true);
+        }
+      });
+
+      doneBtn.addEventListener("pointerdown", function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        exitAllFocusModesV119(true);
+      });
     }
-    return null;
+
+    var titleSpan = bar.querySelector(".v119-compact-title");
+    if (titleSpan) {
+      var catVal = (document.getElementById(catInputId) && document.getElementById(catInputId).value) || "";
+      var catLabel = (catVal === "메인반찬") ? "반찬" : (catVal === "어린이반찬" ? "어린이" : (catVal === "사이드메뉴" ? "사이드" : catVal));
+      var nameVal = (document.getElementById(nameInputId) && document.getElementById(nameInputId).value.trim()) || "새 반찬";
+      titleSpan.textContent = (catLabel ? (catLabel + " · ") : "") + nameVal;
+    }
+    return bar;
   }
 
-  function clearAllKbModalStatesV118() {
-    KB_MANAGED_MODAL_IDS_V118.forEach(function(id) {
-      var el = document.getElementById(id);
-      if (el) el.classList.remove("v118-kb-modal-open");
+  // [3] 장보기 모달 상단에 [완료▼] 버튼 장착
+  function ensureShopDoneBtnV119() {
+    var badge = document.getElementById("shoppingModalDateBadge");
+    if (!badge || !badge.parentNode || document.getElementById("v119ShopDoneBtn")) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "v119ShopDoneBtn";
+    btn.textContent = "완료▼";
+    btn.addEventListener("pointerdown", function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      exitAllFocusModesV119(true);
     });
+    badge.parentNode.appendChild(btn);
   }
+  ensureShopDoneBtnV119();
 
-  function syncKeyboardViewportLayoutV118() {
-    var activeModal = getActiveKbModalV118();
-    if (!activeModal) {
-      clearAllKbModalStatesV118();
-      return;
-    }
-
+  // [4] 키보드 높이 변수 갱신 (※ visualViewport.scroll은 절대 구독하지 않아 커서 이동 시 화면 흔들림 0%!)
+  var lastAppliedVvH = 0;
+  function updateViewportHeightVarV119(force) {
     var vv = window.visualViewport;
-    var curH = vv ? vv.height : (window.innerHeight || baseWindowHeightV118);
-    var curTop = vv ? Math.max(0, vv.offsetTop || 0) : 0;
-    if (window.innerHeight > baseWindowHeightV118) baseWindowHeightV118 = window.innerHeight;
-
-    var actEl = document.activeElement;
-    var isInputFocused = Boolean(actEl && activeModal.contains(actEl) && (actEl.tagName === "INPUT" || actEl.tagName === "TEXTAREA"));
-    var kbDelta = Math.max(0, (window.innerHeight || baseWindowHeightV118) - curH);
-    var isKeyboardVisible = (kbDelta > 105) || (isInputFocused && vv && curH < baseWindowHeightV118 * 0.85);
-
-    document.documentElement.style.setProperty("--v118-vv-height", Math.round(curH) + "px");
-    document.documentElement.style.setProperty("--v118-vv-top", Math.round(curTop) + "px");
-
-    if (isKeyboardVisible || isInputFocused) {
-      activeModal.classList.add("v118-kb-modal-open");
-      if (isInputFocused && actEl) {
-        setTimeout(function() {
-          try { actEl.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
-        }, 80);
-      }
-    } else {
-      clearAllKbModalStatesV118();
+    var curH = vv ? Math.round(vv.height) : Math.round(window.innerHeight || 667);
+    if (force || Math.abs(curH - lastAppliedVvH) >= 40) {
+      lastAppliedVvH = curH;
+      document.documentElement.style.setProperty("--v119-vv-h", curH + "px");
     }
   }
+  updateViewportHeightVarV119(true);
 
   if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", syncKeyboardViewportLayoutV118);
-    window.visualViewport.addEventListener("scroll", syncKeyboardViewportLayoutV118);
+    window.visualViewport.addEventListener("resize", function() {
+      updateViewportHeightVarV119(false);
+    });
   }
-  window.addEventListener("resize", syncKeyboardViewportLayoutV118);
 
-  // [옵션 B-2] 이벤트 위임 기반 enterkeyhint(다음/완료) 자동 부여 & 재료명 -> 준비량 엔터 이동
+  var focusOutTimerV119 = null;
+  var lastScrolledTargetV119 = null;
+
+  function exitAllFocusModesV119(shouldBlur) {
+    if (focusOutTimerV119) { clearTimeout(focusOutTimerV119); focusOutTimerV119 = null; }
+    lastScrolledTargetV119 = null;
+    if (shouldBlur && document.activeElement && typeof document.activeElement.blur === "function") {
+      try { document.activeElement.blur(); } catch (e) {}
+    }
+    ["addDishModal", "dishDetailModal", "shoppingListModal"].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.remove("v119-kb-active", "v119-focus-ing-mode", "v119-focus-meta-mode", "v119-shop-kb-mode");
+    });
+  }
+
+  // 포커스 진입 시: 대안 1 집중 모드 전환 + enterkeyhint 부여 + 최초 1회만 안전한 스크롤
   document.addEventListener("focusin", function(e) {
     var target = e.target;
     if (!target || (target.tagName !== "INPUT" && target.tagName !== "TEXTAREA")) return;
+    if (focusOutTimerV119) { clearTimeout(focusOutTimerV119); focusOutTimerV119 = null; }
 
-    if (target.id === "newDishName" || target.id === "detailName") {
+    // enterkeyhint 자동 설정
+    if (target.id === "newDishName" || target.id === "detailName" || target.classList.contains("v11-ing-name-field") ||
+        (target.id && (target.id.indexOf("v11ShopAddName_") === 0 || target.id.indexOf("v11ShopEditName_") === 0))) {
       target.setAttribute("enterkeyhint", "next");
-    } else if (target.classList.contains("v11-ing-name-field")) {
-      target.setAttribute("enterkeyhint", "next");
-    } else if (target.classList.contains("v11-ing-qty-field")) {
-      target.setAttribute("enterkeyhint", "done");
-    } else if (target.id && (target.id.indexOf("v11ShopAddName_") === 0 || target.id.indexOf("v11ShopEditName_") === 0)) {
-      target.setAttribute("enterkeyhint", "next");
-    } else if (target.id && (target.id.indexOf("v11ShopAddQty_") === 0 || target.id.indexOf("v11ShopEditQty_") === 0)) {
-      target.setAttribute("enterkeyhint", "done");
-    } else if (target.id === "newDishRemark" || target.id === "detailRemark") {
+    } else if (target.classList.contains("v11-ing-qty-field") || target.id === "newDishRemark" || target.id === "detailRemark" ||
+        (target.id && (target.id.indexOf("v11ShopAddQty_") === 0 || target.id.indexOf("v11ShopEditQty_") === 0))) {
       target.setAttribute("enterkeyhint", "done");
     }
 
-    syncKeyboardViewportLayoutV118();
+    var addModal = document.getElementById("addDishModal");
+    var detModal = document.getElementById("dishDetailModal");
+    var shopModal = document.getElementById("shoppingListModal");
+
+    var inAdd = Boolean(addModal && !addModal.classList.contains("hidden") && addModal.contains(target));
+    var inDet = Boolean(detModal && !detModal.classList.contains("hidden") && detModal.contains(target));
+    var inShop = Boolean(shopModal && !shopModal.classList.contains("hidden") && shopModal.contains(target));
+
+    if (inAdd || inDet) {
+      var activeM = inAdd ? addModal : detModal;
+      ensureCompactBarForModalV119(inAdd ? "addDishModal" : "dishDetailModal", inAdd ? "addDishIngRows" : "detailDishIngRows", inAdd ? "newDishName" : "detailName", inAdd ? "newDishCat" : "detailCat");
+      updateViewportHeightVarV119(true);
+      activeM.classList.add("v119-kb-active");
+      if (target.classList.contains("v11-ing-name-field") || target.classList.contains("v11-ing-qty-field")) {
+        activeM.classList.add("v119-focus-ing-mode");
+        activeM.classList.remove("v119-focus-meta-mode");
+      } else {
+        activeM.classList.add("v119-focus-meta-mode");
+        activeM.classList.remove("v119-focus-ing-mode");
+      }
+      // 같은 입력칸에서 커서를 누를 때는 절대 다시 scrollIntoView 하지 않음! (화면 튕김 원천 방지)
+      if (lastScrolledTargetV119 !== target) {
+        lastScrolledTargetV119 = target;
+        setTimeout(function() {
+          if (document.activeElement === target) {
+            try { target.scrollIntoView({ behavior: "auto", block: "nearest" }); } catch (err) {}
+          }
+        }, 120);
+      }
+    } else if (inShop) {
+      ensureShopDoneBtnV119();
+      updateViewportHeightVarV119(true);
+      shopModal.classList.add("v119-kb-active", "v119-shop-kb-mode");
+      if (lastScrolledTargetV119 !== target) {
+        lastScrolledTargetV119 = target;
+        setTimeout(function() {
+          if (document.activeElement === target) {
+            try { target.scrollIntoView({ behavior: "auto", block: "nearest" }); } catch (err) {}
+          }
+        }, 120);
+      }
+    }
   }, true);
 
+  // 포커스 해제 시: 180ms 디바운스로 다른 입력칸 이동 중 깜박임 방지
   document.addEventListener("focusout", function() {
-    setTimeout(syncKeyboardViewportLayoutV118, 120);
+    if (focusOutTimerV119) clearTimeout(focusOutTimerV119);
+    focusOutTimerV119 = setTimeout(function() {
+      var act = document.activeElement;
+      var stillInInput = Boolean(act && (act.tagName === "INPUT" || act.tagName === "TEXTAREA"));
+      if (!stillInInput) exitAllFocusModesV119(false);
+    }, 180);
   }, true);
 
-  // 재료명 입력 후 키보드 [다음] 누르면 바로 옆 준비량 칸으로 자동 포커스 이동
+  // [5] 엔터키(다음/완료) 입력 흐름 제어
   document.addEventListener("keydown", function(e) {
     if (e.key !== "Enter") return;
     var target = e.target;
@@ -17845,7 +18079,7 @@ renderTray();
       if (nextName && !nextName.readOnly) {
         try { nextName.focus({ preventScroll: true }); } catch (err) { nextName.focus(); }
       } else {
-        target.blur();
+        exitAllFocusModesV119(true);
       }
     } else if (target.id === "newDishName" || target.id === "detailName") {
       var modalBox = target.closest(".v11-modal-card");
@@ -17853,10 +18087,13 @@ renderTray();
       if (firstIng && !firstIng.readOnly) {
         e.preventDefault();
         try { firstIng.focus({ preventScroll: true }); } catch (err) { firstIng.focus(); }
+      } else {
+        e.preventDefault();
+        exitAllFocusModesV119(true);
       }
     }
   }, true);
 })();
 </script>
-<!-- ================= [패치 v11.8 통합 END] ================= -->
+<!-- ================= [패치 v11.9 통합 END] ================= -->
 </body></html>
