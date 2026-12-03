@@ -21052,4 +21052,387 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v12.5 통합 END] ================= -->
+
+
+<!-- ================= [패치 v12.6 통합 START: 로그인 상단고정·기억하기 + 드롭다운 불투명·자동닫힘] ================= -->
+<style id="sejongPatchStyleV126">
+  /* 1. 로그인 화면 상단 고정 (키보드 출현 시 점프·가림·코드창 오터치 원천 차단) */
+  #loginGateModal,
+  #loginGateModal.kb-active-top {
+    align-items: flex-start !important;
+    justify-content: center !important;
+    padding-top: max(22px, calc(env(safe-area-inset-top, 0px) + 16px)) !important;
+    padding-bottom: 16px !important;
+  }
+  #loginGateCard {
+    transform: none !important;
+    margin-top: 0 !important;
+    transition: none !important;
+  }
+  #gateUserName,
+  #gateAccessCode {
+    font-size: 16px !important;
+    -webkit-text-size-adjust: 100% !important;
+    touch-action: manipulation !important;
+  }
+
+  /* 2. 이름창 + [☑ 기억하기] 1열 깔끔 배치 */
+  #loginGateCard .login-row-v90 {
+    gap: 7px !important;
+  }
+  #rememberNameWrapV126 {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    user-select: none !important;
+    padding: 4px 2px !important;
+  }
+  #gateRememberNameChk {
+    width: 16px !important;
+    height: 16px !important;
+    accent-color: #1e3a8a !important;
+    cursor: pointer !important;
+    margin: 0 !important;
+    flex-shrink: 0 !important;
+  }
+  #rememberNameWrapV126 span {
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    color: #475569 !important;
+    letter-spacing: -0.03em !important;
+    white-space: nowrap !important;
+  }
+  html[data-sk-dark="1"] #rememberNameWrapV126 span {
+    color: #cbd5e1 !important;
+  }
+
+  /* 3. 반찬등록/삭제/불러오기 드롭다운 & 결과공유 풀업 100% 불투명(Solid) 강제 고정 */
+  #basketSlideDropdown,
+  html[data-sk-active="1"] #basketSlideDropdown,
+  html[data-sk-active="1"][data-sk-classic="0"] #basketSlideDropdown {
+    background-color: var(--sk-basket-solid, #ecfdf5) !important;
+    opacity: 1 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    z-index: 65 !important;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22) !important;
+  }
+  html[data-sk-dark="1"] #basketSlideDropdown {
+    background-color: #1e293b !important;
+    border-color: var(--sk-basket-main, #34d399) !important;
+  }
+  #shoppingSharePullupMenu,
+  html[data-sk-active="1"] #shoppingSharePullupMenu,
+  html[data-sk-active="1"][data-sk-classic="0"] #shoppingSharePullupMenu {
+    background-color: var(--sk-basket-solid, #f0fdfa) !important;
+    opacity: 1 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #shoppingSharePullupMenu > div:first-child {
+    background-color: var(--sk-basket-solid, #f0fdfa) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #shoppingSharePullupMenu > div:last-child {
+    background-color: var(--sk-tray-solid, #fdf2f8) !important;
+  }
+  html[data-sk-dark="1"] #shoppingSharePullupMenu,
+  html[data-sk-dark="1"] #shoppingSharePullupMenu > div:first-child {
+    background-color: #1e293b !important;
+  }
+  html[data-sk-dark="1"] #shoppingSharePullupMenu > div:last-child {
+    background-color: #0f172a !important;
+  }
+</style>
+
+<script id="sejongPatchScriptV126">
+(function applyPatchV126() {
+  var REMEMBER_NAME_KEY = 'sejong_remember_name_v126';
+  var HEX_RE_V126 = /^#[0-9a-fA-F]{6}$/;
+
+  // =========================================================================
+  // [파트 1] 드롭다운 100% 불투명(Solid) 파스텔 색 계산 & 4중 자동 닫힘
+  // =========================================================================
+  function mixHexWithWhiteSolidV126(hex, whiteRatio) {
+    if (!HEX_RE_V126.test(String(hex || '').trim())) return '#ecfdf5';
+    var h = hex.trim().slice(1);
+    var r = parseInt(h.slice(0, 2), 16);
+    var g = parseInt(h.slice(2, 4), 16);
+    var b = parseInt(h.slice(4, 6), 16);
+    var mr = Math.round(r * (1 - whiteRatio) + 255 * whiteRatio);
+    var mg = Math.round(g * (1 - whiteRatio) + 255 * whiteRatio);
+    var mb = Math.round(b * (1 - whiteRatio) + 255 * whiteRatio);
+    var toH = function(v) { var s = Math.max(0, Math.min(255, v)).toString(16); return s.length === 1 ? '0' + s : s; };
+    return '#' + toH(mr) + toH(mg) + toH(mb);
+  }
+
+  function syncOpaqueDropdownColorsV126() {
+    var root = document.documentElement;
+    var cs = window.getComputedStyle(root);
+    var isDark = root.getAttribute('data-sk-dark') === '1';
+    var isClassic = root.getAttribute('data-sk-classic') === '1';
+
+    if (isDark) {
+      root.style.setProperty('--sk-basket-solid', '#1e293b');
+      root.style.setProperty('--sk-tray-solid', '#0f172a');
+      return;
+    }
+    if (isClassic) {
+      root.style.setProperty('--sk-basket-solid', '#ecfdf5');
+      root.style.setProperty('--sk-tray-solid', '#fdf2f8');
+      return;
+    }
+    var bMain = (cs.getPropertyValue('--sk-basket-main') || '#34d399').trim();
+    var tMain = (cs.getPropertyValue('--sk-tray-main') || '#f472b6').trim();
+    root.style.setProperty('--sk-basket-solid', mixHexWithWhiteSolidV126(bMain, 0.87));
+    root.style.setProperty('--sk-tray-solid', mixHexWithWhiteSolidV126(tMain, 0.88));
+  }
+
+  // 기존 테마 적용 함수(applySkinVisualV124)에 불투명 변수 자동 갱신 연결
+  if (typeof window.applySkinVisualV124 === 'function') {
+    var _origApplySkinV126 = window.applySkinVisualV124;
+    window.applySkinVisualV124 = function(rawCfg) {
+      var res = _origApplySkinV126(rawCfg);
+      syncOpaqueDropdownColorsV126();
+      return res;
+    };
+  }
+  syncOpaqueDropdownColorsV126();
+
+  // 드롭다운 자동 닫힘 4중 감지 (화면 스크롤 / 바구니 목록 스크롤 / 외부 터치 / 다른 기능·포커스 이동)
+  window.autoCloseBasketDropdownV126 = function() {
+    var menu = document.getElementById('basketSlideDropdown');
+    if (menu && !menu.classList.contains('hidden')) {
+      if (typeof closeBasketSlideMenu === 'function') closeBasketSlideMenu();
+      else menu.classList.add('hidden');
+    }
+  };
+
+  window.addEventListener('scroll', window.autoCloseBasketDropdownV126, { passive: true });
+  window.addEventListener('wheel', window.autoCloseBasketDropdownV126, { passive: true });
+
+  var basketListEl = document.getElementById('basketList');
+  if (basketListEl) {
+    basketListEl.addEventListener('scroll', window.autoCloseBasketDropdownV126, { passive: true });
+  }
+
+  function handleOutsideDropdownTouchV126(e) {
+    var menu = document.getElementById('basketSlideDropdown');
+    if (!menu || menu.classList.contains('hidden')) return;
+    var wrap = document.getElementById('basketManageDropdownWrap');
+    if (wrap && wrap.contains(e.target)) return;
+    window.autoCloseBasketDropdownV126();
+  }
+  document.addEventListener('pointerdown', handleOutsideDropdownTouchV126, { passive: true, capture: true });
+  document.addEventListener('touchstart', handleOutsideDropdownTouchV126, { passive: true, capture: true });
+  document.addEventListener('focusin', function(e) {
+    var wrap = document.getElementById('basketManageDropdownWrap');
+    if (wrap && wrap.contains(e.target)) return;
+    window.autoCloseBasketDropdownV126();
+  }, true);
+
+  // =========================================================================
+  // [파트 2] 로그인 상단고정 + 이름창 우선활성 + '기억하기' (이름만 저장, PIN 절대 미저장)
+  // =========================================================================
+  // 카드 점프(키보드 이동 애니메이션으로 인한 오터치) 비활성화
+  window.adjustLoginCardForKeyboard = function() {
+    var card = document.getElementById('loginGateCard');
+    if (card) card.style.transform = 'none';
+  };
+
+  function getSavedRememberNameV126() {
+    try {
+      var val = String(localStorage.getItem(REMEMBER_NAME_KEY) || '').trim();
+      return val.slice(0, 20);
+    } catch (e) { return ''; }
+  }
+
+  function saveRememberNameV126(nameStr) {
+    try {
+      var clean = String(nameStr || '').trim().slice(0, 20);
+      if (clean) localStorage.setItem(REMEMBER_NAME_KEY, clean);
+      else localStorage.removeItem(REMEMBER_NAME_KEY);
+    } catch (e) {}
+  }
+
+  function clearRememberNameV126() {
+    try { localStorage.removeItem(REMEMBER_NAME_KEY); } catch (e) {}
+  }
+
+  function mountRememberCheckboxV126() {
+    var nameEl = document.getElementById('gateUserName');
+    if (!nameEl || !nameEl.parentElement) return;
+    if (document.getElementById('rememberNameWrapV126')) return;
+
+    var lbl = document.createElement('label');
+    lbl.id = 'rememberNameWrapV126';
+    lbl.title = '이름 기억하기 (다음부터 코드만 입력)';
+    lbl.innerHTML =
+      '<input type="checkbox" id="gateRememberNameChk">' +
+      '<span>기억하기</span>';
+
+    nameEl.parentElement.appendChild(lbl);
+
+    var chk = document.getElementById('gateRememberNameChk');
+    if (chk) {
+      chk.addEventListener('change', function() {
+        var curName = String(nameEl.value || '').trim();
+        if (chk.checked) {
+          if (curName) saveRememberNameV126(curName);
+        } else {
+          clearRememberNameV126();
+        }
+      });
+    }
+  }
+
+  // 이름 정확 일치 시 자동으로 코드창 이동 (사용자 직접 입력일 때만 동작, 자동완성 오이동 차단)
+  var advanceTimerV126 = null;
+  var lastMovedNameV126 = '';
+  var isImeComposingV126 = false;
+
+  function hasLongerMemberPrefixV126(curName) {
+    var list = (typeof cachedGateAuth !== 'undefined' && cachedGateAuth && Array.isArray(cachedGateAuth.members))
+      ? cachedGateAuth.members : [];
+    return list.some(function(m) {
+      var mName = m ? String(m.name || '').trim() : '';
+      return mName.length > curName.length && mName.indexOf(curName) === 0;
+    });
+  }
+
+  window.handleGateNameAutoAdvance = function(inputEl, evt, isCompositionEnd) {
+    if (advanceTimerV126) { clearTimeout(advanceTimerV126); advanceTimerV126 = null; }
+    if (!inputEl) return;
+
+    // 기억하기가 체크된 상태에서 이름을 고치면 새 이름으로 실시간 반영
+    var chk = document.getElementById('gateRememberNameChk');
+    var val = String(inputEl.value || '').trim();
+    if (chk && chk.checked) {
+      if (val) saveRememberNameV126(val);
+      else clearRememberNameV126();
+    }
+
+    if (!val) { lastMovedNameV126 = ''; return; }
+    if ((evt && evt.isComposing && !isCompositionEnd) || (isImeComposingV126 && !isCompositionEnd)) return;
+    if (document.activeElement !== inputEl) return;
+
+    var matched = (typeof findMatchedGateMember === 'function') ? findMatchedGateMember(val) : null;
+    if (!matched || String(matched.name || '').trim() !== val) {
+      lastMovedNameV126 = '';
+      return;
+    }
+    if (lastMovedNameV126 === val) return;
+
+    var waitMs = hasLongerMemberPrefixV126(val) ? 550 : (isCompositionEnd ? 120 : 180);
+    advanceTimerV126 = setTimeout(function() {
+      var cur = String(inputEl.value || '').trim();
+      var recheck = (typeof findMatchedGateMember === 'function') ? findMatchedGateMember(cur) : null;
+      if (document.activeElement === inputEl && recheck && String(recheck.name || '').trim() === cur && lastMovedNameV126 !== cur) {
+        lastMovedNameV126 = cur;
+        var codeEl = document.getElementById('gateAccessCode');
+        if (codeEl) {
+          codeEl.value = '';
+          try { codeEl.focus({ preventScroll: true }); } catch (e) { codeEl.focus(); }
+        }
+      }
+    }, waitMs);
+  };
+
+  function setupLoginGateFocusAndRememberV126() {
+    mountRememberCheckboxV126();
+
+    var modal  = document.getElementById('loginGateModal');
+    var nameEl = document.getElementById('gateUserName');
+    var codeEl = document.getElementById('gateAccessCode');
+    var chk    = document.getElementById('gateRememberNameChk');
+    if (!nameEl || !codeEl) return;
+
+    // 브라우저 자동완성이 코드창을 임의로 건드리지 않도록 속성 보강
+    nameEl.setAttribute('autocomplete', 'off');
+    codeEl.setAttribute('autocomplete', 'one-time-code');
+
+    // 이름창 이벤트 깔끔 재바인딩
+    nameEl.onfocus = function() { window.adjustLoginCardForKeyboard(true); };
+    nameEl.onblur  = function() { window.adjustLoginCardForKeyboard(false); };
+    nameEl.oninput = function(ev) {
+      if (ev && typeof ev.isComposing === 'boolean') isImeComposingV126 = ev.isComposing;
+      window.handleGateNameAutoAdvance(nameEl, ev, false);
+    };
+    nameEl.addEventListener('compositionstart', function() { isImeComposingV126 = true; });
+    nameEl.addEventListener('compositionend', function(ev) {
+      isImeComposingV126 = false;
+      window.handleGateNameAutoAdvance(nameEl, ev, true);
+    });
+    nameEl.onkeydown = function(ev) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        try { codeEl.focus({ preventScroll: true }); } catch (e) { codeEl.focus(); }
+      }
+    };
+    codeEl.onfocus = function() { window.adjustLoginCardForKeyboard(true); };
+    codeEl.onblur  = function() { window.adjustLoginCardForKeyboard(false); };
+
+    // 로그인 창이 열려 있는 상태일 때만 초기 포커스 적용
+    var isGateVisible = Boolean(modal && !modal.classList.contains('hidden'));
+    if (!isGateVisible) return;
+
+    var savedName = getSavedRememberNameV126();
+    codeEl.value = '';
+
+    if (savedName) {
+      // [기억하기 ON] 저장된 이름 자동 채움 + 바로 코드창 활성화!
+      nameEl.value = savedName;
+      lastMovedNameV126 = savedName;
+      if (chk) chk.checked = true;
+      setTimeout(function() {
+        if (modal && !modal.classList.contains('hidden')) {
+          try { codeEl.focus({ preventScroll: true }); } catch (e) { codeEl.focus(); }
+        }
+      }, 60);
+    } else {
+      // [기억하기 OFF] 처음 로그인: 반드시 이름창 활성화! (코드창 오활성화 원천 차단)
+      nameEl.value = '';
+      lastMovedNameV126 = '';
+      if (chk) chk.checked = false;
+      setTimeout(function() {
+        if (modal && !modal.classList.contains('hidden')) {
+          try { nameEl.focus({ preventScroll: true }); } catch (e) { nameEl.focus(); }
+        }
+      }, 60);
+    }
+  }
+
+  // 로그인 성공 지점(unlockAppAndStart)에서 기억하기 최종 저장/삭제 확정
+  if (typeof unlockAppAndStart === 'function') {
+    var _origUnlockV126 = unlockAppAndStart;
+    unlockAppAndStart = function() {
+      var chk = document.getElementById('gateRememberNameChk');
+      var nameEl = document.getElementById('gateUserName');
+      var loggedName = (typeof currentUser !== 'undefined' && currentUser) ? String(currentUser).trim() : (nameEl ? String(nameEl.value || '').trim() : '');
+      if (chk) {
+        if (chk.checked && loggedName) saveRememberNameV126(loggedName);
+        else if (!chk.checked) clearRememberNameV126();
+      }
+      _origUnlockV126();
+      syncOpaqueDropdownColorsV126();
+    };
+  }
+
+  setupLoginGateFocusAndRememberV126();
+  window.addEventListener('load', function() {
+    syncOpaqueDropdownColorsV126();
+    var modal = document.getElementById('loginGateModal');
+    if (modal && !modal.classList.contains('hidden')) {
+      var savedName = getSavedRememberNameV126();
+      var targetEl = document.getElementById(savedName ? 'gateAccessCode' : 'gateUserName');
+      if (targetEl && document.activeElement !== targetEl) {
+        try { targetEl.focus({ preventScroll: true }); } catch (e) { targetEl.focus(); }
+      }
+    }
+  });
+})();
+</script>
+<!-- ================= [패치 v12.6 통합 END] ================= -->
 </body></html>
