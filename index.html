@@ -21995,4 +21995,321 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v12.10 통합 END] ================= -->
+
+<!-- ================= [패치 v12.11 통합 START: 필터밀림해결 + 토스트테마연동 + 미리보기 핀치줌] ================= -->
+<style id="sejongPatchStyleV1211">
+  /* 1) 지난식단관리 상단 헤더 & 필터 버튼 우측 밀림 원천 차단 */
+  #archiveRightControlGroup {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+    max-width: 58% !important;
+    min-width: 0 !important;
+  }
+  #archiveFilterTriggerBtn {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding-left: 7px !important;
+    padding-right: 7px !important;
+    gap: 4px !important;
+    flex-shrink: 1 !important;
+    overflow: hidden !important;
+  }
+  #archiveFilterTriggerText {
+    display: inline-block !important;
+    max-width: 86px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    vertical-align: bottom !important;
+    letter-spacing: -0.03em !important;
+  }
+  #archiveGrid {
+    max-width: 100% !important;
+  }
+
+  /* 2) [길게 눌러 확인하기] 안내 토스트 테마(스킨) 100% 자동 연동 */
+  html[data-sk-active="1"][data-sk-classic="1"] #archiveHintToastV125 {
+    background: linear-gradient(135deg, #f472b6 0%, #db2777 100%) !important;
+    color: #ffffff !important;
+    border: 1.5px solid #be185d !important;
+    box-shadow: 0 8px 22px rgba(219, 39, 119, 0.30) !important;
+    text-shadow: 0 1px 1.5px rgba(131, 24, 67, 0.45) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #archiveHintToastV125 {
+    background: linear-gradient(135deg, var(--sk-tray-main) 0%, var(--sk-tray-dark) 100%) !important;
+    color: var(--sk-tray-text) !important;
+    border: 1.5px solid var(--sk-tray-deep) !important;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.24) !important;
+    text-shadow: var(--sk-tray-text-shadow) !important;
+  }
+
+  /* 3) 식단확정 미리보기: 손가락 확대/축소(Pinch-Zoom) + 확대 시 상하좌우 스크롤 허용 */
+  #confirmMenuDialModal {
+    touch-action: pan-x pan-y pinch-zoom !important;
+  }
+  #confirmMenuTreePreviewV113 {
+    overflow: auto !important;
+    touch-action: pan-x pan-y pinch-zoom !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #confirmPreviewZoomResetBtnV1211 {
+    display: none;
+    font-size: 10px !important;
+    font-weight: 900 !important;
+    padding: 2px 7px !important;
+    border-radius: 9999px !important;
+    background: #1e3a8a !important;
+    color: #ffffff !important;
+    border: none !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  #confirmPreviewZoomResetBtnV1211.visible {
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+  .v1211-zoom-sizer {
+    position: relative !important;
+    transform-origin: top left !important;
+  }
+</style>
+<script id="sejongPatchScriptV1211">
+(function applyUiPolishPatchV1211() {
+  /* =====================================================================
+     1) 지난식단관리 메뉴별 식단 선택 시 우측 밀림 해결 (간결 라벨 + 헤더 폭 보호)
+     ===================================================================== */
+  var SHORT_FILTER_LABELS_V1211 = {
+    "전체": "전체보기",
+    "봄": "🌸 봄 식단",
+    "여름": "☀️ 여름 식단",
+    "가을": "🍁 가을 식단",
+    "겨울": "❄️ 겨울 식단",
+    "육류": "🥩 육류",
+    "해물/두부": "🐟 해물/두부",
+    "일품/간편": "🍛 일품/간편"
+  };
+
+  function ensureArchiveHeaderFlexFitV1211() {
+    var rightGroup = document.getElementById("archiveRightControlGroup");
+    if (rightGroup && rightGroup.parentElement) {
+      var row = rightGroup.parentElement;
+      row.style.gap = "4px";
+      row.style.maxWidth = "100%";
+      row.style.overflow = "hidden";
+      var h2 = row.querySelector("h2");
+      if (h2) {
+        h2.style.minWidth = "0";
+        h2.style.flexShrink = "1";
+        h2.style.overflow = "hidden";
+      }
+    }
+    var curFilter = document.getElementById("archiveFilter") ? document.getElementById("archiveFilter").value : "전체";
+    var txtEl = document.getElementById("archiveFilterTriggerText");
+    if (txtEl && SHORT_FILTER_LABELS_V1211[curFilter]) {
+      txtEl.innerText = SHORT_FILTER_LABELS_V1211[curFilter];
+    }
+  }
+
+  var _origApplyArchiveFilterV1211 = window.applyCustomArchiveFilter;
+  window.applyCustomArchiveFilter = function(val, labelText) {
+    var compactLabel = SHORT_FILTER_LABELS_V1211[val] || labelText;
+    if (_origApplyArchiveFilterV1211) {
+      _origApplyArchiveFilterV1211(val, compactLabel);
+    } else {
+      var hiddenEl = document.getElementById("archiveFilter");
+      var txtEl = document.getElementById("archiveFilterTriggerText");
+      if (hiddenEl) hiddenEl.value = val;
+      if (txtEl) txtEl.innerText = compactLabel;
+      if (typeof closeCustomFilterModal === "function") closeCustomFilterModal();
+      if (typeof renderArchiveGrid === "function") renderArchiveGrid();
+    }
+    ensureArchiveHeaderFlexFitV1211();
+  };
+
+  ensureArchiveHeaderFlexFitV1211();
+  window.addEventListener("load", ensureArchiveHeaderFlexFitV1211);
+
+  /* =====================================================================
+     3) 식단확정 미리보기(#confirmMenuTreePreviewV113) 두 손가락 핀치 확대/축소 엔진
+     ===================================================================== */
+  var previewZoomScaleV1211 = 1;
+  var previewBaseWidthV1211 = 0;
+  var previewBaseHeightV1211 = 0;
+
+  function ensureZoomResetBtnV1211() {
+    var badge = document.getElementById("confirmTreeSummaryBadgeV113");
+    if (!badge || !badge.parentNode) return null;
+    var btn = document.getElementById("confirmPreviewZoomResetBtnV1211");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "confirmPreviewZoomResetBtnV1211";
+      btn.title = "원래 크기(100%)로 되돌리기";
+      btn.textContent = "100%";
+      btn.onclick = function(e) {
+        e.stopPropagation();
+        applyConfirmPreviewZoomV1211(1);
+      };
+      badge.parentNode.appendChild(btn);
+    }
+    return btn;
+  }
+
+  function ensurePreviewZoomWrapperV1211() {
+    var container = document.getElementById("confirmMenuTreePreviewV113");
+    if (!container) return null;
+    var sizer = container.querySelector(".v1211-zoom-sizer");
+    var grid = container.querySelector(".v114-confirm-two-col");
+    if (!grid) return null;
+    if (!sizer) {
+      sizer = document.createElement("div");
+      sizer.className = "v1211-zoom-sizer";
+      grid.parentNode.insertBefore(sizer, grid);
+      sizer.appendChild(grid);
+    }
+    return { container: container, sizer: sizer, grid: grid };
+  }
+
+  function applyConfirmPreviewZoomV1211(nextScale, midClientX, midClientY) {
+    var parts = ensurePreviewZoomWrapperV1211();
+    if (!parts) return;
+    var clamped = Math.max(1, Math.min(2.4, Number(nextScale.toFixed(3))));
+    if (clamped < 1.03) clamped = 1;
+
+    // 1.0x 기준 원본 치수 측정
+    if (previewBaseWidthV1211 <= 0 || previewZoomScaleV1211 === 1) {
+      parts.grid.style.transform = "";
+      parts.grid.style.width = "";
+      parts.sizer.style.width = "";
+      parts.sizer.style.height = "";
+      previewBaseWidthV1211 = parts.grid.offsetWidth || (parts.container.clientWidth - 14);
+      previewBaseHeightV1211 = parts.grid.scrollHeight || parts.grid.offsetHeight || 200;
+    }
+
+    var oldScale = previewZoomScaleV1211;
+    previewZoomScaleV1211 = clamped;
+
+    if (clamped === 1) {
+      parts.grid.style.transform = "";
+      parts.grid.style.transformOrigin = "top left";
+      parts.grid.style.width = "";
+      parts.sizer.style.width = "";
+      parts.sizer.style.height = "";
+    } else {
+      parts.grid.style.transformOrigin = "top left";
+      parts.grid.style.width = previewBaseWidthV1211 + "px";
+      parts.grid.style.transform = "scale(" + clamped + ")";
+      parts.sizer.style.width = Math.ceil(previewBaseWidthV1211 * clamped) + "px";
+      parts.sizer.style.height = Math.ceil(previewBaseHeightV1211 * clamped) + "px";
+
+      // 두 손가락 중심점 기준으로 자연스럽게 스크롤 위치 보정
+      if (typeof midClientX === "number" && typeof midClientY === "number" && oldScale > 0) {
+        var rect = parts.container.getBoundingClientRect();
+        var relX = midClientX - rect.left;
+        var relY = midClientY - rect.top;
+        var ratio = clamped / oldScale;
+        parts.container.scrollLeft = Math.max(0, (parts.container.scrollLeft + relX) * ratio - relX);
+        parts.container.scrollTop  = Math.max(0, (parts.container.scrollTop + relY) * ratio - relY);
+      }
+    }
+
+    var resetBtn = ensureZoomResetBtnV1211();
+    if (resetBtn) {
+      if (clamped > 1.02) {
+        resetBtn.textContent = Math.round(clamped * 100) + "% ↺";
+        resetBtn.classList.add("visible");
+      } else {
+        resetBtn.classList.remove("visible");
+      }
+    }
+  }
+
+  function bindConfirmPreviewPinchZoomV1211() {
+    var container = document.getElementById("confirmMenuTreePreviewV113");
+    if (!container || container.dataset.v1211PinchBound) return;
+    container.dataset.v1211PinchBound = "1";
+
+    var pinchStartDist = 0;
+    var pinchStartScale = 1;
+    var isPinching = false;
+    var lastTapTs = 0;
+
+    function getDist(t1, t2) {
+      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
+
+    container.addEventListener("touchstart", function(e) {
+      if (e.touches && e.touches.length === 2) {
+        isPinching = true;
+        pinchStartDist = getDist(e.touches[0], e.touches[1]);
+        pinchStartScale = previewZoomScaleV1211;
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+      } else if (e.touches && e.touches.length === 1) {
+        var now = Date.now();
+        if (now - lastTapTs < 280) {
+          // 더블탭: 1.0x <-> 1.6x 간편 토글
+          lastTapTs = 0;
+          var t = e.touches[0];
+          applyConfirmPreviewZoomV1211(previewZoomScaleV1211 > 1.1 ? 1 : 1.6, t.clientX, t.clientY);
+        } else {
+          lastTapTs = now;
+        }
+      }
+    }, { passive: false });
+
+    container.addEventListener("touchmove", function(e) {
+      if (isPinching && e.touches && e.touches.length === 2) {
+        var curDist = getDist(e.touches[0], e.touches[1]);
+        if (pinchStartDist > 12) {
+          var nextScale = pinchStartScale * (curDist / pinchStartDist);
+          var midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          var midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          applyConfirmPreviewZoomV1211(nextScale, midX, midY);
+        }
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+      } else if (previewZoomScaleV1211 > 1.02 && e.touches && e.touches.length === 1) {
+        // 확대 상태에서 1손가락 상하좌우 탐색 시 상위 모달 스크롤 차단 간섭 방지
+        e.stopPropagation();
+      }
+    }, { passive: false });
+
+    container.addEventListener("touchend", function(e) {
+      if (!e.touches || e.touches.length < 2) {
+        isPinching = false;
+        pinchStartDist = 0;
+      }
+    }, { passive: true });
+
+    container.addEventListener("touchcancel", function() {
+      isPinching = false;
+      pinchStartDist = 0;
+    }, { passive: true });
+  }
+
+  // 식단확정 미리보기 오픈 시 매번 1.0x 초기화 + 핀치 줌 바인딩 보장
+  if (typeof confirmMenuToGrid === "function") {
+    var _origConfirmMenuV1211 = confirmMenuToGrid;
+    confirmMenuToGrid = async function() {
+      var res = await _origConfirmMenuV1211.apply(this, arguments);
+      previewZoomScaleV1211 = 1;
+      previewBaseWidthV1211 = 0;
+      previewBaseHeightV1211 = 0;
+      bindConfirmPreviewPinchZoomV1211();
+      requestAnimationFrame(function() {
+        ensurePreviewZoomWrapperV1211();
+        applyConfirmPreviewZoomV1211(1);
+      });
+      return res;
+    };
+  }
+
+  bindConfirmPreviewPinchZoomV1211();
+})();
+</script>
+<!-- ================= [패치 v12.11 통합 END] ================= -->
 </body></html>
