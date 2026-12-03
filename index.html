@@ -21551,4 +21551,440 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v12.6 통합 END] ================= -->
+
+<!-- ================= [패치 v12.8 통합 START: 역할별 1:1 엄격 로그인 & 보안 강화] ================= -->
+<style id="sejongPatchStyleV128">
+  #loginStrictErrorMsgV128 {
+    min-height: 18px;
+    margin-top: -10px !important;
+    margin-bottom: -6px !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    color: #e11d48 !important;
+    text-align: center !important;
+    line-height: 1.35 !important;
+    letter-spacing: -0.02em !important;
+  }
+  @keyframes loginShakeV128 {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+  .login-shake-v128 {
+    animation: loginShakeV128 0.28s ease-in-out !important;
+    border-color: #e11d48 !important;
+    background-color: #fff1f2 !important;
+  }
+</style>
+<script id="sejongPatchScriptV128">
+(function applyStrictLoginPatchV128() {
+  var AUTH_BACKUP_KEY = "sejong_auth_config_backup";
+  var SESSION_TTL_MS  = 12 * 60 * 60 * 1000;
+  var MAX_FAIL_COUNT  = 5;
+  var LOCK_MS         = 30 * 1000;
+
+  var strictAuthV128 = {
+    loadedFromDb: false,
+    lastFetchedAt: 0,
+    adminCode: "",
+    memberCode: "",
+    members: [],
+    hasDbMembers: false,
+    failCount: 0,
+    lockUntil: 0,
+    isChecking: false
+  };
+
+  var lockCountdownTimerV128 = null;
+  var authRealtimeBoundV128  = false;
+
+  // 1) localStorage에 남아있던 구버전 평문/패딩 PIN 백업 즉시 청소 (명단만 안전 보관)
+  function scrubLocalPinBackupV128(membersOnly) {
+    try {
+      var list = Array.isArray(membersOnly) ? membersOnly : [];
+      if (list.length === 0) {
+        var raw = localStorage.getItem(AUTH_BACKUP_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.members)) {
+            list = parsed.members;
+          }
+        }
+      }
+      var safeMembers = list.map(function(m) {
+        if (!m) return null;
+        var n = typeof m === "string" ? m.trim() : String(m.name || "").trim();
+        var r = (typeof m === "object" && m.role === "admin") ? "admin" : "member";
+        return n ? { name: n, role: r } : null;
+      }).filter(Boolean);
+      localStorage.setItem(AUTH_BACKUP_KEY, JSON.stringify({ members: safeMembers }));
+      return safeMembers;
+    } catch (e) { return []; }
+  }
+
+  var initialCachedMembers = scrubLocalPinBackupV128();
+  if (initialCachedMembers.length > 0) {
+    strictAuthV128.members = initialCachedMembers;
+    if (typeof cachedGateAuth !== "undefined" && cachedGateAuth) {
+      cachedGateAuth.adminCode = "";
+      cachedGateAuth.memberCode = "";
+      cachedGateAuth.members = initialCachedMembers;
+    }
+  } else if (typeof cachedGateAuth !== "undefined" && cachedGateAuth) {
+    cachedGateAuth.adminCode = "";
+    cachedGateAuth.memberCode = "";
+  }
+
+  // 2) 오류 안내 엘리먼트 장착 (들어가기 버튼 바로 위)
+  function ensureLoginErrorBoxV128() {
+    var box = document.getElementById("loginStrictErrorMsgV128");
+    if (box) return box;
+    var card = document.getElementById("loginGateCard");
+    if (!card) return null;
+    var loginBtn = card.querySelector("button[onclick*=\"handleStrictLogin\"]");
+    box = document.createElement("p");
+    box.id = "loginStrictErrorMsgV128";
+    box.textContent = "";
+    if (loginBtn && loginBtn.parentNode) {
+      loginBtn.parentNode.insertBefore(box, loginBtn);
+    } else {
+      card.appendChild(box);
+    }
+    return box;
+  }
+
+  function setLoginErrorTextV128(msg) {
+    var box = ensureLoginErrorBoxV128();
+    if (box) box.textContent = String(msg || "");
+  }
+
+  function shakeCodeFieldV128() {
+    var codeEl = document.getElementById("gateAccessCode");
+    if (!codeEl) return;
+    codeEl.classList.remove("login-shake-v128");
+    void codeEl.offsetWidth;
+    codeEl.classList.add("login-shake-v128");
+    setTimeout(function() {
+      codeEl.classList.remove("login-shake-v128");
+    }, 420);
+  }
+
+  function normalizeDbMembersV128(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    var out = [];
+    var seen = {};
+    rawList.forEach(function(m) {
+      if (!m) return;
+      var n = typeof m === "string" ? m.trim() : String(m.name || "").trim();
+      if (!n || seen[n]) return;
+      seen[n] = true;
+      var r = (typeof m === "object" && m.role === "admin") ? "admin" : "member";
+      out.push({ name: n, role: r });
+    });
+    return out;
+  }
+
+  function applyAuthDocDataV128(docExists, data) {
+    if (!docExists || !data) {
+      // DB 문서 자체가 완전히 최초 미생성 상태일 때만 초기 기본값 1회 허용
+      strictAuthV128.loadedFromDb = true;
+      strictAuthV128.lastFetchedAt = Date.now();
+      strictAuthV128.adminCode = "9999";
+      strictAuthV128.memberCode = "1004";
+      strictAuthV128.members = [
+        { name: "관리자", role: "admin" },
+        { name: "팀장", role: "admin" },
+        { name: "팀원", role: "member" }
+      ];
+      strictAuthV128.hasDbMembers = false;
+      return;
+    }
+
+    var rawAdm = String(data.adminCode || data.adminPassword || "").trim();
+    var rawMem = String(data.memberCode || "").trim();
+    var realAdm = (typeof window.extractRealPinFromStored === "function") ? window.extractRealPinFromStored(rawAdm) : rawAdm;
+    var realMem = (typeof window.extractRealPinFromStored === "function") ? window.extractRealPinFromStored(rawMem) : rawMem;
+    var dbMembers = normalizeDbMembersV128(data.members);
+
+    strictAuthV128.loadedFromDb = true;
+    strictAuthV128.lastFetchedAt = Date.now();
+    strictAuthV128.adminCode = String(realAdm || "").trim();
+    strictAuthV128.memberCode = String(realMem || "").trim();
+
+    // [안 1] DB에 회원이 1명 이상 등록되어 있으면 오직 DB 명단만 허용!
+    if (dbMembers.length > 0) {
+      strictAuthV128.members = dbMembers;
+      strictAuthV128.hasDbMembers = true;
+    } else {
+      strictAuthV128.members = [
+        { name: "관리자", role: "admin" },
+        { name: "팀장", role: "admin" },
+        { name: "팀원", role: "member" }
+      ];
+      strictAuthV128.hasDbMembers = false;
+    }
+
+    if (typeof cachedGateAuth !== "undefined" && cachedGateAuth) {
+      cachedGateAuth.adminCode = "";
+      cachedGateAuth.memberCode = "";
+      cachedGateAuth.members = strictAuthV128.members.slice();
+    }
+    scrubLocalPinBackupV128(strictAuthV128.members);
+  }
+
+  async function fetchLatestAuthConfigV128(forceFetch) {
+    if (typeof db === "undefined" || !db) return false;
+    if (!forceFetch && strictAuthV128.loadedFromDb && (Date.now() - strictAuthV128.lastFetchedAt < 4000)) {
+      return true;
+    }
+    try {
+      var doc = await db.collection("settings").doc("authConfig").get();
+      applyAuthDocDataV128(doc.exists, doc.exists ? (doc.data() || {}) : null);
+      return true;
+    } catch (err) {
+      console.warn("authConfig 조회 오류:", err);
+      return false;
+    }
+  }
+
+  function startAuthConfigRealtimeV128() {
+    if (authRealtimeBoundV128 || typeof db === "undefined" || !db) return;
+    authRealtimeBoundV128 = true;
+    try {
+      db.collection("settings").doc("authConfig").onSnapshot(function(doc) {
+        applyAuthDocDataV128(doc.exists, doc.exists ? (doc.data() || {}) : null);
+      }, function() {});
+    } catch (e) {}
+  }
+
+  startAuthConfigRealtimeV128();
+  fetchLatestAuthConfigV128(true);
+
+  // 3) 회원 조회 함수 재정의 (안 1: DB 명단 우선, v12.6 이름 자동이동과 100% 연동)
+  window.findMatchedGateMember = function(nameStr) {
+    var clean = String(nameStr || "").trim();
+    if (!clean) return null;
+    var list = strictAuthV128.members || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && String(list[i].name || "").trim() === clean) {
+        return list[i];
+      }
+    }
+    if (!strictAuthV128.hasDbMembers && !strictAuthV128.loadedFromDb && list.length === 0) {
+      if (clean === "관리자" || clean === "팀장") return { name: clean, role: "admin" };
+      if (clean === "팀원") return { name: "팀원", role: "member" };
+    }
+    return null;
+  };
+
+  function startLockCountdownV128() {
+    if (lockCountdownTimerV128) clearInterval(lockCountdownTimerV128);
+    var tick = function() {
+      var remainMs = strictAuthV128.lockUntil - Date.now();
+      if (remainMs <= 0) {
+        clearInterval(lockCountdownTimerV128);
+        lockCountdownTimerV128 = null;
+        strictAuthV128.failCount = 0;
+        strictAuthV128.lockUntil = 0;
+        setLoginErrorTextV128("");
+        return;
+      }
+      var sec = Math.ceil(remainMs / 1000);
+      setLoginErrorTextV128("연속 오류로 " + sec + "초간 입력이 제한됩니다.");
+    };
+    tick();
+    lockCountdownTimerV128 = setInterval(tick, 500);
+  }
+
+  function handleLoginFailureV128(reasonMsg) {
+    strictAuthV128.failCount += 1;
+    shakeCodeFieldV128();
+    var codeEl = document.getElementById("gateAccessCode");
+    if (codeEl) {
+      codeEl.value = "";
+      try { codeEl.focus({ preventScroll: true }); } catch (e) {}
+    }
+    if (strictAuthV128.failCount >= MAX_FAIL_COUNT) {
+      strictAuthV128.lockUntil = Date.now() + LOCK_MS;
+      startLockCountdownV128();
+      return;
+    }
+    setLoginErrorTextV128(reasonMsg + " (" + strictAuthV128.failCount + "/" + MAX_FAIL_COUNT + ")");
+  }
+
+  // 4) 코드 입력 시 목표 자릿수 도달했을 때만 자동 검증 (1~3자리 오발동 원천 차단)
+  window.handleGateCodeAutoSubmit = function(inputEl) {
+    if (!inputEl) return;
+    var rawVal = String(inputEl.value || "");
+    var cleanCode = rawVal.replace(/[ㄱ-ㅎㅏ-ㅣ가-힣\s]/g, "");
+    if (rawVal !== cleanCode) inputEl.value = cleanCode;
+    if (strictAuthV128.lockUntil > Date.now()) {
+      inputEl.value = "";
+      startLockCountdownV128();
+      return;
+    }
+    if (cleanCode.length === 0) return;
+    if (!strictAuthV128.loadedFromDb) {
+      fetchLatestAuthConfigV128(false);
+      return;
+    }
+
+    var nameEl = document.getElementById("gateUserName");
+    var nameVal = nameEl ? String(nameEl.value || "").trim() : "";
+    if (!nameVal) return;
+
+    var matched = window.findMatchedGateMember(nameVal);
+    var targetLen = 4;
+    if (matched) {
+      var expectedCode = (matched.role === "admin") ? strictAuthV128.adminCode : strictAuthV128.memberCode;
+      targetLen = expectedCode ? expectedCode.length : 4;
+    }
+    if (cleanCode.length >= targetLen) {
+      window.handleStrictLogin(true);
+    }
+  };
+
+  // 5) 핵심: 역할별 1:1 엄격 로그인 검증 엔진 (교차 통과 100% 차단)
+  window.handleStrictLogin = async function(isAutoTrigger) {
+    if (strictAuthV128.isChecking) return;
+    if (strictAuthV128.lockUntil > Date.now()) {
+      startLockCountdownV128();
+      return;
+    }
+
+    var nameEl = document.getElementById("gateUserName");
+    var codeEl = document.getElementById("gateAccessCode");
+    var nameInput = nameEl ? String(nameEl.value || "").trim() : "";
+    var codeInput = codeEl ? String(codeEl.value || "").replace(/[ㄱ-ㅎㅏ-ㅣ가-힣\s]/g, "").trim() : "";
+
+    if (!nameInput) {
+      if (!isAutoTrigger) {
+        setLoginErrorTextV128("이름을 입력해 주세요.");
+        if (nameEl) { try { nameEl.focus({ preventScroll: true }); } catch (e) {} }
+      }
+      return;
+    }
+    if (!codeInput) {
+      if (!isAutoTrigger) {
+        setLoginErrorTextV128("코드를 입력해 주세요.");
+        if (codeEl) { try { codeEl.focus({ preventScroll: true }); } catch (e) {} }
+      }
+      return;
+    }
+
+    strictAuthV128.isChecking = true;
+    try {
+      // 버튼 클릭 시에는 항상 DB 최신 authConfig 확인 (자동호출은 미로드 시에만 조회)
+      var needFetch = !strictAuthV128.loadedFromDb || (!isAutoTrigger && (Date.now() - strictAuthV128.lastFetchedAt > 3000));
+      if (needFetch) {
+        var fetched = await fetchLatestAuthConfigV128(true);
+        if (!fetched && !strictAuthV128.loadedFromDb) {
+          if (!isAutoTrigger) setLoginErrorTextV128("서버 연결을 확인한 뒤 다시 시도해 주세요.");
+          return;
+        }
+      }
+
+      var matched = window.findMatchedGateMember(nameInput);
+      if (!matched) {
+        handleLoginFailureV128("등록되지 않은 이름입니다.");
+        return;
+      }
+
+      var isPassed = false;
+      var grantedLeader = false;
+
+      if (matched.role === "admin") {
+        // [1:1 엄격] 관리자(팀장)는 오직 adminCode 일치 시에만 통과 (팀원코드 차단!)
+        if (strictAuthV128.adminCode && codeInput === strictAuthV128.adminCode) {
+          isPassed = true;
+          grantedLeader = true;
+        }
+      } else {
+        // [1:1 엄격] 일반 팀원은 오직 memberCode 일치 시에만 통과 (관리자코드 차단!)
+        if (strictAuthV128.memberCode && codeInput === strictAuthV128.memberCode) {
+          isPassed = true;
+          grantedLeader = false;
+        }
+      }
+
+      if (!isPassed) {
+        handleLoginFailureV128("이름과 코드가 일치하지 않습니다.");
+        return;
+      }
+
+      // 로그인 성공 처리
+      strictAuthV128.failCount = 0;
+      strictAuthV128.lockUntil = 0;
+      setLoginErrorTextV128("");
+      currentUser = matched.name;
+      isLeader = grantedLeader;
+      sessionStorage.setItem("sejong_user", currentUser);
+      sessionStorage.setItem("sejong_leader", isLeader ? "1" : "0");
+      sessionStorage.setItem("sejong_login_at", String(Date.now()));
+      if (isLeader) sessionStorage.setItem("sejong_admin_verified", "1");
+      else sessionStorage.removeItem("sejong_admin_verified");
+
+      if (nameEl) nameEl.blur();
+      if (codeEl) { codeEl.value = ""; codeEl.blur(); }
+      unlockAppAndStart();
+      if (typeof ensureDefaultAuthInDb === "function") ensureDefaultAuthInDb();
+    } finally {
+      strictAuthV128.isChecking = false;
+    }
+  };
+
+  // 6) 설정(⚙️) 퀵코드 팝업도 DB 최신 adminCode만 엄격 대조 (9999 폴백 제거)
+  var _origGoAdminV128 = window.goToAdminCenter;
+  window.goToAdminCenter = async function(e) {
+    fetchLatestAuthConfigV128(true);
+    if (_origGoAdminV128) return await _origGoAdminV128(e);
+  };
+
+  window.verifyAdminQuickCodeInput = function(inputEl, isEnterKey) {
+    if (!inputEl) return;
+    var val = String(inputEl.value || "").replace(/[ㄱ-ㅎㅏ-ㅣ가-힣\s]/g, "").trim();
+    if (inputEl.value !== val) inputEl.value = val;
+
+    var realTargetCode = strictAuthV128.adminCode;
+    if (!strictAuthV128.loadedFromDb || !realTargetCode) {
+      fetchLatestAuthConfigV128(true);
+      return;
+    }
+    if (val === realTargetCode) {
+      inputEl.blur();
+      if (typeof closeAdminQuickCodePopup === "function") closeAdminQuickCodePopup();
+      sessionStorage.setItem("sejong_admin_verified", "1");
+      sessionStorage.setItem("sejong_indexm_pass_ticket", String(Date.now()));
+      location.href = "indexm.html";
+      return;
+    }
+    if (isEnterKey || val.length >= realTargetCode.length) {
+      var pop = document.getElementById("adminQuickCodePopup");
+      if (pop) {
+        pop.classList.remove("shake-v92");
+        void pop.offsetWidth;
+        pop.classList.add("shake-v92");
+      }
+      inputEl.value = "";
+    }
+  };
+
+  // 7) 세션 만료(12시간 TTL) 점검: 기존 로그인 세션이 12시간 초과 시 안전 재로그인 유도
+  (function checkSessionExpiryV128() {
+    var savedUser = sessionStorage.getItem("sejong_user");
+    var loginAt = Number(sessionStorage.getItem("sejong_login_at") || 0);
+    if (savedUser && loginAt > 0 && (Date.now() - loginAt > SESSION_TTL_MS)) {
+      sessionStorage.clear();
+      location.reload();
+    } else if (savedUser && !loginAt) {
+      sessionStorage.setItem("sejong_login_at", String(Date.now()));
+    }
+  })();
+
+  ensureLoginErrorBoxV128();
+})();
+</script>
+<!-- ================= [패치 v12.8 통합 END] ================= -->
 </body></html>
