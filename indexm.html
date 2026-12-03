@@ -90,7 +90,7 @@
         var ticket = Number(sessionStorage.getItem('sejong_indexm_pass_ticket') || '0');
         var now = Date.now();
 
-        if (!verified || !leader || !user || !ticket || (now - ticket > 1000 * 60 * 30)) {
+        if (!verified || !leader || !user || !ticket || (now - ticket > 30000)) {
           sessionStorage.clear();
           location.replace('index.html');
           return;
@@ -105,6 +105,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <style>
     @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
     html, body {
@@ -507,5 +508,113 @@
 
     initPage();
   </script>
+
+<!-- ================= [indexm 패치 v2.0 START: Firebase Auth + 보안 4종 보강] ================= -->
+<script id="sejongIndexmPatchV2">
+(function applyIndexmSecurityV2() {
+  function ensureAdminAuthReadyV2() {
+    if (typeof firebase === "undefined" || typeof firebase.auth !== "function") return Promise.resolve(null);
+    var auth = firebase.auth();
+    if (auth.currentUser) return Promise.resolve(auth.currentUser);
+    if (window.__sejongAdminAuthPromiseV2) return window.__sejongAdminAuthPromiseV2;
+    window.__sejongAdminAuthPromiseV2 = new Promise(function(resolve) {
+      var done = false;
+      var fin = function(u) { if (!done) { done = true; resolve(u || null); } };
+      var unsub = auth.onAuthStateChanged(function(u) {
+        if (u) { try { unsub(); } catch (e) {} fin(u); }
+      });
+      auth.signInAnonymously().then(function(cred) {
+        fin(cred && cred.user ? cred.user : auth.currentUser);
+      }).catch(function() { fin(null); });
+      setTimeout(function() { fin(auth.currentUser || null); }, 6000);
+    });
+    return window.__sejongAdminAuthPromiseV2;
+  }
+
+  // 1) localStorage에 PIN 코드 저장 차단 (명단만 안전 보관)
+  window.saveBackupConfig = function(cfg) {
+    try {
+      var safeMembers = Array.isArray(cfg && cfg.members) ? cfg.members.map(function(m) {
+        return m && m.name ? { name: String(m.name).trim(), role: m.role === "admin" ? "admin" : "member" } : null;
+      }).filter(Boolean) : [];
+      localStorage.setItem("sejong_auth_config_backup", JSON.stringify({ members: safeMembers }));
+    } catch (e) {}
+  };
+
+  // 기존 localStorage에 남아있던 PIN 키 즉시 제거
+  try {
+    var rawB = localStorage.getItem("sejong_auth_config_backup");
+    if (rawB) {
+      var parsedB = JSON.parse(rawB);
+      window.saveBackupConfig({ members: parsedB && parsedB.members ? parsedB.members : [] });
+    }
+  } catch (e) {}
+
+  // 2) 접속 코드 저장 보강: 팀장·팀원 동일 코드 차단 + Auth 확보 후 DB 저장 + 정확한 실패 안내
+  window.saveBothCodes = async function() {
+    var admEl = document.getElementById("editAdminCode");
+    var memEl = document.getElementById("editMemberCode");
+    var rawAdmin = admEl.value.replace(/[^0-9]/g, "").trim();
+    var rawMember = memEl.value.replace(/[^0-9]/g, "").trim();
+    if ((rawAdmin.length !== 4 && rawAdmin.length !== 10) || (rawMember.length !== 4 && rawMember.length !== 10)) {
+      return showToast("코드는 4자리로 입력해주세요.");
+    }
+    var realAdmin4 = window.extractRealPinFromStored(rawAdmin);
+    var realMember4 = window.extractRealPinFromStored(rawMember);
+    if (realAdmin4 === realMember4) {
+      return showToast("팀장과 팀원 코드는 서로 다르게 설정해주세요.");
+    }
+    var saltedAdminCode = window.encodePinWithRandom3(realAdmin4);
+    var saltedMemberCode = window.encodePinWithRandom3(realMember4);
+    admEl.value = saltedAdminCode;
+    memEl.value = saltedMemberCode;
+    authConfig.adminCode = saltedAdminCode;
+    authConfig.memberCode = saltedMemberCode;
+    window.saveBackupConfig(authConfig);
+    try {
+      await ensureAdminAuthReadyV2();
+      await db.collection("settings").doc("authConfig").set({
+        adminCode: saltedAdminCode,
+        memberCode: saltedMemberCode,
+        members: Array.isArray(authConfig.members) ? authConfig.members : []
+      }, { merge: true });
+      showToast("저장되었습니다.");
+    } catch (e) {
+      showToast("서버 저장에 실패했습니다. 네트워크/권한을 확인해 주세요.");
+    }
+  };
+
+  // 3) 회원 추가/삭제도 Auth 준비 후 안전 실행
+  var _origAddMemberV2 = window.addAuthorizedMember;
+  window.addAuthorizedMember = async function() {
+    await ensureAdminAuthReadyV2();
+    if (_origAddMemberV2) return await _origAddMemberV2();
+  };
+  var _origRemoveMemberV2 = window.removeMember;
+  window.removeMember = async function(idx) {
+    await ensureAdminAuthReadyV2();
+    if (_origRemoveMemberV2) return await _origRemoveMemberV2(idx);
+  };
+
+  // 4) Auth 완료 직후 authConfig 실시간 구독 보장
+  ensureAdminAuthReadyV2().then(function() {
+    db.collection("settings").doc("authConfig").onSnapshot(function(doc) {
+      if (doc.exists) {
+        var data = doc.data() || {};
+        var rawAdm = String(data.adminCode || data.adminPassword || "");
+        var rawMem = String(data.memberCode || "");
+        authConfig = {
+          adminCode: ensureSalted10Format(rawAdm),
+          memberCode: ensureSalted10Format(rawMem),
+          members: Array.isArray(data.members) ? data.members : []
+        };
+        window.saveBackupConfig(authConfig);
+        syncInputsAndList();
+      }
+    });
+  });
+})();
+</script>
+<!-- ================= [indexm 패치 v2.0 END] ================= -->
 </body>
 </html>
