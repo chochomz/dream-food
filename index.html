@@ -21987,4 +21987,138 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v12.8 통합 END] ================= -->
+
+<!-- ================= [패치 v12.10 통합 START: 지난식단 피드·상세창 6칸 식판 비율·여백 정밀 맞춤] ================= -->
+<style id="sejongPatchStyleV1210">
+  /* 1) 지난식단관리 피드(2열 바둑판 카드): 560x380 식판 전체가 1px도 안 잘리게 비율·여백 맞춤 */
+  #archiveGrid > div[data-arch-id] > div.relative.h-28 {
+    height: auto !important;
+    aspect-ratio: 560 / 380 !important;
+    padding: 3px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  #archiveGrid > div[data-arch-id] > div.relative.h-28.v1210-has-photo {
+    background-color: #eef2f6 !important;
+    padding: 20px 4px 4px 4px !important;
+    aspect-ratio: 560 / 412 !important;
+  }
+  #archiveGrid > div[data-arch-id] > div.relative.h-28.v1210-has-photo > img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    border-radius: 8px !important;
+    display: block !important;
+    background-color: #e2e8f0 !important;
+  }
+  /* 실제 식판 사진이 있을 때는 한가운데 검은 가림 박스를 숨겨 6칸 음식·원재료가 선명하게 보이도록 처리 */
+  #archiveGrid > div[data-arch-id] > div.relative.h-28.v1210-has-photo > div.pointer-events-none {
+    display: none !important;
+  }
+  /* 피드 카드 상단 좌/우 배지를 식판 위쪽 여백 띠에 깔끔히 밀착 배치 */
+  #archiveGrid > div[data-arch-id] > div.relative.h-28.v1210-has-photo > span {
+    top: 3px !important;
+    font-size: 9px !important;
+    line-height: 1.15 !important;
+    padding: 1.5px 5px !important;
+  }
+
+  /* 2) 길게 눌러 나오는 [상세내용 확인 관리] 창 상단 사진 영역 정밀 맞춤 */
+  #archiveModal > div > div.relative.bg-slate-100:not(.v1210-modal-has-photo) {
+    height: 6rem !important;
+    min-height: 6rem !important;
+    padding: 0 !important;
+  }
+  #archiveModal > div > div.relative.bg-slate-100.v1210-modal-has-photo {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 248px !important;
+    padding: 26px 8px 8px 8px !important;
+    background-color: #eef2f6 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+  }
+  #archiveModal > div > div.relative.bg-slate-100.v1210-modal-has-photo #archModalImg {
+    width: 100% !important;
+    height: auto !important;
+    max-height: 212px !important;
+    aspect-ratio: 560 / 380 !important;
+    object-fit: contain !important;
+    border-radius: 10px !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10) !important;
+    background-color: #e2e8f0 !important;
+    display: block !important;
+  }
+  #archiveModal > div > div.relative.bg-slate-100.v1210-modal-has-photo #archModalOverlayTitle {
+    display: none !important;
+  }
+  #archiveModal > div > div.relative.bg-slate-100.v1210-modal-has-photo #archModalSeason,
+  #archiveModal > div > div.relative.bg-slate-100.v1210-modal-has-photo #archViewBadgeV111 {
+    top: 4px !important;
+  }
+</style>
+<script id="sejongPatchScriptV1210">
+(function applyArchivePhotoFitPatchV1210() {
+  function decorateArchiveFeedPhotoCardsV1210() {
+    var grid = document.getElementById("archiveGrid");
+    if (!grid) return;
+    grid.querySelectorAll("div[data-arch-id] > div.relative.h-28").forEach(function(mediaBox) {
+      var img = mediaBox.querySelector("img");
+      var hasImg = Boolean(img && img.getAttribute("src") && img.getAttribute("src").trim().length > 5);
+      if (hasImg) mediaBox.classList.add("v1210-has-photo");
+      else mediaBox.classList.remove("v1210-has-photo");
+    });
+  }
+
+  function decorateArchiveModalPhotoAreaV1210() {
+    var modal = document.getElementById("archiveModal");
+    if (!modal) return;
+    var banner = modal.querySelector("div > div.relative.bg-slate-100");
+    var imgEl = document.getElementById("archModalImg");
+    var overlayEl = document.getElementById("archModalOverlayTitle");
+    if (!banner) return;
+
+    var hasRealImg = Boolean(
+      imgEl &&
+      !imgEl.classList.contains("hidden") &&
+      imgEl.getAttribute("src") &&
+      imgEl.getAttribute("src").trim().length > 5
+    );
+    if (hasRealImg) {
+      banner.classList.add("v1210-modal-has-photo");
+      if (overlayEl) overlayEl.classList.add("hidden");
+    } else {
+      banner.classList.remove("v1210-modal-has-photo");
+    }
+  }
+
+  if (typeof renderArchiveGrid === "function") {
+    var _origRenderArchiveV1210 = renderArchiveGrid;
+    renderArchiveGrid = function() {
+      var res = _origRenderArchiveV1210.apply(this, arguments);
+      decorateArchiveFeedPhotoCardsV1210();
+      return res;
+    };
+  }
+
+  if (typeof openArchiveModal === "function") {
+    var _origOpenArchModalV1210 = openArchiveModal;
+    openArchiveModal = function(id) {
+      var res = _origOpenArchModalV1210.apply(this, arguments);
+      decorateArchiveModalPhotoAreaV1210();
+      return res;
+    };
+  }
+
+  decorateArchiveFeedPhotoCardsV1210();
+  window.addEventListener("load", decorateArchiveFeedPhotoCardsV1210);
+  setTimeout(decorateArchiveFeedPhotoCardsV1210, 200);
+})();
+</script>
+<!-- ================= [패치 v12.10 통합 END] ================= -->
 </body></html>
