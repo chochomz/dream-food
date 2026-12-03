@@ -188,6 +188,7 @@
   
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
@@ -12702,7 +12703,7 @@ renderTray();
   var CONFIRMED_ONLY_DATES_KEY = 'sejong_confirmed_only_dates_v105';
   var ARCHIVE_CACHE_KEY = 'sejong_fast_archive_cache_v1';
 
-  function unblockNov8AndCleanStorageV112() {
+  function unblockNov8AndCleanStorageV112() { return; /*v1212 cleaned*/
     try {
       localStorage.setItem(CONFIRMED_ONLY_DATES_KEY, JSON.stringify([]));
     } catch (e) {}
@@ -12712,7 +12713,7 @@ renderTray();
     }
   }
 
-  function restoreNov8MenuToArchiveV112() {
+  function restoreNov8MenuToArchiveV112() { return; /*v1212 cleaned*/
     unblockNov8AndCleanStorageV112();
     if (!Array.isArray(archiveList)) archiveList = [];
 
@@ -22312,4 +22313,93 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v12.11 통합 END] ================= -->
+
+<!-- ================= [패치 v12.12 통합 START: Firebase Auth 2단계 연동 + XSS방어 + 찌꺼기정리] ================= -->
+<script id="sejongPatchScriptV1212">
+(function applyAuthAndCleanPatchV1212() {
+  /* 1) XSS(스크립트 삽입) 방어: 검색 하이라이트 HTML 이스케이프 선행 처리 */
+  window.highlightTextWithYellow = function(text, query) {
+    var safe = String(text == null ? "" : text)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    if (!query || String(query).length < 2) return safe;
+    var safeQ = String(query)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    var escaped = safeQ.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    try {
+      return safe.replace(new RegExp("(" + escaped + ")", "gi"), '<mark class="hl-yellow-mark">$1</mark>');
+    } catch (e) { return safe; }
+  };
+
+  /* 2) Firebase Anonymous Auth 자동 연결 + 2단계 Rules(request.auth != null) 무중단 보장 */
+  window.ensureFirebaseAuthReadyV1212 = function() {
+    if (typeof firebase === "undefined" || typeof firebase.auth !== "function") {
+      return Promise.resolve(null);
+    }
+    var auth = firebase.auth();
+    if (auth.currentUser) return Promise.resolve(auth.currentUser);
+    if (window.__sejongAuthPromiseV1212) return window.__sejongAuthPromiseV1212;
+    window.__sejongAuthPromiseV1212 = new Promise(function(resolve) {
+      var settled = false;
+      var finish = function(u) { if (!settled) { settled = true; resolve(u || null); } };
+      var unsub = auth.onAuthStateChanged(function(user) {
+        if (user) { try { unsub(); } catch (e) {} finish(user); }
+      });
+      auth.signInAnonymously().then(function(cred) {
+        finish(cred && cred.user ? cred.user : auth.currentUser);
+      }).catch(function(err) {
+        console.warn("Firebase Auth 익명 로그인 대기/오류:", err);
+        finish(null);
+      });
+      setTimeout(function() { finish(auth.currentUser || null); }, 6000);
+    });
+    return window.__sejongAuthPromiseV1212;
+  };
+
+  var realtimeResyncedAfterAuthV1212 = false;
+  function bindAuthLifecycleV1212() {
+    if (typeof firebase === "undefined" || typeof firebase.auth !== "function") return;
+    var auth = firebase.auth();
+    auth.onAuthStateChanged(function(user) {
+      if (!user) return;
+      if (realtimeResyncedAfterAuthV1212) return;
+      realtimeResyncedAfterAuthV1212 = true;
+      // Auth 토큰 확보 직후 authConfig 및 앱 실시간 구독 100% 보장
+      if (typeof db !== "undefined" && db) {
+        db.collection("settings").doc("authConfig").get().then(function(doc) {
+          if (doc.exists && typeof cachedGateAuth !== "undefined" && cachedGateAuth) {
+            var d = doc.data() || {};
+            if (Array.isArray(d.members) && d.members.length > 0) {
+              cachedGateAuth.members = d.members.map(function(m) {
+                return m && m.name ? { name: String(m.name).trim(), role: m.role === "admin" ? "admin" : "member" } : null;
+              }).filter(Boolean);
+            }
+          }
+        }).catch(function() {});
+        // 로그인 통과 후 진입 상태라면 실시간 구독 재확인 (권한 대기 중 끊김 방지)
+        if (typeof currentUser !== "undefined" && currentUser && typeof initFirebaseRealtime === "function") {
+          setTimeout(function() {
+            if (typeof setCloudStatusLamp === "function") setCloudStatusLamp("connected");
+            initFirebaseRealtime();
+          }, 120);
+        }
+      }
+    });
+    window.ensureFirebaseAuthReadyV1212();
+  }
+
+  // 로그인 버튼 클릭 시에도 Auth 준비를 선행 보장
+  if (typeof window.handleStrictLogin === "function") {
+    var _origStrictLoginV1212 = window.handleStrictLogin;
+    window.handleStrictLogin = async function(isAutoTrigger) {
+      await window.ensureFirebaseAuthReadyV1212();
+      return await _origStrictLoginV1212.apply(this, arguments);
+    };
+  }
+
+  bindAuthLifecycleV1212();
+})();
+</script>
+<!-- ================= [패치 v12.12 통합 END] ================= -->
 </body></html>
