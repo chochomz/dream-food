@@ -19524,4 +19524,1192 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v12.3 통합 END] ================= -->
+
+
+<!-- ================= [패치 v12.4 통합 START: 50종 음식·신앙 테마 + 사용자 마무리 + 관리자 전체관리] ================= -->
+<style id="sejongPatchStyleV124">
+  /* 1. 테마 변수 기본 선언 (v12.4) */
+  :root {
+    --sk-bg: #f8fafc;
+    --sk-header-bg: #ffffff;
+    --sk-surface-bg: #f8fafc;
+    --sk-card-bg: #ffffff;
+    --sk-border: #e2e8f0;
+    --sk-text: #334155;
+    --sk-text-strong: #0f172a;
+    --sk-text-muted: #64748b;
+
+    --sk-tray-light: #f9a8d4;
+    --sk-tray-main: #f472b6;
+    --sk-tray-dark: #db2777;
+    --sk-tray-deep: #be185d;
+    --sk-tray-soft: #fdf2f8;
+    --sk-tray-border-soft: #fbcfe8;
+    --sk-tray-text: #ffffff;
+    --sk-tray-text-shadow: 0 1px 1.5px rgba(15, 23, 42, 0.45);
+    --sk-tray-shadow: inset 0 1.5px 2px rgba(255,255,255,0.85), 0 4px 0 #db2777, 0 7px 14px rgba(219,39,119,0.20);
+    --sk-tray-pill-bg: linear-gradient(180deg, #f9a8d4 0%, #f472b6 45%, #db2777 100%);
+    --sk-tray-pill-shadow: inset 0 1.5px 1px rgba(255,255,255,0.65), 0 2.5px 0 #be185d, 0 4px 8px rgba(190,24,93,0.28);
+
+    --sk-basket-light: #6ee7b7;
+    --sk-basket-main: #34d399;
+    --sk-basket-dark: #059669;
+    --sk-basket-deep: #047857;
+    --sk-basket-soft: #ecfdf5;
+    --sk-basket-border-soft: #a7f3d0;
+    --sk-basket-text: #ffffff;
+    --sk-basket-text-shadow: 0 1px 1.5px rgba(15, 23, 42, 0.45);
+    --sk-basket-shadow: inset 0 1.5px 2px rgba(255,255,255,0.85), 0 4px 0 #059669, 0 7px 14px rgba(5,150,105,0.20);
+    --sk-basket-pill-bg: linear-gradient(180deg, #6ee7b7 0%, #34d399 45%, #059669 100%);
+    --sk-basket-pill-shadow: inset 0 1.5px 1px rgba(255,255,255,0.65), 0 2.5px 0 #047857, 0 4px 8px rgba(4,120,87,0.28);
+
+    --sk-frame-w: 8px;
+    --sk-date-text: #831843;
+    --sk-kids-text: #065f46;
+  }
+
+  /* 2. [핵심 영역 연동] 클래식 기본이 아닐 때만 전체 테마 레이어 적용 (원본 100% 보존) */
+  html[data-sk-active="1"][data-sk-classic="0"],
+  html[data-sk-active="1"][data-sk-classic="0"] body {
+    background-color: var(--sk-bg) !important;
+    color: var(--sk-text) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #protectedAppContent {
+    background-color: var(--sk-bg) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] header {
+    background-color: var(--sk-header-bg) !important;
+    border-bottom-color: var(--sk-border) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] header > div:nth-child(2) {
+    background-color: var(--sk-surface-bg) !important;
+    border-top-color: var(--sk-border) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #protectedAppContent > div:nth-child(2) {
+    background-color: var(--sk-header-bg) !important;
+    border-bottom-color: var(--sk-border) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #protectedAppContent > section {
+    background-color: var(--sk-bg) !important;
+    border-bottom-color: var(--sk-border) !important;
+  }
+
+  /* 일자 선택 & 총 N종/어린이 배지 연동 */
+  html[data-sk-active="1"][data-sk-classic="0"] #customDateTriggerBtn {
+    background-color: var(--sk-tray-soft) !important;
+    border-color: var(--sk-tray-border-soft) !important;
+    color: var(--sk-date-text) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #kidsBadge {
+    background-color: var(--sk-basket-soft) !important;
+    color: var(--sk-kids-text) !important;
+    border: 1px solid var(--sk-basket-border-soft) !important;
+  }
+
+  /* [핵심 1] 식판에 모으기(#trayCardBox) 3D/플랫 완벽 연동 */
+  html[data-sk-active="1"][data-sk-classic="0"] #trayCardBox {
+    background-color: var(--sk-card-bg) !important;
+    border: var(--sk-frame-w) solid var(--sk-tray-main) !important;
+    box-shadow: var(--sk-tray-shadow) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #trayCardBox > div:first-child {
+    background: var(--sk-tray-pill-bg) !important;
+    border: 1.5px solid var(--sk-tray-deep) !important;
+    box-shadow: var(--sk-tray-pill-shadow) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #trayCardBox > div:first-child > span:first-child {
+    color: var(--sk-tray-text) !important;
+    text-shadow: var(--sk-tray-text-shadow) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #confirmMenuBtn {
+    background-color: var(--sk-tray-main) !important;
+    border-color: var(--sk-tray-dark) !important;
+    color: var(--sk-tray-text) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #shoppingListBtn {
+    background-color: var(--sk-basket-dark) !important;
+    border-color: var(--sk-basket-main) !important;
+    color: var(--sk-basket-text) !important;
+  }
+
+  /* [핵심 2] 반찬 바구니(#basketSection) 3D/플랫 완벽 연동 */
+  html[data-sk-active="1"][data-sk-classic="0"] #basketSection > div {
+    background-color: var(--sk-card-bg) !important;
+    border: var(--sk-frame-w) solid var(--sk-basket-main) !important;
+    box-shadow: var(--sk-basket-shadow) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #basketSection > div > div:first-child {
+    background: var(--sk-basket-pill-bg) !important;
+    border: 1.5px solid var(--sk-basket-deep) !important;
+    box-shadow: var(--sk-basket-pill-shadow) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #basketSection > div > div:first-child > h2 {
+    color: var(--sk-basket-text) !important;
+    text-shadow: var(--sk-basket-text-shadow) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #basketManageMenuBtn {
+    background-color: var(--sk-basket-dark) !important;
+    border-color: var(--sk-basket-main) !important;
+    color: var(--sk-basket-text) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #basketSlideDropdown {
+    background-color: var(--sk-basket-soft) !important;
+    border-color: var(--sk-basket-main) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #basketSearch:focus {
+    border-color: var(--sk-basket-dark) !important;
+  }
+
+  /* 주요 모달 테두리 & 로그인 버튼 조화 연동 (출력/주문서 캔버스는 절대 보호) */
+  html[data-sk-active="1"][data-sk-classic="0"] #confirmMenuDialCardV113 {
+    border-color: var(--sk-tray-main) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #shoppingModalInnerCard,
+  html[data-sk-active="1"][data-sk-classic="0"] #archiveModal > div {
+    border-color: var(--sk-basket-main) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #loginGateModal {
+    background-color: var(--sk-bg) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #loginGateCard {
+    border: 2px solid var(--sk-tray-border-soft) !important;
+  }
+  html[data-sk-active="1"][data-sk-classic="0"] #loginGateCard button[onclick*="handleStrictLogin"] {
+    background-color: var(--sk-tray-dark) !important;
+    color: var(--sk-tray-text) !important;
+  }
+
+  /* 3. 다크 모드 가독성 완벽 보정 (ttitle.png 보호 + 텍스트 대비 + 출력창 흰바탕 보호) */
+  html[data-sk-dark="1"] body,
+  html[data-sk-dark="1"] #protectedAppContent {
+    border-color: #1e293b !important;
+  }
+  /* 로고+타이틀 이미지(검정 글씨 PNG)가 다크 배경에 묻히지 않도록 깔끔한 라이트 캡슐 보호 */
+  html[data-sk-dark="1"] header > div:first-child > div,
+  html[data-sk-dark="1"] #loginTopLogoRow {
+    background-color: rgba(255, 255, 255, 0.94) !important;
+    padding: 3px 10px !important;
+    border-radius: 12px !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important;
+  }
+  html[data-sk-dark="1"] #protectedAppContent h2,
+  html[data-sk-dark="1"] #protectedAppContent > div:nth-child(2) span:first-child,
+  html[data-sk-dark="1"] #roleBadgeText {
+    color: #f1f5f9 !important;
+  }
+  html[data-sk-dark="1"] header button[onclick*="openPrintModal"],
+  html[data-sk-dark="1"] #adminCenterBtn,
+  html[data-sk-dark="1"] #themePaletteHeaderBtn,
+  html[data-sk-dark="1"] #archiveFilterTriggerBtn,
+  html[data-sk-dark="1"] #archiveViewToggleWrap {
+    background-color: #1e293b !important;
+    border-color: #475569 !important;
+    color: #e2e8f0 !important;
+  }
+  html[data-sk-dark="1"] .arch-view-mode-btn.active {
+    background-color: #475569 !important;
+    color: #ffffff !important;
+  }
+  html[data-sk-dark="1"] #basketList {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+  }
+  html[data-sk-dark="1"] #basketSearch {
+    background-color: #0f172a !important;
+    border-color: #475569 !important;
+    color: #f8fafc !important;
+  }
+  html[data-sk-dark="1"] #photoRegDelBtn {
+    background-color: #1e293b !important;
+    border-color: #475569 !important;
+    color: #e2e8f0 !important;
+  }
+  html[data-sk-dark="1"] #deleteMenuBtn {
+    background-color: rgba(225, 29, 72, 0.22) !important;
+    border-color: #fb7185 !important;
+    color: #ffe4e6 !important;
+  }
+  html[data-sk-dark="1"] #trayCardBox .border-t,
+  html[data-sk-dark="1"] #basketSection .border-b {
+    border-color: #334155 !important;
+  }
+  html[data-sk-dark="1"] #basketSlideDropdown {
+    background-color: #1e293b !important;
+  }
+  html[data-sk-dark="1"] #basketSlideDropdown > button {
+    color: #f1f5f9 !important;
+    border-bottom-color: #334155 !important;
+  }
+  html[data-sk-dark="1"] #loginGateCard {
+    background-color: #1e293b !important;
+    color: #f1f5f9 !important;
+  }
+  html[data-sk-dark="1"] #loginGateSystemTitle,
+  html[data-sk-dark="1"] .login-label-v90 {
+    color: #f1f5f9 !important;
+  }
+  html[data-sk-dark="1"] #gateUserName,
+  html[data-sk-dark="1"] #gateAccessCode {
+    background-color: #0f172a !important;
+    border-color: #475569 !important;
+    color: #f8fafc !important;
+  }
+  html[data-sk-dark="1"] #basketList > button,
+  html[data-sk-dark="1"] #currentTray > div,
+  html[data-sk-dark="1"] #archiveGrid > div {
+    filter: brightness(0.94);
+  }
+  /* A4 출력 & 주문서 JPG 미리보기는 다크모드에서도 절대 흰바탕 유지 */
+  #printModal, #print-area, #shoppingOrderPreviewModal, #orderPreviewImageWrap, #orderPreviewTextWrap {
+    filter: none !important;
+  }
+
+  /* 4. 사용자 마무리: 글자 크기 보정 (중장년 봉사자 배려, 입력창 16px 고정 유지) */
+  html[data-sk-font="1"] #currentTray > div { font-size: 14.5px !important; }
+  html[data-sk-font="1"] #basketList p:first-child { font-size: 13px !important; }
+  html[data-sk-font="1"] #archiveGrid h4 { font-size: 13.5px !important; }
+  html[data-sk-font="1"] #archiveGrid p { font-size: 12.5px !important; }
+
+  html[data-sk-font="2"] #currentTray > div { font-size: 16px !important; }
+  html[data-sk-font="2"] #basketList p:first-child { font-size: 14.5px !important; }
+  html[data-sk-font="2"] #archiveGrid h4 { font-size: 15px !important; }
+  html[data-sk-font="2"] #archiveGrid p { font-size: 13.5px !important; }
+
+  /* 5. 테마 설정 모달 전용 스타일 */
+  #themeSkinModalV124 {
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  #themeSkinCardV124 {
+    width: 94vw;
+    max-width: 396px;
+    max-height: 90dvh;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 22px;
+    border: 3px solid var(--sk-tray-main);
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.28);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sk-cat-tab-btn {
+    padding: 6px 2px;
+    border-radius: 9px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 10.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .sk-cat-tab-btn.active {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(30, 58, 138, 0.25);
+  }
+  .sk-theme-item {
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 7px 8px;
+    text-align: left;
+    background: #ffffff;
+    cursor: pointer;
+    transition: all 0.12s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .sk-theme-item.selected {
+    border: 2.5px solid #1e3a8a;
+    background: #eff6ff;
+    box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.16);
+  }
+  .sk-swatch-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .sk-swatch-dot {
+    height: 11px;
+    border-radius: 4px;
+    border: 1px solid rgba(15, 23, 42, 0.15);
+    flex: 1;
+  }
+  .sk-main-tab {
+    flex: 1;
+    padding: 7px 4px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sk-main-tab.active {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+  }
+  .sk-opt-btn {
+    flex: 1;
+    padding: 7px 4px;
+    border-radius: 9px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sk-opt-btn.active {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    color: #ffffff;
+  }
+  #themeColorTrayPickerV124,
+  #themeColorBasketPickerV124 {
+    width: 34px;
+    height: 30px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 1px;
+    background: #ffffff;
+    cursor: pointer;
+  }
+</style>
+
+<!-- [테마 스킨 설정 모달 v12.4] -->
+<div id="themeSkinModalV124" onclick="if(event.target===this) closeThemeSkinModalV124(true)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-[80] hidden flex items-center justify-center p-2.5 select-none">
+  <div id="themeSkinCardV124">
+    <!-- 상단 타이틀 -->
+    <div class="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="text-base leading-none">🎨</span>
+        <div class="min-w-0">
+          <h3 class="text-[13.5px] font-black text-slate-900 leading-tight truncate">테마(스킨) 50종 설정</h3>
+          <p id="themeCurrentUserSubV124" class="text-[10px] font-bold text-slate-500 truncate"></p>
+        </div>
+      </div>
+      <button type="button" onclick="closeThemeSkinModalV124(true)" class="text-slate-400 hover:text-slate-700 font-bold px-1.5 py-0.5 text-sm">✕</button>
+    </div>
+
+    <!-- 상위 탭: [50종 테마] [내 마무리] [👑 전체관리(팀장)] -->
+    <div id="themeTopTabBarV124" class="px-3 pt-2.5 pb-1.5 flex gap-1.5 shrink-0 bg-white">
+      <button type="button" id="skMainTab_presets" onclick="switchThemeMainTabV124('presets')" class="sk-main-tab active">🎨 50종 테마</button>
+      <button type="button" id="skMainTab_custom" onclick="switchThemeMainTabV124('custom')" class="sk-main-tab">🎛️ 내 마무리</button>
+      <button type="button" id="skMainTab_admin" onclick="switchThemeMainTabV124('admin')" class="sk-main-tab hidden">👑 전체관리</button>
+    </div>
+
+    <!-- 본문 스크롤 영역 -->
+    <div id="themeModalBodyV124" class="px-3 py-2 overflow-y-auto overscroll-contain flex-1 space-y-2.5 bg-white">
+
+      <!-- [패널 1] 50종 테마 선택 -->
+      <div id="skPanel_presets" class="space-y-2">
+        <div class="grid grid-cols-5 gap-1">
+          <button type="button" data-sk-cat="fruit" onclick="switchThemeCatV124('fruit')" class="sk-cat-tab-btn active">🍓과일</button>
+          <button type="button" data-sk-cat="food" onclick="switchThemeCatV124('food')" class="sk-cat-tab-btn">🍲메뉴</button>
+          <button type="button" data-sk-cat="season" onclick="switchThemeCatV124('season')" class="sk-cat-tab-btn">✝️절기</button>
+          <button type="button" data-sk-cat="bible" onclick="switchThemeCatV124('bible')" class="sk-cat-tab-btn">📖성경</button>
+          <button type="button" data-sk-cat="mood" onclick="switchThemeCatV124('mood')" class="sk-cat-tab-btn">✨다크</button>
+        </div>
+        <div id="skPresetGridV124" class="grid grid-cols-2 gap-1.5 pb-1"></div>
+      </div>
+
+      <!-- [패널 2] 사용자 마무리 커스텀 -->
+      <div id="skPanel_custom" class="hidden space-y-2.5 text-xs">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-slate-800">선택 중인 기본 테마</span>
+            <span id="skCustomBaseLabelV124" class="font-extrabold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md text-[11px]"></span>
+          </div>
+          <p class="text-[10.5px] font-semibold text-slate-500">아래 마무리 옵션으로 나만의 스킨을 완성해 보세요.</p>
+        </div>
+
+        <div class="space-y-1">
+          <label class="font-extrabold text-slate-700 block">1) 화면 밝기 / 톤 모드</label>
+          <div class="flex gap-1.5">
+            <button type="button" data-sk-mode="default" onclick="updateDraftSkinV124({mode:'default'})" class="sk-opt-btn">테마 기본</button>
+            <button type="button" data-sk-mode="soft" onclick="updateDraftSkinV124({mode:'soft'})" class="sk-opt-btn">부드럽게</button>
+            <button type="button" data-sk-mode="dark" onclick="updateDraftSkinV124({mode:'dark'})" class="sk-opt-btn">🌙 다크</button>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label class="font-extrabold text-slate-700 block">2) 식판 · 반찬바구니 프레임 스타일</label>
+          <div class="flex gap-1.5">
+            <button type="button" data-sk-3d="1" onclick="updateDraftSkinV124({style3d:true})" class="sk-opt-btn">3D 입체(기본)</button>
+            <button type="button" data-sk-3d="0" onclick="updateDraftSkinV124({style3d:false})" class="sk-opt-btn">플랫 심플</button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-slate-700">3) 식판 · 바구니 포인트 색 미세조정</span>
+            <button type="button" onclick="swapDraftTrayBasketColorsV124()" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-extrabold px-2 py-1 rounded-lg text-[10.5px] active:scale-95 transition">⇄ 색 맞바꾸기</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <label class="flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+              <span class="font-bold text-slate-700 text-[11px]">식판 색</span>
+              <input type="color" id="themeColorTrayPickerV124" oninput="updateDraftSkinV124({trayColor:this.value})">
+            </label>
+            <label class="flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+              <span class="font-bold text-slate-700 text-[11px]">바구니 색</span>
+              <input type="color" id="themeColorBasketPickerV124" oninput="updateDraftSkinV124({basketColor:this.value})">
+            </label>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label class="font-extrabold text-slate-700 block">4) 메뉴·목록 글자 크기 보정</label>
+          <div class="flex gap-1.5">
+            <button type="button" data-sk-font="0" onclick="updateDraftSkinV124({fontStep:0})" class="sk-opt-btn">기본</button>
+            <button type="button" data-sk-font="1" onclick="updateDraftSkinV124({fontStep:1})" class="sk-opt-btn">크게 (+1)</button>
+            <button type="button" data-sk-font="2" onclick="updateDraftSkinV124({fontStep:2})" class="sk-opt-btn">아주크게 (+2)</button>
+          </div>
+        </div>
+
+        <button type="button" onclick="resetDraftToBaseThemeV124()" class="w-full py-2 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-[11.5px] transition active:scale-95">
+          ↺ 이 테마 기본값으로 마무리 초기화
+        </button>
+      </div>
+
+      <!-- [패널 3] 관리자(팀장) 전체 관리 -->
+      <div id="skPanel_admin" class="hidden space-y-2.5 text-xs">
+        <div class="bg-indigo-50/80 border border-indigo-200 rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-indigo-950">교회 전체 기본 테마 지정</span>
+            <span id="skGlobalCurrentBadgeV124" class="text-[10.5px] font-extrabold bg-white text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-md"></span>
+          </div>
+          <p class="text-[10.5px] font-semibold text-indigo-900/80 leading-snug">
+            현재 미리보기 중인 테마(마무리 포함)를 신규/미설정 팀원의 전체 기본 스킨으로 지정합니다.
+          </p>
+          <button type="button" onclick="saveAsGlobalDefaultSkinV124()" style="background-color:#1e3a8a;" class="w-full text-white font-extrabold py-2 rounded-xl text-xs shadow-2xs active:scale-95 transition">
+            👑 현재 설정을 교회 전체 기본으로 저장
+          </button>
+        </div>
+
+        <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-amber-950">운영 모드 (절기 전체 통일)</span>
+            <span id="skLockStatusPillV124" class="text-[10px] font-black px-2 py-0.5 rounded-full"></span>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" id="skLockOffBtnV124" onclick="setGlobalSkinLockV124(false)" class="sk-opt-btn">개인 자율 허용</button>
+            <button type="button" id="skLockOnBtnV124" onclick="setGlobalSkinLockV124(true)" class="sk-opt-btn">✝️ 절기 전체통일</button>
+          </div>
+          <p class="text-[10px] font-semibold text-amber-900/80 leading-snug">
+            [절기 전체통일]을 켜면 부활절·성탄절·추수감사절 등에 모든 팀원 화면이 전체 기본 테마로 통일됩니다.
+          </p>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-slate-800">사용자별 스킨 적용 현황</span>
+            <button type="button" onclick="resetAllUsersSkinsByAdminV124()" class="text-[10px] font-extrabold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-md">전체 초기화</button>
+          </div>
+          <div id="skAdminUserListV124" class="space-y-1 max-h-36 overflow-y-auto pr-0.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 하단 확정 버튼 바 -->
+    <div class="p-2.5 bg-slate-50 border-t border-slate-200 grid grid-cols-2 gap-2 shrink-0">
+      <button type="button" onclick="closeThemeSkinModalV124(true)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-extrabold py-2.5 rounded-xl text-xs transition active:scale-95">
+        취소 (원복)
+      </button>
+      <button type="button" onclick="saveMyPersonalSkinV124()" style="background-color:#1e3a8a;" class="hover:opacity-95 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm transition active:scale-95">
+        💾 내 스킨 저장
+      </button>
+    </div>
+  </div>
+</div>
+
+<script id="sejongPatchScriptV124">
+(function applyThemeSkinEngineV124() {
+  var THEME_CACHE_KEY = 'sejong_theme_cache_v124';
+  var HEX_RE = /^#[0-9a-fA-F]{6}$/;
+
+  // =========================================================================
+  // 1. 50종 테마 프리셋 마스터 (5개 카테고리 x 10종 = 정확히 50종)
+  // =========================================================================
+  var THEME_PRESETS_V124 = [
+    // [1] 과일 테마 (10종)
+    { id:'f01', cat:'fruit',  name:'딸기 생크림(원본)', icon:'🍓', tray:'#f472b6', basket:'#34d399', bg:'#f8fafc', isDark:false },
+    { id:'f02', cat:'fruit',  name:'청포도 에이드',     icon:'🍇', tray:'#84cc16', basket:'#14b8a6', bg:'#f7fee7', isDark:false },
+    { id:'f03', cat:'fruit',  name:'제주 감귤',         icon:'🍊', tray:'#f97316', basket:'#eab308', bg:'#fff7ed', isDark:false },
+    { id:'f04', cat:'fruit',  name:'백도 복숭아',       icon:'🍑', tray:'#fb7185', basket:'#f59e0b', bg:'#fff1f2', isDark:false },
+    { id:'f05', cat:'fruit',  name:'블루베리 요거트',   icon:'🫐', tray:'#6366f1', basket:'#3b82f6', bg:'#eef2ff', isDark:false },
+    { id:'f06', cat:'fruit',  name:'수박 화채',         icon:'🍉', tray:'#ef4444', basket:'#16a34a', bg:'#fef2f2', isDark:false },
+    { id:'f07', cat:'fruit',  name:'레몬 허니',         icon:'🍋', tray:'#eab308', basket:'#84cc16', bg:'#fefce8', isDark:false },
+    { id:'f08', cat:'fruit',  name:'무화과 타르트',     icon:'🥧', tray:'#9f1239', basket:'#b45309', bg:'#fdf2f8', isDark:false },
+    { id:'f09', cat:'fruit',  name:'키위 스무디',       icon:'🥝', tray:'#22c55e', basket:'#65a30d', bg:'#f0fdf4', isDark:false },
+    { id:'f10', cat:'fruit',  name:'체리 쥬빌레',       icon:'🍒', tray:'#e11d48', basket:'#ec4899', bg:'#fff1f2', isDark:false },
+
+    // [2] 메뉴·한식 테마 (10종)
+    { id:'m11', cat:'food',   name:'따뜻한 쌀밥',       icon:'🍚', tray:'#a16207', basket:'#65a30d', bg:'#fefce8', isDark:false },
+    { id:'m12', cat:'food',   name:'미역국 한상',       icon:'🥣', tray:'#0f766e', basket:'#059669', bg:'#f0fdfa', isDark:false },
+    { id:'m13', cat:'food',   name:'김치찌개 보글',     icon:'🥘', tray:'#dc2626', basket:'#ea580c', bg:'#fef2f2', isDark:false },
+    { id:'m14', cat:'food',   name:'말차 라떼',         icon:'🍵', tray:'#4d7c0f', basket:'#15803d', bg:'#f7fee7', isDark:false },
+    { id:'m15', cat:'food',   name:'호박죽 황금',       icon:'🎃', tray:'#d97706', basket:'#b45309', bg:'#fffbeb', isDark:false },
+    { id:'m16', cat:'food',   name:'흑임자 라떼',       icon:'☕', tray:'#475569', basket:'#64748b', bg:'#f1f5f9', isDark:false },
+    { id:'m17', cat:'food',   name:'소불고기 정식',     icon:'🥩', tray:'#92400e', basket:'#ca8a04', bg:'#fef9c3', isDark:false },
+    { id:'m18', cat:'food',   name:'콩국수 시원',       icon:'🍜', tray:'#0284c7', basket:'#0d9488', bg:'#f0f9ff', isDark:false },
+    { id:'m19', cat:'food',   name:'연어 포케',         icon:'🥗', tray:'#f43f5e', basket:'#10b981', bg:'#fff1f2', isDark:false },
+    { id:'m20', cat:'food',   name:'블루레몬 소다',     icon:'🧊', tray:'#0ea5e9', basket:'#06b6d4', bg:'#ecfeff', isDark:false },
+
+    // [3] 교회 절기 테마 (10종)
+    { id:'s21', cat:'season', name:'대림절 보라',       icon:'🕯️', tray:'#7c3aed', basket:'#a855f7', bg:'#f5f3ff', isDark:false },
+    { id:'s22', cat:'season', name:'성탄절 기쁨',       icon:'🎄', tray:'#dc2626', basket:'#15803d', bg:'#fef2f2', isDark:false },
+    { id:'s23', cat:'season', name:'주현절 빛',         icon:'⭐', tray:'#d97706', basket:'#0284c7', bg:'#fffbeb', isDark:false },
+    { id:'s24', cat:'season', name:'사순절 묵상',       icon:'🙏', tray:'#6d28d9', basket:'#475569', bg:'#f5f3ff', isDark:false },
+    { id:'s25', cat:'season', name:'고난주간 십자가',   icon:'✝️', tray:'#be123c', basket:'#64748b', bg:'#0f172a', isDark:true  },
+    { id:'s26', cat:'season', name:'부활절 새생명',     icon:'🌅', tray:'#eab308', basket:'#10b981', bg:'#fefce8', isDark:false },
+    { id:'s27', cat:'season', name:'성령강림절 불꽃',   icon:'🔥', tray:'#e11d48', basket:'#f59e0b', bg:'#fff1f2', isDark:false },
+    { id:'s28', cat:'season', name:'맥추감사절 보리',   icon:'🌾', tray:'#16a34a', basket:'#ca8a04', bg:'#f0fdf4', isDark:false },
+    { id:'s29', cat:'season', name:'추수감사절 풍성',   icon:'🍁', tray:'#c2410c', basket:'#d97706', bg:'#fff7ed', isDark:false },
+    { id:'s30', cat:'season', name:'송구영신 새해',     icon:'✨', tray:'#3b82f6', basket:'#eab308', bg:'#0b1120', isDark:true  },
+
+    // [4] 성경 배경 테마 (10종)
+    { id:'b31', cat:'bible',  name:'에덴의 동산',       icon:'🌿', tray:'#10b981', basket:'#22c55e', bg:'#ecfdf5', isDark:false },
+    { id:'b32', cat:'bible',  name:'갈릴리 호수',       icon:'⛵', tray:'#1d4ed8', basket:'#0891b2', bg:'#eff6ff', isDark:false },
+    { id:'b33', cat:'bible',  name:'시내산 석양',       icon:'⛰️', tray:'#ea580c', basket:'#be123c', bg:'#fff7ed', isDark:false },
+    { id:'b34', cat:'bible',  name:'감람산 올리브',     icon:'🫒', tray:'#4d7c0f', basket:'#0f766e', bg:'#f7fee7', isDark:false },
+    { id:'b35', cat:'bible',  name:'샤론의 장미',       icon:'🌹', tray:'#db2777', basket:'#f43f5e', bg:'#fdf2f8', isDark:false },
+    { id:'b36', cat:'bible',  name:'무지개 언약',       icon:'🌈', tray:'#38bdf8', basket:'#fb7185', bg:'#f0f9ff', isDark:false },
+    { id:'b37', cat:'bible',  name:'광야의 별밤',       icon:'🌌', tray:'#6366f1', basket:'#eab308', bg:'#0f172a', isDark:true  },
+    { id:'b38', cat:'bible',  name:'젖과 꿀의 땅',      icon:'🍯', tray:'#f59e0b', basket:'#d97706', bg:'#fffbeb', isDark:false },
+    { id:'b39', cat:'bible',  name:'생수의 강가',       icon:'💧', tray:'#06b6d4', basket:'#0ea5e9', bg:'#ecfeff', isDark:false },
+    { id:'b40', cat:'bible',  name:'새 예루살렘',       icon:'👑', tray:'#1e3a8a', basket:'#ca8a04', bg:'#eff6ff', isDark:false },
+
+    // [5] 감성·MyTube 다크 테마 (10종)
+    { id:'d41', cat:'mood',   name:'MyTube 다크',       icon:'🎬', tray:'#ef4444', basket:'#10b981', bg:'#0f0f0f', isDark:true  },
+    { id:'d42', cat:'mood',   name:'미드나잇 네이비',   icon:'🌙', tray:'#3b82f6', basket:'#06b6d4', bg:'#0f172a', isDark:true  },
+    { id:'d43', cat:'mood',   name:'포레스트 나이트',   icon:'🌲', tray:'#22c55e', basket:'#84cc16', bg:'#071a12', isDark:true  },
+    { id:'d44', cat:'mood',   name:'로즈 나이트',       icon:'🌷', tray:'#ec4899', basket:'#a855f7', bg:'#1a0f1f', isDark:true  },
+    { id:'d45', cat:'mood',   name:'모던 스노우',       icon:'❄️', tray:'#334155', basket:'#0f766e', bg:'#f8fafc', isDark:false },
+    { id:'d46', cat:'mood',   name:'라벤더 안개',       icon:'💜', tray:'#8b5cf6', basket:'#6366f1', bg:'#f5f3ff', isDark:false },
+    { id:'d47', cat:'mood',   name:'샌드 베이지',       icon:'🏜️', tray:'#a16207', basket:'#78716c', bg:'#fafaf9', isDark:false },
+    { id:'d48', cat:'mood',   name:'클라우드 블루',     icon:'☁️', tray:'#0284c7', basket:'#38bdf8', bg:'#f0f9ff', isDark:false },
+    { id:'d49', cat:'mood',   name:'민트 초코',         icon:'🍫', tray:'#14b8a6', basket:'#78350f', bg:'#f0fdfa', isDark:false },
+    { id:'d50', cat:'mood',   name:'노을빛 모카',       icon:'🌇', tray:'#9a3412', basket:'#fb7185', bg:'#fff7ed', isDark:false }
+  ];
+
+  var THEME_MAP_V124 = {};
+  THEME_PRESETS_V124.forEach(function(t) { THEME_MAP_V124[t.id] = t; });
+
+  // =========================================================================
+  // 2. 보안 검증 & 컬러 5단계 파생 유틸
+  // =========================================================================
+  function escHtmlV124(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function sanitizeUserKeyV124(name) {
+    var clean = String(name || '').trim();
+    if (!clean) return '';
+    return clean.replace(/[.\[\]*~\/\\]/g, '_');
+  }
+
+  function sanitizeSkinConfigV124(raw) {
+    var obj = (raw && typeof raw === 'object') ? raw : {};
+    var id = (obj.id && THEME_MAP_V124[obj.id]) ? obj.id : 'f01';
+    var mode = (obj.mode === 'soft' || obj.mode === 'dark') ? obj.mode : 'default';
+    var trayColor = (typeof obj.trayColor === 'string' && HEX_RE.test(obj.trayColor)) ? obj.trayColor.toLowerCase() : '';
+    var basketColor = (typeof obj.basketColor === 'string' && HEX_RE.test(obj.basketColor)) ? obj.basketColor.toLowerCase() : '';
+    var style3d = (obj.style3d === false) ? false : true;
+    var fontStep = (obj.fontStep === 1 || obj.fontStep === 2) ? obj.fontStep : 0;
+    return { id: id, mode: mode, trayColor: trayColor, basketColor: basketColor, style3d: style3d, fontStep: fontStep };
+  }
+
+  function hexToRgbV124(hex) {
+    var h = HEX_RE.test(hex) ? hex.slice(1) : 'f472b6';
+    return {
+      r: parseInt(h.slice(0, 2), 16),
+      g: parseInt(h.slice(2, 4), 16),
+      b: parseInt(h.slice(4, 6), 16)
+    };
+  }
+
+  function shadeHexV124(hex, pct) {
+    var c = hexToRgbV124(hex);
+    var adj = function(v) {
+      var n = pct >= 0 ? Math.round(v + (255 - v) * (pct / 100)) : Math.round(v * (1 + pct / 100));
+      return Math.max(0, Math.min(255, n));
+    };
+    var toH = function(v) { var s = v.toString(16); return s.length === 1 ? '0' + s : s; };
+    return '#' + toH(adj(c.r)) + toH(adj(c.g)) + toH(adj(c.b));
+  }
+
+  function hexToRgbaV124(hex, alpha) {
+    var c = hexToRgbV124(hex);
+    return 'rgba(' + c.r + ',' + c.g + ',' + c.b + ',' + alpha + ')';
+  }
+
+  function getContrastTextV124(hex) {
+    var c = hexToRgbV124(hex);
+    var yiq = (c.r * 299 + c.g * 587 + c.b * 114) / 1000;
+    return yiq >= 175 ? '#0f172a' : '#ffffff';
+  }
+
+  // =========================================================================
+  // 3. 테마 상태 저장소 (로컬 캐시 + Firestore settings/themeConfig)
+  // =========================================================================
+  var themeStoreV124 = {
+    globalPreset: sanitizeSkinConfigV124({ id: 'f01' }),
+    lockGlobal: false,
+    userSkins: {},
+    userDisplayNames: {},
+    updatedAt: 0
+  };
+
+  function loadThemeCacheLocalV124() {
+    try {
+      var raw = localStorage.getItem(THEME_CACHE_KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        if (parsed.globalPreset) themeStoreV124.globalPreset = sanitizeSkinConfigV124(parsed.globalPreset);
+        themeStoreV124.lockGlobal = Boolean(parsed.lockGlobal);
+        if (parsed.userSkins && typeof parsed.userSkins === 'object') {
+          Object.keys(parsed.userSkins).forEach(function(k) {
+            themeStoreV124.userSkins[k] = sanitizeSkinConfigV124(parsed.userSkins[k]);
+          });
+        }
+        if (parsed.userDisplayNames && typeof parsed.userDisplayNames === 'object') {
+          themeStoreV124.userDisplayNames = parsed.userDisplayNames;
+        }
+      }
+    } catch (e) {}
+  }
+
+  function saveThemeCacheLocalV124() {
+    try {
+      localStorage.setItem(THEME_CACHE_KEY, JSON.stringify(themeStoreV124));
+    } catch (e) {}
+  }
+
+  function getActiveUserKeyV124() {
+    var uName = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : (sessionStorage.getItem('sejong_user') || '');
+    return sanitizeUserKeyV124(uName);
+  }
+
+  function resolveEffectiveSkinV124() {
+    if (themeStoreV124.lockGlobal) {
+      return sanitizeSkinConfigV124(themeStoreV124.globalPreset);
+    }
+    var uKey = getActiveUserKeyV124();
+    if (uKey && themeStoreV124.userSkins[uKey]) {
+      return sanitizeSkinConfigV124(themeStoreV124.userSkins[uKey]);
+    }
+    return sanitizeSkinConfigV124(themeStoreV124.globalPreset);
+  }
+
+  // =========================================================================
+  // 4. CSS 변수 실시간 주입 엔진 (식판/바구니 5단계 3D 자동 파생)
+  // =========================================================================
+  function isPureOriginalClassicV124(cfg) {
+    return cfg.id === 'f01' && cfg.mode === 'default' && !cfg.trayColor && !cfg.basketColor && cfg.style3d === true;
+  }
+
+  window.applySkinVisualV124 = function(rawCfg) {
+    var cfg = sanitizeSkinConfigV124(rawCfg);
+    var preset = THEME_MAP_V124[cfg.id] || THEME_PRESETS_V124[0];
+    var root = document.documentElement;
+
+    root.setAttribute('data-sk-active', '1');
+    root.setAttribute('data-sk-font', String(cfg.fontStep));
+
+    if (isPureOriginalClassicV124(cfg)) {
+      root.setAttribute('data-sk-classic', '1');
+      root.setAttribute('data-sk-dark', '0');
+      root.style.setProperty('--sk-tray-main', '#f472b6');
+      return;
+    }
+
+    root.setAttribute('data-sk-classic', '0');
+    var isDark = (cfg.mode === 'dark') ? true : (cfg.mode === 'soft' ? false : Boolean(preset.isDark));
+    root.setAttribute('data-sk-dark', isDark ? '1' : '0');
+
+    var trayHex = cfg.trayColor || preset.tray;
+    var basketHex = cfg.basketColor || preset.basket;
+
+    var tLight = shadeHexV124(trayHex, 28);
+    var tDark  = shadeHexV124(trayHex, -18);
+    var tDeep  = shadeHexV124(trayHex, -34);
+    var tText  = getContrastTextV124(trayHex);
+
+    var bLight = shadeHexV124(basketHex, 28);
+    var bDark  = shadeHexV124(basketHex, -18);
+    var bDeep  = shadeHexV124(basketHex, -34);
+    var bText  = getContrastTextV124(basketHex);
+
+    var bgColor = isDark ? (preset.isDark ? preset.bg : '#0b1120') : (cfg.mode === 'soft' ? '#f8fafc' : preset.bg);
+    var headerBg = isDark ? '#111827' : '#ffffff';
+    var surfaceBg = isDark ? '#1e293b' : shadeHexV124(bgColor, -2);
+    var cardBg = isDark ? '#1e293b' : '#ffffff';
+    var borderCol = isDark ? '#334155' : '#e2e8f0';
+
+    var s = root.style;
+    s.setProperty('--sk-bg', bgColor);
+    s.setProperty('--sk-header-bg', headerBg);
+    s.setProperty('--sk-surface-bg', surfaceBg);
+    s.setProperty('--sk-card-bg', cardBg);
+    s.setProperty('--sk-border', borderCol);
+    s.setProperty('--sk-text', isDark ? '#e2e8f0' : '#334155');
+    s.setProperty('--sk-text-strong', isDark ? '#f8fafc' : '#0f172a');
+
+    s.setProperty('--sk-tray-light', tLight);
+    s.setProperty('--sk-tray-main', trayHex);
+    s.setProperty('--sk-tray-dark', tDark);
+    s.setProperty('--sk-tray-deep', tDeep);
+    s.setProperty('--sk-tray-soft', hexToRgbaV124(trayHex, isDark ? 0.22 : 0.12));
+    s.setProperty('--sk-tray-border-soft', hexToRgbaV124(trayHex, isDark ? 0.55 : 0.35));
+    s.setProperty('--sk-tray-text', tText);
+    s.setProperty('--sk-tray-text-shadow', tText === '#ffffff' ? '0 1px 1.5px rgba(0,0,0,0.45)' : 'none');
+    s.setProperty('--sk-date-text', isDark ? shadeHexV124(trayHex, 55) : tDeep);
+
+    s.setProperty('--sk-basket-light', bLight);
+    s.setProperty('--sk-basket-main', basketHex);
+    s.setProperty('--sk-basket-dark', bDark);
+    s.setProperty('--sk-basket-deep', bDeep);
+    s.setProperty('--sk-basket-soft', hexToRgbaV124(basketHex, isDark ? 0.22 : 0.12));
+    s.setProperty('--sk-basket-border-soft', hexToRgbaV124(basketHex, isDark ? 0.55 : 0.35));
+    s.setProperty('--sk-basket-text', bText);
+    s.setProperty('--sk-basket-text-shadow', bText === '#ffffff' ? '0 1px 1.5px rgba(0,0,0,0.45)' : 'none');
+    s.setProperty('--sk-kids-text', isDark ? shadeHexV124(basketHex, 55) : bDeep);
+
+    if (cfg.style3d) {
+      s.setProperty('--sk-frame-w', '8px');
+      s.setProperty('--sk-tray-shadow', 'inset 0 1.5px 2px rgba(255,255,255,' + (isDark ? '0.18' : '0.85') + '), 0 4px 0 ' + tDark + ', 0 7px 14px ' + hexToRgbaV124(tDark, 0.26));
+      s.setProperty('--sk-tray-pill-bg', 'linear-gradient(180deg, ' + tLight + ' 0%, ' + trayHex + ' 45%, ' + tDark + ' 100%)');
+      s.setProperty('--sk-tray-pill-shadow', 'inset 0 1.5px 1px rgba(255,255,255,0.55), 0 2.5px 0 ' + tDeep + ', 0 4px 8px ' + hexToRgbaV124(tDeep, 0.32));
+
+      s.setProperty('--sk-basket-shadow', 'inset 0 1.5px 2px rgba(255,255,255,' + (isDark ? '0.18' : '0.85') + '), 0 4px 0 ' + bDark + ', 0 7px 14px ' + hexToRgbaV124(bDark, 0.26));
+      s.setProperty('--sk-basket-pill-bg', 'linear-gradient(180deg, ' + bLight + ' 0%, ' + basketHex + ' 45%, ' + bDark + ' 100%)');
+      s.setProperty('--sk-basket-pill-shadow', 'inset 0 1.5px 1px rgba(255,255,255,0.55), 0 2.5px 0 ' + bDeep + ', 0 4px 8px ' + hexToRgbaV124(bDeep, 0.32));
+    } else {
+      s.setProperty('--sk-frame-w', '4px');
+      s.setProperty('--sk-tray-shadow', '0 2px 8px ' + hexToRgbaV124(tDark, 0.14));
+      s.setProperty('--sk-tray-pill-bg', trayHex);
+      s.setProperty('--sk-tray-pill-shadow', '0 1px 4px ' + hexToRgbaV124(tDeep, 0.22));
+
+      s.setProperty('--sk-basket-shadow', '0 2px 8px ' + hexToRgbaV124(bDark, 0.14));
+      s.setProperty('--sk-basket-pill-bg', basketHex);
+      s.setProperty('--sk-basket-pill-shadow', '0 1px 4px ' + hexToRgbaV124(bDeep, 0.22));
+    }
+  };
+
+  window.applyResolvedSkinV124 = function() {
+    window.applySkinVisualV124(resolveEffectiveSkinV124());
+  };
+
+  // =========================================================================
+  // 5. 헤더 팔레트 버튼(🎨) 장착 & 모달 UI 제어
+  // =========================================================================
+  function mountThemePaletteButtonV124() {
+    if (document.getElementById('themePaletteHeaderBtn')) return;
+    var printBtn = document.querySelector('header button[onclick*="openPrintModal"]');
+    if (!printBtn || !printBtn.parentNode) return;
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'themePaletteHeaderBtn';
+    btn.title = '테마(스킨) 50종 설정';
+    btn.className = 'text-xs bg-white hover:bg-slate-100 text-slate-700 font-bold w-6 h-5 flex items-center justify-center rounded border border-slate-300 transition shrink-0 active:scale-95';
+    btn.textContent = '🎨';
+    btn.onclick = function() { window.openThemeSkinModalV124(); };
+    printBtn.parentNode.insertBefore(btn, printBtn);
+  }
+
+  var draftSkinV124 = null;
+  var snapshotBeforeOpenV124 = null;
+  var activeMainTabV124 = 'presets';
+  var activeCatV124 = 'fruit';
+
+  window.openThemeSkinModalV124 = async function() {
+    if (!isLeader && themeStoreV124.lockGlobal) {
+      var gPreset = THEME_MAP_V124[themeStoreV124.globalPreset.id] || THEME_PRESETS_V124[0];
+      await showCustomAlert('관리자가 공통 테마 [' + gPreset.icon + ' ' + gPreset.name + ']를 적용 중입니다.', '😊');
+      return;
+    }
+
+    snapshotBeforeOpenV124 = resolveEffectiveSkinV124();
+    draftSkinV124 = Object.assign({}, snapshotBeforeOpenV124);
+    var curPreset = THEME_MAP_V124[draftSkinV124.id] || THEME_PRESETS_V124[0];
+    activeCatV124 = curPreset.cat || 'fruit';
+    activeMainTabV124 = 'presets';
+
+    var subEl = document.getElementById('themeCurrentUserSubV124');
+    if (subEl) {
+      var uName = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : '사용자';
+      subEl.textContent = (isLeader ? '팀장 ' : '팀원 ') + uName + ' · 터치 시 실시간 미리보기';
+    }
+
+    var adminTabBtn = document.getElementById('skMainTab_admin');
+    if (adminTabBtn) {
+      if (isLeader) adminTabBtn.classList.remove('hidden');
+      else adminTabBtn.classList.add('hidden');
+    }
+
+    window.switchThemeMainTabV124('presets');
+    window.switchThemeCatV124(activeCatV124);
+    renderCustomPanelUIV124();
+    renderAdminPanelUIV124();
+
+    var modal = document.getElementById('themeSkinModalV124');
+    if (modal) {
+      modal.classList.remove('hidden');
+      document.documentElement.classList.add('v114-modal-open');
+      document.body.classList.add('v114-modal-open');
+    }
+  };
+
+  window.closeThemeSkinModalV124 = function(shouldRevert) {
+    if (shouldRevert && snapshotBeforeOpenV124) {
+      window.applySkinVisualV124(snapshotBeforeOpenV124);
+    }
+    var modal = document.getElementById('themeSkinModalV124');
+    if (modal) modal.classList.add('hidden');
+    document.documentElement.classList.remove('v114-modal-open');
+    document.body.classList.remove('v114-modal-open');
+  };
+
+  window.switchThemeMainTabV124 = function(tabKey) {
+    if (tabKey === 'admin' && !isLeader) return;
+    activeMainTabV124 = tabKey;
+    ['presets', 'custom', 'admin'].forEach(function(k) {
+      var btn = document.getElementById('skMainTab_' + k);
+      var panel = document.getElementById('skPanel_' + k);
+      if (btn) btn.classList.toggle('active', k === tabKey);
+      if (panel) panel.classList.toggle('hidden', k !== tabKey);
+    });
+    if (tabKey === 'custom') renderCustomPanelUIV124();
+    if (tabKey === 'admin') renderAdminPanelUIV124();
+    var body = document.getElementById('themeModalBodyV124');
+    if (body) body.scrollTop = 0;
+  };
+
+  window.switchThemeCatV124 = function(catKey) {
+    activeCatV124 = catKey;
+    document.querySelectorAll('.sk-cat-tab-btn').forEach(function(btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-sk-cat') === catKey);
+    });
+    renderPresetGridV124();
+  };
+
+  function renderPresetGridV124() {
+    var grid = document.getElementById('skPresetGridV124');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    THEME_PRESETS_V124.filter(function(t) { return t.cat === activeCatV124; }).forEach(function(t) {
+      var isSel = draftSkinV124 && draftSkinV124.id === t.id;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sk-theme-item' + (isSel ? ' selected' : '');
+      btn.onclick = function() {
+        draftSkinV124 = sanitizeSkinConfigV124({
+          id: t.id,
+          mode: 'default',
+          trayColor: '',
+          basketColor: '',
+          style3d: draftSkinV124 ? draftSkinV124.style3d : true,
+          fontStep: draftSkinV124 ? draftSkinV124.fontStep : 0
+        });
+        window.applySkinVisualV124(draftSkinV124);
+        renderPresetGridV124();
+        renderCustomPanelUIV124();
+      };
+      btn.innerHTML =
+        '<div class="flex items-center justify-between gap-1 min-w-0">' +
+          '<span class="text-[11.5px] font-black text-slate-800 truncate">' + t.icon + ' ' + escHtmlV124(t.name) + '</span>' +
+          (t.isDark ? '<span class="text-[9px] font-extrabold bg-slate-800 text-white px-1 rounded shrink-0">다크</span>' : '') +
+        '</div>' +
+        '<div class="sk-swatch-bar">' +
+          '<span class="sk-swatch-dot" style="background:' + t.bg + ';" title="배경"></span>' +
+          '<span class="sk-swatch-dot" style="background:' + t.tray + ';" title="식판"></span>' +
+          '<span class="sk-swatch-dot" style="background:' + t.basket + ';" title="바구니"></span>' +
+        '</div>';
+      grid.appendChild(btn);
+    });
+  }
+
+  function renderCustomPanelUIV124() {
+    if (!draftSkinV124) return;
+    var preset = THEME_MAP_V124[draftSkinV124.id] || THEME_PRESETS_V124[0];
+    var lbl = document.getElementById('skCustomBaseLabelV124');
+    if (lbl) lbl.textContent = preset.icon + ' ' + preset.name;
+
+    document.querySelectorAll('[data-sk-mode]').forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-sk-mode') === draftSkinV124.mode);
+    });
+    document.querySelectorAll('[data-sk-3d]').forEach(function(b) {
+      b.classList.toggle('active', (b.getAttribute('data-sk-3d') === '1') === Boolean(draftSkinV124.style3d));
+    });
+    document.querySelectorAll('[data-sk-font]').forEach(function(b) {
+      b.classList.toggle('active', Number(b.getAttribute('data-sk-font')) === Number(draftSkinV124.fontStep));
+    });
+
+    var tPick = document.getElementById('themeColorTrayPickerV124');
+    var bPick = document.getElementById('themeColorBasketPickerV124');
+    if (tPick) tPick.value = draftSkinV124.trayColor || preset.tray;
+    if (bPick) bPick.value = draftSkinV124.basketColor || preset.basket;
+  }
+
+  window.updateDraftSkinV124 = function(patch) {
+    if (!draftSkinV124) return;
+    draftSkinV124 = sanitizeSkinConfigV124(Object.assign({}, draftSkinV124, patch));
+    window.applySkinVisualV124(draftSkinV124);
+    renderCustomPanelUIV124();
+  };
+
+  window.swapDraftTrayBasketColorsV124 = function() {
+    if (!draftSkinV124) return;
+    var preset = THEME_MAP_V124[draftSkinV124.id] || THEME_PRESETS_V124[0];
+    var curT = draftSkinV124.trayColor || preset.tray;
+    var curB = draftSkinV124.basketColor || preset.basket;
+    window.updateDraftSkinV124({ trayColor: curB, basketColor: curT });
+  };
+
+  window.resetDraftToBaseThemeV124 = function() {
+    if (!draftSkinV124) return;
+    draftSkinV124 = sanitizeSkinConfigV124({ id: draftSkinV124.id, mode: 'default', trayColor: '', basketColor: '', style3d: true, fontStep: 0 });
+    window.applySkinVisualV124(draftSkinV124);
+    renderCustomPanelUIV124();
+  };
+
+  // =========================================================================
+  // 6. 개인 스킨 저장 & 관리자 전체 관리 (Firestore settings/themeConfig 연동)
+  // =========================================================================
+  window.saveMyPersonalSkinV124 = async function() {
+    var uKey = getActiveUserKeyV124();
+    if (!uKey || !draftSkinV124) { window.closeThemeSkinModalV124(false); return; }
+
+    var cleanCfg = sanitizeSkinConfigV124(draftSkinV124);
+    var dispName = (typeof currentUser !== 'undefined' && currentUser) ? String(currentUser).trim() : uKey;
+
+    themeStoreV124.userSkins[uKey] = cleanCfg;
+    themeStoreV124.userDisplayNames[uKey] = dispName;
+    themeStoreV124.updatedAt = Date.now();
+    saveThemeCacheLocalV124();
+    window.applyResolvedSkinV124();
+    window.closeThemeSkinModalV124(false);
+
+    if (typeof db !== 'undefined' && db) {
+      setCloudStatusLamp('saving');
+      try {
+        var patchObj = { userSkins: {}, userDisplayNames: {}, updatedAt: Date.now() };
+        patchObj.userSkins[uKey] = cleanCfg;
+        patchObj.userDisplayNames[uKey] = dispName;
+        await db.collection('settings').doc('themeConfig').set(patchObj, { merge: true });
+        setCloudStatusLamp('connected');
+      } catch (err) {
+        console.warn('themeConfig 저장 경고:', err);
+        setCloudStatusLamp('disconnected');
+      }
+    }
+    var p = THEME_MAP_V124[cleanCfg.id] || THEME_PRESETS_V124[0];
+    await showCustomAlert('[' + p.icon + ' ' + p.name + ']\n내 개인 스킨이 저장되었습니다!', '🎨');
+  };
+
+  function renderAdminPanelUIV124() {
+    if (!isLeader) return;
+    var gPreset = THEME_MAP_V124[themeStoreV124.globalPreset.id] || THEME_PRESETS_V124[0];
+    var gBadge = document.getElementById('skGlobalCurrentBadgeV124');
+    if (gBadge) gBadge.textContent = gPreset.icon + ' ' + gPreset.name;
+
+    var lockPill = document.getElementById('skLockStatusPillV124');
+    var lockOffBtn = document.getElementById('skLockOffBtnV124');
+    var lockOnBtn = document.getElementById('skLockOnBtnV124');
+    if (lockPill) {
+      if (themeStoreV124.lockGlobal) {
+        lockPill.textContent = '전체통일 ON';
+        lockPill.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-600 text-white';
+      } else {
+        lockPill.textContent = '개인자율 ON';
+        lockPill.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-600 text-white';
+      }
+    }
+    if (lockOffBtn) lockOffBtn.classList.toggle('active', !themeStoreV124.lockGlobal);
+    if (lockOnBtn) lockOnBtn.classList.toggle('active', Boolean(themeStoreV124.lockGlobal));
+
+    var listEl = document.getElementById('skAdminUserListV124');
+    if (!listEl) return;
+    var keys = Object.keys(themeStoreV124.userSkins || {});
+    if (keys.length === 0) {
+      listEl.innerHTML = '<div class="text-center text-[11px] font-bold text-slate-400 py-2">개별 스킨을 설정한 사용자가 아직 없습니다.</div>';
+      return;
+    }
+    listEl.innerHTML = '';
+    keys.forEach(function(k) {
+      var uCfg = sanitizeSkinConfigV124(themeStoreV124.userSkins[k]);
+      var p = THEME_MAP_V124[uCfg.id] || THEME_PRESETS_V124[0];
+      var dName = (themeStoreV124.userDisplayNames && themeStoreV124.userDisplayNames[k]) || k;
+
+      var row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1.5';
+      row.innerHTML =
+        '<div class="min-w-0 flex-1">' +
+          '<span class="font-black text-slate-800 text-[11px]">' + escHtmlV124(dName) + '</span>' +
+          '<span class="text-[10.5px] font-bold text-slate-500 ml-1.5">' + p.icon + ' ' + escHtmlV124(p.name) + '</span>' +
+        '</div>' +
+        '<button type="button" class="text-[10px] font-extrabold bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 px-1.5 py-0.5 rounded shrink-0">초기화</button>';
+      row.querySelector('button').onclick = function() { window.resetSingleUserSkinByAdminV124(k, dName); };
+      listEl.appendChild(row);
+    });
+  }
+
+  window.saveAsGlobalDefaultSkinV124 = async function() {
+    if (!isLeader || !draftSkinV124) return;
+    var cleanCfg = sanitizeSkinConfigV124(draftSkinV124);
+    themeStoreV124.globalPreset = cleanCfg;
+    themeStoreV124.updatedAt = Date.now();
+    saveThemeCacheLocalV124();
+    renderAdminPanelUIV124();
+    window.applyResolvedSkinV124();
+
+    if (typeof db !== 'undefined' && db) {
+      setCloudStatusLamp('saving');
+      try {
+        await db.collection('settings').doc('themeConfig').set({
+          globalPreset: cleanCfg,
+          updatedAt: Date.now()
+        }, { merge: true });
+        setCloudStatusLamp('connected');
+      } catch (err) { setCloudStatusLamp('disconnected'); }
+    }
+    var p = THEME_MAP_V124[cleanCfg.id] || THEME_PRESETS_V124[0];
+    await showCustomAlert('[' + p.icon + ' ' + p.name + ']\n교회 전체 기본 테마로 지정되었습니다!', '👑');
+  };
+
+  window.setGlobalSkinLockV124 = async function(isLocked) {
+    if (!isLeader) return;
+    themeStoreV124.lockGlobal = Boolean(isLocked);
+    themeStoreV124.updatedAt = Date.now();
+    saveThemeCacheLocalV124();
+    renderAdminPanelUIV124();
+    window.applyResolvedSkinV124();
+
+    if (typeof db !== 'undefined' && db) {
+      setCloudStatusLamp('saving');
+      try {
+        await db.collection('settings').doc('themeConfig').set({
+          lockGlobal: Boolean(isLocked),
+          updatedAt: Date.now()
+        }, { merge: true });
+        setCloudStatusLamp('connected');
+      } catch (err) { setCloudStatusLamp('disconnected'); }
+    }
+  };
+
+  window.resetSingleUserSkinByAdminV124 = async function(uKey, dispName) {
+    if (!isLeader) return;
+    var ok = await showCustomConfirm('[' + dispName + '] 님의 개인 스킨을 교회 기본값으로 초기화할까요?', '↺');
+    if (!ok) return;
+    delete themeStoreV124.userSkins[uKey];
+    if (themeStoreV124.userDisplayNames) delete themeStoreV124.userDisplayNames[uKey];
+    saveThemeCacheLocalV124();
+    renderAdminPanelUIV124();
+    window.applyResolvedSkinV124();
+
+    if (typeof db !== 'undefined' && db) {
+      try {
+        await db.collection('settings').doc('themeConfig').set({
+          userSkins: themeStoreV124.userSkins,
+          userDisplayNames: themeStoreV124.userDisplayNames,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {}
+    }
+  };
+
+  window.resetAllUsersSkinsByAdminV124 = async function() {
+    if (!isLeader) return;
+    var ok = await showCustomConfirm('모든 사용자의 개인 스킨 설정을 초기화하고 교회 기본 테마로 맞출까요?', '⚠️');
+    if (!ok) return;
+    themeStoreV124.userSkins = {};
+    themeStoreV124.userDisplayNames = {};
+    saveThemeCacheLocalV124();
+    renderAdminPanelUIV124();
+    window.applyResolvedSkinV124();
+
+    if (typeof db !== 'undefined' && db) {
+      try {
+        await db.collection('settings').doc('themeConfig').set({
+          globalPreset: themeStoreV124.globalPreset,
+          lockGlobal: themeStoreV124.lockGlobal,
+          userSkins: {},
+          userDisplayNames: {},
+          updatedAt: Date.now()
+        });
+      } catch (err) {}
+    }
+  };
+
+  // =========================================================================
+  // 7. Firestore 실시간 구독 & 로그인/초기화 Hook 연결
+  // =========================================================================
+  var isThemeRealtimeStartedV124 = false;
+  function startThemeCloudRealtimeV124() {
+    if (isThemeRealtimeStartedV124 || typeof db === 'undefined' || !db) return;
+    isThemeRealtimeStartedV124 = true;
+    try {
+      db.collection('settings').doc('themeConfig').onSnapshot(function(doc) {
+        if (!doc.exists) return;
+        var data = doc.data() || {};
+        if (data.globalPreset) themeStoreV124.globalPreset = sanitizeSkinConfigV124(data.globalPreset);
+        themeStoreV124.lockGlobal = Boolean(data.lockGlobal);
+        var nextSkins = {};
+        if (data.userSkins && typeof data.userSkins === 'object') {
+          Object.keys(data.userSkins).forEach(function(k) {
+            nextSkins[k] = sanitizeSkinConfigV124(data.userSkins[k]);
+          });
+        }
+        themeStoreV124.userSkins = nextSkins;
+        themeStoreV124.userDisplayNames = (data.userDisplayNames && typeof data.userDisplayNames === 'object') ? data.userDisplayNames : {};
+        themeStoreV124.updatedAt = Number(data.updatedAt || Date.now());
+        saveThemeCacheLocalV124();
+
+        var modal = document.getElementById('themeSkinModalV124');
+        var isModalOpen = Boolean(modal && !modal.classList.contains('hidden'));
+        if (!isModalOpen) {
+          window.applyResolvedSkinV124();
+        } else if (isLeader) {
+          renderAdminPanelUIV124();
+        }
+      }, function(err) {
+        console.warn('themeConfig 실시간 구독 경고:', err);
+      });
+    } catch (e) {}
+  }
+
+  // 기존 로그인 통과 함수에 테마 자동 동기화 연결 (원본 로직 100% 유지)
+  if (typeof unlockAppAndStart === 'function') {
+    var _origUnlockV124 = unlockAppAndStart;
+    unlockAppAndStart = function() {
+      _origUnlockV124();
+      mountThemePaletteButtonV124();
+      window.applyResolvedSkinV124();
+      startThemeCloudRealtimeV124();
+    };
+  }
+
+  // 페이지 로드 즉시 로컬캐시 0.00초 선적용 (깜박임 차단)
+  loadThemeCacheLocalV124();
+  window.applyResolvedSkinV124();
+  mountThemePaletteButtonV124();
+  startThemeCloudRealtimeV124();
+})();
+</script>
+<!-- ================= [패치 v12.4 통합 END] ================= -->
 </body></html>
