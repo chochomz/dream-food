@@ -161,13 +161,198 @@
   </script>
   <!-- ================= [패치 v11.2 HEAD END] ================= -->
 
-  <!-- ================= [패치 v12.19 HEAD EARLY BOOT START: 0ms 세션/테마 선적용] ================= -->
-  <style id="sejongEarlyBootStyleV1219">
+  <!-- ================= [패치 v12.20 HEAD EARLY BOOT START: 0ms Critical CSS + 세션/테마 선적용] ================= -->
+  <style id="sejongEarlyBootStyleV1220">
+    /* Tailwind CDN 로딩 전 0ms 숨김 보장 (뒤쪽 앱 본문/모달 비침 원천 차단) */
+    .hidden { display: none !important; }
     html.sejong-authed-boot #loginGateModal { display: none !important; }
     html.sejong-authed-boot #protectedAppContent { display: block !important; }
+
+    /* 0ms 단일 완결형 로그인창 Critical CSS (100% 불투명 + 상단고정 + 중첩 0%) */
+    #loginGateModal, #loginGateModal.kb-active-top {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 50 !important;
+      display: flex !important;
+      align-items: flex-start !important;
+      justify-content: center !important;
+      padding: max(22px, calc(env(safe-area-inset-top, 0px) + 16px)) 16px 16px !important;
+      background-color: var(--sk-bg, #f1f5f9) !important;
+      overflow-y: auto !important;
+      box-sizing: border-box !important;
+    }
+    #loginGateModal.hidden { display: none !important; }
+    #loginGateCard {
+      width: 100% !important;
+      max-width: 384px !important;
+      background-color: #ffffff !important;
+      border-radius: 24px !important;
+      padding: 28px !important;
+      border: 1.5px solid var(--sk-tray-border-soft, #e2e8f0) !important;
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.10), 0 8px 10px -6px rgba(15, 23, 42, 0.06) !important;
+      text-align: center !important;
+      box-sizing: border-box !important;
+      transform: none !important;
+      margin: 0 !important;
+      transition: none !important;
+    }
+    #loginBrandColV1220 {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding-top: 4px !important;
+    }
+    #loginBrandAlignWrap {
+      display: inline-flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      margin: 0 auto !important;
+    }
+    #loginTopLogoRow {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 10px !important;
+    }
+    #loginLogoBoxV1220 {
+      height: 44px !important;
+      padding: 0 6px !important;
+      border-radius: 12px !important;
+      border: 1px solid #cbd5e1 !important;
+      background-color: #ffffff !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      flex-shrink: 0 !important;
+      box-sizing: border-box !important;
+    }
+    #loginLogoBoxV1220 img {
+      height: 32px !important;
+      width: auto !important;
+      object-fit: contain !important;
+      display: block !important;
+    }
+    #loginTitleImgV1220 {
+      height: 44px !important;
+      width: auto !important;
+      object-fit: contain !important;
+      flex-shrink: 0 !important;
+      display: block !important;
+    }
+    #loginHeaderDivider {
+      width: 100% !important;
+      height: 1px !important;
+      background-color: #e2e8f0 !important;
+      margin-top: 16px !important;
+      margin-bottom: 16px !important;
+    }
+  #loginHelpBtn {
+      display: inline-flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      height: 36px !important;
+      padding: 0 7px !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 11px !important;
+      background-color: #f8fafc !important;
+      color: #334155 !important;
+      line-height: 1.05 !important;
+      text-decoration: none !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+      flex-shrink: 0 !important;
+      box-sizing: border-box !important;
+    }
+    #loginHelpBtn .q-mark { font-size: 10px !important; font-weight: 900 !important; color: #0d9488 !important; line-height: 1 !important; }
+    #loginHelpBtn .help-txt { font-size: 9.5px !important; font-weight: 800 !important; color: #475569 !important; white-space: nowrap !important; margin-top: 1px !important; }
+    #loginFieldsWrapV1220 {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 14px !important;
+      margin-top: 24px !important;
+      text-align: left !important;
+    }
+    .login-row-v90 {
+      display: flex !important;
+      align-items: center !important;
+      gap: 7px !important;
+      width: 100% !important;
+    }
+    .login-label-v90 {
+      font-size: 15px !important;
+      font-weight: 900 !important;
+      color: #1e293b !important;
+      width: 38px !important;
+      flex-shrink: 0 !important;
+      margin: 0 !important;
+      padding-left: 2px !important;
+      text-align: left !important;
+      white-space: nowrap !important;
+    }
+    #gateUserName, #gateAccessCode {
+      flex: 1 1 0% !important;
+      min-width: 0 !important;
+      width: 100% !important;
+      font-size: 16px !important;
+      font-weight: 700 !important;
+      color: #1e293b !important;
+      background-color: #ffffff !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 12px !important;
+      padding: 8px 14px !important;
+      box-sizing: border-box !important;
+      outline: none !important;
+      -webkit-text-size-adjust: 100% !important;
+      touch-action: manipulation !important;
+    }
+    #gateUserName:focus, #gateAccessCode:focus { border-color: #334155 !important; }
+    #rememberNameWrapV126 {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+      cursor: pointer !important;
+      user-select: none !important;
+      padding: 4px 2px !important;
+    }
+    #gateRememberNameChk {
+      width: 16px !important;
+      height: 16px !important;
+      accent-color: #1e3a8a !important;
+      cursor: pointer !important;
+      margin: 0 !important;
+      flex-shrink: 0 !important;
+    }
+    #rememberNameWrapV126 span {
+      font-size: 11.5px !important;
+      font-weight: 800 !important;
+      color: #475569 !important;
+      letter-spacing: -0.03em !important;
+      white-space: nowrap !important;
+    }
+    #loginSubmitBtnV1220 {
+      margin-top: 24px !important;
+      width: 100% !important;
+      border: none !important;
+      border-radius: 12px !important;
+      padding: 12px 16px !important;
+      font-size: 14px !important;
+      font-weight: 800 !important;
+      color: #ffffff !important;
+      background-color: #1e3a8a !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+      cursor: pointer !important;
+      box-sizing: border-box !important;
+    }
+    html[data-sk-active="1"][data-sk-classic="0"] #loginSubmitBtnV1220 {
+      background-color: var(--sk-tray-dark, #1e3a8a) !important;
+      color: var(--sk-tray-text, #ffffff) !important;
+    }
   </style>
-  <script id="sejongEarlyBootScriptV1219">
-    (function sejongEarlyBootV1219() {
+  <script id="sejongEarlyBootScriptV1220">
+    (function sejongEarlyBootV1220() {
       try {
         var SESSION_TTL_MS = 12 * 60 * 60 * 1000;
         var savedUser = sessionStorage.getItem("sejong_user") || "";
@@ -298,7 +483,9 @@
       } catch (e) {}
     })();
   </script>
-  <!-- ================= [패치 v12.19 HEAD EARLY BOOT END] ================= -->
+  <!-- ================= [패치 v12.20 HEAD EARLY BOOT END] ================= -->
+
+  
 
 
   <meta charset="UTF-8">
@@ -429,14 +616,14 @@
 </head>
 <body class="max-w-md mx-auto bg-white min-h-screen shadow-xl relative border-x border-slate-100">
 
-  <!-- [보안 게이트 v12.19] 단일 완성형 로그인 창 (구버전 중첩 제거) -->
-  <div id="loginGateModal" class="fixed inset-0 bg-slate-100/95 backdrop-blur-md z-50 flex items-start justify-center p-4 overflow-y-auto">
-    <div id="loginGateCard" class="bg-white rounded-3xl max-w-sm w-full p-7 shadow-xl border border-slate-200 text-center space-y-6">
-      <div class="flex flex-col items-center justify-center pt-1">
+  <!-- [보안 게이트 v12.20] 단일 완성형 로그인 창 (0ms Critical CSS 직결 + 이름 5글자 이상 차단) -->
+  <div id="loginGateModal">
+    <div id="loginGateCard">
+      <div id="loginBrandColV1220">
         <div id="loginBrandAlignWrap">
-          <div id="loginTopLogoRow" class="flex items-center justify-start gap-2.5">
-            <div class="h-11 px-1.5 rounded-xl border border-slate-300 bg-white shadow-2xs shrink-0 flex items-center justify-center"><img src="tlogo.png" alt="로고" class="h-8 w-auto object-contain"></div>
-            <img src="ttitle.png" alt="타이틀" class="h-11 w-auto object-contain shrink-0">
+          <div id="loginTopLogoRow">
+            <div id="loginLogoBoxV1220"><img src="tlogo.png" alt="로고"></div>
+            <img id="loginTitleImgV1220" src="ttitle.png" alt="타이틀">
           </div>
           <div id="loginHeaderDivider"></div>
           <div id="loginGateTitleBar">
@@ -449,10 +636,10 @@
         </div>
       </div>
 
-      <div class="space-y-3.5 text-left text-xs">
+      <div id="loginFieldsWrapV1220">
         <div class="login-row-v90">
           <label class="login-label-v90">이름</label>
-          <input id="gateUserName" type="text" autocomplete="off" style="font-size: 16px !important;" oninput="handleGateNameAutoAdvance(this, event)" oncompositionend="handleGateNameAutoAdvance(this, event, true)" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('gateAccessCode').focus();}" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3.5 py-2 font-bold text-slate-800 bg-white focus:outline-none focus:border-slate-700 transition">
+          <input id="gateUserName" type="text" maxlength="4" autocomplete="off" oninput="handleGateNameAutoAdvance(this, event)" oncompositionend="handleGateNameAutoAdvance(this, event, true)" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('gateAccessCode').focus();}">
           <label id="rememberNameWrapV126" title="이름 기억하기 (다음부터 코드만 입력)">
             <input type="checkbox" id="gateRememberNameChk">
             <span>기억하기</span>
@@ -460,11 +647,11 @@
         </div>
         <div class="login-row-v90">
           <label class="login-label-v90">코드</label>
-          <input id="gateAccessCode" type="password" inputmode="numeric" autocomplete="one-time-code" style="font-size: 16px !important;" oninput="handleGateCodeAutoSubmit(this)" onkeydown="if(event.key==='Enter'){event.preventDefault(); handleStrictLogin(false);}" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3.5 py-2 font-bold text-slate-800 bg-white focus:outline-none focus:border-slate-700 transition">
+          <input id="gateAccessCode" type="password" inputmode="numeric" autocomplete="one-time-code" oninput="handleGateCodeAutoSubmit(this)" onkeydown="if(event.key==='Enter'){event.preventDefault(); handleStrictLogin(false);}">
         </div>
       </div>
 
-      <button type="button" onclick="handleStrictLogin(false)" style="background-color: #1e3a8a;" class="w-full hover:opacity-95 text-white font-extrabold py-3 rounded-xl text-sm shadow-sm transition active:scale-95">
+      <button type="button" id="loginSubmitBtnV1220" onclick="handleStrictLogin(false)">
         들어가기
       </button>
     </div>
@@ -20691,55 +20878,7 @@ renderTray();
 
 <!-- ================= [패치 v12.6 통합 START: 로그인 상단고정·기억하기 + 드롭다운 불투명·자동닫힘] ================= -->
 <style id="sejongPatchStyleV126">
-  /* 1. 로그인 화면 상단 고정 (키보드 출현 시 점프·가림·코드창 오터치 원천 차단) */
-  #loginGateModal,
-  #loginGateModal.kb-active-top {
-    align-items: flex-start !important;
-    justify-content: center !important;
-    padding-top: max(22px, calc(env(safe-area-inset-top, 0px) + 16px)) !important;
-    padding-bottom: 16px !important;
-  }
-  #loginGateCard {
-    transform: none !important;
-    margin-top: 0 !important;
-    transition: none !important;
-  }
-  #gateUserName,
-  #gateAccessCode {
-    font-size: 16px !important;
-    -webkit-text-size-adjust: 100% !important;
-    touch-action: manipulation !important;
-  }
-
-  /* 2. 이름창 + [☑ 기억하기] 1열 깔끔 배치 */
-  #loginGateCard .login-row-v90 {
-    gap: 7px !important;
-  }
-  #rememberNameWrapV126 {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 4px !important;
-    flex-shrink: 0 !important;
-    white-space: nowrap !important;
-    cursor: pointer !important;
-    user-select: none !important;
-    padding: 4px 2px !important;
-  }
-  #gateRememberNameChk {
-    width: 16px !important;
-    height: 16px !important;
-    accent-color: #1e3a8a !important;
-    cursor: pointer !important;
-    margin: 0 !important;
-    flex-shrink: 0 !important;
-  }
-  #rememberNameWrapV126 span {
-    font-size: 11.5px !important;
-    font-weight: 800 !important;
-    color: #475569 !important;
-    letter-spacing: -0.03em !important;
-    white-space: nowrap !important;
-  }
+  /* (로그인 CSS는 <head> sejongEarlyBootStyleV1220로 단일 통합됨) */
 /* 3. 반찬등록/삭제/불러오기 드롭다운 & 결과공유 풀업 100% 불투명(Solid) 강제 고정 */
   #basketSlideDropdown,
   html[data-sk-active="1"] #basketSlideDropdown,
@@ -21537,7 +21676,7 @@ renderTray();
   html[data-sk-active="1"][data-sk-classic="1"] #archiveHintToastV125 {
     background: linear-gradient(135deg, #f472b6 0%, #db2777 100%) !important;
     color: #ffffff !important;
-    border: 1.5px solid #be185d !important;
+    border: 1.5px solid var(--sk-tray-deep, #be185d) !important;
     box-shadow: 0 8px 22px rgba(219, 39, 119, 0.30) !important;
     text-shadow: 0 1px 1.5px rgba(131, 24, 67, 0.45) !important;
   }
@@ -23833,68 +23972,11 @@ renderTray();
 </script>
 <!-- ================= [패치 v12.18 통합 END] ================= -->
 
-<!-- ================= [패치 v12.19 통합 START: 로그인단일화 + 0ms테마 + 풀다운구분선 + 카운트소형화 + 자동6칸식판SVG] ================= -->
-<style id="sejongPatchStyleV1219">
-  /* 1) 단일 로그인 화면 최종 스타일 (구버전 v9.0/v9.6/v10.2/v10.13 찌꺼기 대체) */
-  #loginBrandAlignWrap {
-    display: inline-flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    margin: 0 auto !important;
-  }
-  #loginTopLogoRow {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    gap: 10px !important;
-  }
-  #loginHeaderDivider {
-    width: 100% !important;
-    height: 1px !important;
-    background-color: #e2e8f0 !important;
-    margin-top: 16px !important;
-    margin-bottom: 16px !important;
-  }
-  #loginGateTitleBar {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 10px !important;
-    margin-top: 0 !important;
-    width: 100% !important;
-  }
-  #loginGateSystemTitle {
-    font-size: 17.5px !important;
-    font-weight: 900 !important;
-    color: #1e293b !important;
-    letter-spacing: -0.02em !important;
-    line-height: 1.2 !important;
-    white-space: nowrap !important;
-    text-align: left !important;
-  }
-  #loginHelpBtn {
-    display: inline-flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    height: 36px !important;
-    padding: 0 7px !important;
-    border: 1px solid #cbd5e1 !important;
-    border-radius: 11px !important;
-    background-color: #f8fafc !important;
-    color: #334155 !important;
-    line-height: 1.05 !important;
-    text-decoration: none !important;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.04) !important;
-    flex-shrink: 0 !important;
-    box-sizing: border-box !important;
-  }
-  #loginHelpBtn .q-mark { font-size: 10px !important; font-weight: 900 !important; color: #0d9488 !important; line-height: 1 !important; }
-  #loginHelpBtn .help-txt { font-size: 9.5px !important; font-weight: 800 !important; color: #475569 !important; white-space: nowrap !important; margin-top: 1px !important; }
-  .login-row-v90 { display: flex !important; align-items: center !important; gap: 7px !important; }
-  .login-label-v90 { font-size: 15px !important; font-weight: 900 !important; color: #1e293b !important; width: 38px !important; flex-shrink: 0 !important; margin-bottom: 0 !important; padding-left: 2px !important; text-align: left !important; white-space: nowrap !important; }
 
-  /* 2) 반찬바구니 풀다운 메뉴: 외곽 테두리색 = 내부 가로 구분선색 100% 통일 */
+
+<!-- ================= [패치 v12.20 통합 START: 이름4자제한 + 풀다운구분선 + 카운트소형화 + 자동6칸식판SVG] ================= -->
+<style id="sejongPatchStyleV1220">
+  /* 1) 반찬바구니 풀다운 메뉴: 외곽 테두리색 = 내부 가로 구분선색 100% 통일 */
   #basketSlideDropdown,
   html[data-sk-active="1"] #basketSlideDropdown,
   html[data-sk-active="1"][data-sk-classic="0"] #basketSlideDropdown {
@@ -23908,7 +23990,7 @@ renderTray();
     border-bottom: none !important;
   }
 
-  /* 3) 지난식단관리 "(2026년·00개)" 소형화: 긴 필터 선택 시에도 잘림 완전 방지 */
+  /* 2) 지난식단관리 "(2026년·00개)" 소형화: 긴 필터 선택 시에도 잘림 완전 방지 */
   #archiveRightControlGroup {
     max-width: none !important;
     flex-shrink: 0 !important;
@@ -23936,7 +24018,7 @@ renderTray();
     white-space: nowrap !important;
   }
 
-  /* 4) 지난식단관리 사진 미등록 카드: 자동 6칸 식판 SVG 프레임 (실물 사진과 1:1 동일 비율) */
+  /* 3) 지난식단관리 사진 미등록 카드: 자동 6칸 식판 SVG 프레임 (실물 사진과 1:1 동일 비율) */
   #archiveGrid > div[data-arch-id] > div.relative.h-28.v1219-has-auto-svg {
     background-color: #eef2f6 !important;
     padding: 20px 4px 4px 4px !important;
@@ -23963,7 +24045,6 @@ renderTray();
     height: 100% !important;
     display: block !important;
   }
-  /* 상세창 상단 사진 미등록 시 6칸 식판 SVG 표시 */
   #archiveModal > div > div.relative.bg-slate-100.v1219-modal-has-auto-svg {
     height: auto !important;
     min-height: 0 !important;
@@ -23990,36 +24071,58 @@ renderTray();
     top: 4px !important;
   }
 </style>
-<script id="sejongPatchScriptV1219">
-(function applyFinalPolishAndAutoTraySvgV1219() {
-  window.__SEJONG_APP_VERSION = "v12.19";
-  var REMEMBER_KEY_V1219 = "sejong_remember_name_v126";
+<script id="sejongPatchScriptV1220">
+(function applyFinalPolishAndNameLimitV1220() {
+  window.__SEJONG_APP_VERSION = "v12.20";
+  var REMEMBER_KEY_V1220 = "sejong_remember_name_v126";
+  var MAX_LOGIN_NAME_LEN_V1220 = 4; /* 5글자 이상 입력 차단 (최대 4글자) */
 
-  /* 1) 기억하기 체크박스 change 이벤트 보장 (단일 완성형 HTML 대응) */
-  (function bindRememberCheckboxV1219() {
+  /* 1) 로그인 이름 입력창 5글자 이상 차단 가드 (한글 IME 조합 안전 + 붙여넣기 대응) */
+  (function bindGateNameMax4GuardV1220() {
+    var nameEl = document.getElementById("gateUserName");
+    if (!nameEl || nameEl.dataset.v1220LenGuard) return;
+    nameEl.dataset.v1220LenGuard = "1";
+    nameEl.setAttribute("maxlength", String(MAX_LOGIN_NAME_LEN_V1220));
+
+    function clampNameLen(el) {
+      if (!el) return;
+      var v = String(el.value || "");
+      if (v.length > MAX_LOGIN_NAME_LEN_V1220) {
+        el.value = v.slice(0, MAX_LOGIN_NAME_LEN_V1220);
+      }
+    }
+
+    clampNameLen(nameEl);
+    nameEl.addEventListener("input", function() { clampNameLen(nameEl); }, true);
+    nameEl.addEventListener("compositionend", function() { clampNameLen(nameEl); }, true);
+    nameEl.addEventListener("paste", function() { setTimeout(function() { clampNameLen(nameEl); }, 0); }, true);
+  })();
+
+  /* 2) 기억하기 체크박스 change 이벤트 보장 (최대 4글자 저장) */
+  (function bindRememberCheckboxV1220() {
     var chk = document.getElementById("gateRememberNameChk");
     var nameEl = document.getElementById("gateUserName");
-    if (!chk || !nameEl || chk.dataset.v1219Bound) return;
-    chk.dataset.v1219Bound = "1";
+    if (!chk || !nameEl || chk.dataset.v1220Bound) return;
+    chk.dataset.v1220Bound = "1";
     chk.addEventListener("change", function() {
       try {
-        var cur = String(nameEl.value || "").trim().slice(0, 20);
-        if (chk.checked && cur) localStorage.setItem(REMEMBER_KEY_V1219, cur);
-        else if (!chk.checked) localStorage.removeItem(REMEMBER_KEY_V1219);
+        var cur = String(nameEl.value || "").trim().slice(0, MAX_LOGIN_NAME_LEN_V1220);
+        if (chk.checked && cur) localStorage.setItem(REMEMBER_KEY_V1220, cur);
+        else if (!chk.checked) localStorage.removeItem(REMEMBER_KEY_V1220);
       } catch (e) {}
     });
   })();
 
-  /* 2) 로그인 해제(로그아웃) 시 Early Boot 클래스 제거 보장 */
+  /* 3) 로그아웃 시 Early Boot 클래스 제거 보장 */
   if (typeof logoutUser === "function") {
-    var _origLogoutV1219 = logoutUser;
+    var _origLogoutV1220 = logoutUser;
     logoutUser = async function() {
       document.documentElement.classList.remove("sejong-authed-boot");
-      return await _origLogoutV1219.apply(this, arguments);
+      return await _origLogoutV1220.apply(this, arguments);
     };
   }
 
-  /* 3) 지난식단관리 사진 미등록 자동 6칸 스테인리스 식판 SVG 렌더러 (방식 1 + 방안 A) */
+  /* 4) 지난식단관리 사진 미등록 자동 6칸 스테인리스 식판 SVG 렌더러 (방식 1 + 방안 A) */
   function escXmlV1219(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -24060,7 +24163,6 @@ renderTray();
       return name ? { name: name, cat: cat } : null;
     }).filter(Boolean);
 
-    /* 하단 2칸(밥 / 국) + 상단 4칸(메인 / 어린이 / 일반 / 사이드) 자동 배치 */
     var riceText = "", soupText = "";
     var topSlots = [null, null, null, null];
     var overflowSides = [];
@@ -24087,7 +24189,6 @@ renderTray();
       }
     });
 
-    /* 남은 반찬을 비어 있는 상단 칸에 자동 배치 */
     var extraCount = 0;
     overflowSides.forEach(function(d) {
       var emptyIdx = topSlots.indexOf(null);
@@ -24122,7 +24223,6 @@ renderTray();
              bodyText + extraBadge;
     }).join("");
 
-    /* 하단 좌(밥) / 우(국) 큰 칸 */
     var riceLines = riceText ? splitMenuForSvgLinesV1219(riceText, 9) : [];
     var soupLines = soupText ? splitMenuForSvgLinesV1219(soupText, 9) : [];
     var riceBody = riceText
@@ -24152,7 +24252,6 @@ renderTray();
     "</svg>";
   };
 
-  /* 4) 지난식단관리 바둑판 카드: 사진 미등록 카드에 6칸 식판 SVG 자동 주입 */
   function injectAutoSixSlotSvgIntoArchiveGridV1219() {
     if (window.archiveViewModeV103 === "list") return;
     var grid = document.getElementById("archiveGrid");
@@ -24178,7 +24277,6 @@ renderTray();
     });
   }
 
-  /* 5) 지난식단 상세창 상단: 사진 미등록 시 6칸 식판 SVG 자동 표시 */
   function injectAutoSixSlotSvgIntoArchiveModalV1219(archId) {
     var modal = document.getElementById("archiveModal");
     if (!modal) return;
@@ -24219,5 +24317,5 @@ renderTray();
   injectAutoSixSlotSvgIntoArchiveGridV1219();
 })();
 </script>
-<!-- ================= [패치 v12.19 통합 END] ================= -->
+<!-- ================= [패치 v12.20 통합 END] ================= -->
 </body></html>
