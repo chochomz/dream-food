@@ -183,6 +183,32 @@
     html{scroll-behavior:auto}
     .pulse{animation:none}
   }
+
+  /* [v12.19 팀원 추천 모형 스타일 START] */
+  .s5{--c:#b45309; --m:#f59e0b; --l:#fffbeb; --r:rgba(245,158,11,.5)}
+  .rtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
+  .rtabs span{position:relative;text-align:center;font-size:clamp(9.5px,2.8vw,10.5px);font-weight:800;padding:4px 2px;border-radius:7px;border:1px solid #e2e8f0;background:#f8fafc;color:#64748b;white-space:nowrap}
+  .rtabs span.on{background:#ffe4e6;border-color:#fda4af;color:#1e293b}
+  .rbadge{position:absolute;top:-7px;right:-3px;min-width:15px;height:15px;padding:0 3px;border-radius:99px;background:#f59e0b;color:#fff;border:1.5px solid #fff;font-size:9px;font-weight:900;line-height:12px;font-style:normal;box-shadow:0 1px 3px rgba(180,83,9,.35)}
+  .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+  .rcard{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 5px 5px 7px;border-radius:9px;border:1.5px solid #e2e8f0;background:#fff;min-width:0}
+  .rcard.hi{border:2.5px solid #f59e0b;box-shadow:0 0 0 2px rgba(251,191,36,.28);background:linear-gradient(180deg,#fffbeb 0%,#fff 100%)}
+  .rcard .nm{min-width:0;flex:1}
+  .rcard .nm b{display:block;font-size:11px;font-weight:900;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rcard .nm small{display:block;font-size:9.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rcard .col{display:flex;flex-direction:column;gap:2.5px;flex:none}
+  .rcard .rp{font-size:8.5px;font-weight:900;padding:2px 4px;border-radius:4px;border:1px solid #fcd34d;background:#fffbeb;color:#b45309;text-align:center;white-space:nowrap;line-height:1.1}
+  .rcard .rp.on{background:#f59e0b;border-color:#d97706;color:#fff}
+  .rcard .ap{font-size:8.5px;font-weight:800;padding:2px 4px;border-radius:4px;border:1px solid #a7f3d0;background:#ecfdf5;color:#047857;text-align:center;white-space:nowrap;line-height:1.1}
+  .rpop{margin-top:8px;background:#fff;border:1.5px solid #cbd5e1;border-radius:11px;padding:8px 9px;text-align:center}
+  .rpop .rt{font-size:11.5px;font-weight:900;color:#1e293b;margin-bottom:5px}
+  .rpop .rq{display:flex;align-items:center;justify-content:center;gap:7px;font-size:11.5px;font-weight:800;color:#1e293b;white-space:nowrap}
+  .rpop .rchk{background:#f59e0b;color:#fff;border:1.5px solid #d97706;border-radius:7px;padding:2px 7px;font-size:10.5px;font-weight:900}
+  .rpop .rbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:170px;margin:7px auto 0}
+  .rpop .rbtns span{border-radius:7px;padding:4px 0;font-size:11px;font-weight:800}
+  .rpop .rbtns .yes{background:#1e3a8a;color:#fff}
+  .rpop .rbtns .no{background:#f1f5f9;border:1px solid #cbd5e1;color:#475569}
+  /* [v12.19 팀원 추천 모형 스타일 END] */
 </style>
 </head>
 <body>
@@ -356,11 +382,79 @@
       <p class="tip">💡 [결과 공유]를 누를 때 미체크 항목은 자동 정리돼요</p>
     </section>
 
+
+    <!-- [v12.19 팀원 추천 전용카드 START] -->
+    <div class="next"><span>팀원 추천 기능 ★</span></div>
+
+    <section class="step s5" id="s5">
+      <div class="sh">
+        <span class="num">★</span>
+        <h2>팀원 반찬 추천하기</h2>
+        <span class="tag">예정 주일</span>
+      </div>
+      <p class="sum">다음 주 먹고 싶은 반찬을 추천해요</p>
+      <ol class="acts">
+        <li><b>달력에서 '예정' 주일을 눌러요</b><em>예정 주일에만 추천 버튼이 나타나요</em></li>
+        <li><b>카드의 [☆추천]을 눌러 바로 추천!</b><em>한 번 더 누르면 추천이 취소돼요</em></li>
+        <li><b>메뉴를 눌러 [☆ 추천] ➔ [예]도 돼요</b><em>재료를 먼저 확인하고 추천할 수 있어요</em></li>
+        <li><b>탭 위 숫자를 누르면 추천자를 봐요</b><em>누가 어떤 반찬을 추천했는지 보여요</em></li>
+      </ol>
+      <div class="mock">
+        <span class="mk">화면 예시</span>
+        <div class="rtabs">
+          <span>밥/국<i class="rbadge">1</i></span>
+          <span class="on">반찬<i class="rbadge">2</i></span>
+          <span>어린이<i class="rbadge">1</i></span>
+          <span>일반/김치</span>
+          <span>사이드</span>
+        </div>
+        <div class="rgrid">
+          <div class="rcard hi">
+            <div class="nm"><b>돼지불고기</b><small>앞다리 40kg</small></div>
+            <div class="col"><span class="rp on pulse">★추천 2</span><span class="ap">＋담기</span></div>
+          </div>
+          <div class="rcard">
+            <div class="nm"><b>오징어볶음</b><small>오징어 25kg</small></div>
+            <div class="col"><span class="rp">☆추천</span><span class="ap">＋담기</span></div>
+          </div>
+        </div>
+        <p class="flow">메뉴를 눌러 재료를 보고 추천할 때 ▼</p>
+        <div class="rpop">
+          <div class="rt">[돼지불고기]</div>
+          <div class="rq"><span>식판에 올릴까요.?</span><span class="rchk">★ 추천</span></div>
+          <div class="rbtns"><span class="yes">예</span><span class="no">아니오</span></div>
+        </div>
+      </div>
+      <p class="tip">💡 황금 테두리가 추천 반찬 · 완료 후 리셋돼요</p>
+    </section>
+    <!-- [v12.19 팀원 추천 전용카드 END] -->
   </main>
 
   <!-- ============ 부가 기능 ============ -->
   <section class="more">
     <h3>🛠️ 알아두면 편리해요</h3>
+
+    <!-- [v12.19 팀원 부가기능 START] -->
+    <div class="tc">
+      <header><span class="ic">🎨</span><h4>내 화면 테마 · 글자크기</h4></header>
+      <ul>
+        <li>위쪽 팔레트(🎨) 버튼을 눌러요</li>
+        <li>성경·절기·식단·메뉴·과일 중 골라요</li>
+        <li>[내 설정]에서 글자크기도 키워요</li>
+        <li>[내 스킨 저장]을 누르면 끝!</li>
+      </ul>
+    </div>
+
+    <div class="tc">
+      <header><span class="ic">📅</span><h4>연도별 보기 · 이름 기억하기</h4></header>
+      <ul>
+        <li>로그인 시 [☑ 기억하기]를 체크해요</li>
+        <li>다음부터는 코드만 바로 입력해요</li>
+        <li>지난 식단 아래서 1년씩 이어봐요</li>
+        <li>검색하면 모든 연도에서 찾아줘요</li>
+      </ul>
+    </div>
+    <!-- [v12.19 팀원 부가기능 END] -->
 
     <div class="tc">
       <header><span class="ic">📸</span><h4>식판 사진 올리기</h4></header>
