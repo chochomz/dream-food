@@ -22634,4 +22634,916 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v12.14 통합 END] ================= -->
+
+<!-- ================= [패치 v12.15 통합 START: 팀장·팀원 반찬 추천 시스템] ================= -->
+<style id="sejongPatchStyleV1215">
+  /* 1) 반찬바구니 목록 상하 여유 확대 (2단 버튼 쾌적 표시) */
+  #basketList {
+    max-height: 244px !important;
+  }
+  /* 2) 카테고리 탭 우측 상단 추천 숫자(각주) 배지 */
+  #basketSection button[id^="tab-"] {
+    position: relative !important;
+    overflow: visible !important;
+  }
+  .v1215-tab-rec-badge {
+    position: absolute !important;
+    top: -6px !important;
+    right: -3px !important;
+    min-width: 16px !important;
+    height: 16px !important;
+    padding: 0 3.5px !important;
+    border-radius: 9999px !important;
+    background: #f59e0b !important;
+    color: #ffffff !important;
+    border: 1.5px solid #ffffff !important;
+    font-size: 9.5px !important;
+    font-weight: 900 !important;
+    line-height: 13px !important;
+    text-align: center !important;
+    box-shadow: 0 1px 4px rgba(180, 83, 9, 0.35) !important;
+    z-index: 15 !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .v1215-tab-rec-badge:active { transform: scale(0.9); }
+
+  /* 3) 반찬바구니 카드 우측 상(추천)/하(담기) 2단 스택 */
+  .v1215-dish-card {
+    display: flex !important;
+    align-items: stretch !important;
+    justify-content: space-between !important;
+    gap: 3px !important;
+    padding: 3px 4px 3px 6px !important;
+    border-radius: 0.5rem !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  .v1215-dish-main-btn {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 1px 0 !important;
+    text-align: left !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+  }
+  .v1215-dish-right-col {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 2.5px !important;
+    flex-shrink: 0 !important;
+  }
+  .v1215-rec-pill-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 1px !important;
+    font-size: 8.5px !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    padding: 2.5px 4px !important;
+    border-radius: 4px !important;
+    border: 1px solid #fcd34d !important;
+    background: #fffbeb !important;
+    color: #b45309 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    letter-spacing: -0.04em !important;
+  }
+  .v1215-rec-pill-btn.active {
+    background: #f59e0b !important;
+    border-color: #d97706 !important;
+    color: #ffffff !important;
+    box-shadow: 0 1px 2px rgba(217, 119, 6, 0.3) !important;
+  }
+  .v1215-rec-pill-btn:active { transform: scale(0.92); }
+  .v1215-add-pill-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 8.5px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    padding: 2.5px 4px !important;
+    border-radius: 4px !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    letter-spacing: -0.04em !important;
+  }
+  .v1215-add-pill-btn.in-tray {
+    color: #e11d48 !important;
+    background: #fff1f2 !important;
+    border: 1px solid #fecdd3 !important;
+  }
+  .v1215-add-pill-btn.not-in-tray {
+    color: #047857 !important;
+    background: #ecfdf5 !important;
+    border: 1px solid #a7f3d0 !important;
+  }
+
+  /* 4) 각주 숫자 터치 시 작은 추천자 목록 팝오버 */
+  #recCategoryPopoverV1215 {
+    position: fixed !important;
+    z-index: 85 !important;
+    width: 248px !important;
+    max-width: 84vw !important;
+    background: #ffffff !important;
+    border: 2px solid #f59e0b !important;
+    border-radius: 13px !important;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22) !important;
+    padding: 8px 10px !important;
+    font-size: 11px !important;
+    color: #0f172a !important;
+  }
+
+  /* 5) 확인창(식판에 올릴까요.?) 오른쪽 추천 체크 버튼 */
+  #confirmPromptRowV1215 {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+  }
+  #confirmRecToggleBtnV1215 {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 3px !important;
+    padding: 4px 8px !important;
+    border-radius: 8px !important;
+    border: 1.5px solid #fcd34d !important;
+    background: #fffbeb !important;
+    color: #b45309 !important;
+    font-size: 11.5px !important;
+    font-weight: 900 !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    transition: all 0.12s ease !important;
+  }
+  #confirmRecToggleBtnV1215.checked {
+    background: #f59e0b !important;
+    border-color: #d97706 !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(245, 158, 11, 0.35) !important;
+  }
+  #confirmRecToggleBtnV1215.hidden { display: none !important; }
+
+  /* 6) 팀장 로그인 시 추천 목록 자동 팝업 */
+  #leaderRecommendPopupV1215 {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 88 !important;
+    background: rgba(15, 23, 42, 0.55) !important;
+    backdrop-filter: blur(1px) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 12px !important;
+  }
+  #leaderRecommendPopupV1215.hidden { display: none !important; }
+  .v1215-leader-card {
+    width: 94vw !important;
+    max-width: 392px !important;
+    max-height: 82dvh !important;
+    background: #ffffff !important;
+    border: 3px solid #f59e0b !important;
+    border-radius: 20px !important;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  .v1215-leader-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding: 8px 9px !important;
+    background: #fffbeb !important;
+    border: 1px solid #fde68a !important;
+    border-radius: 11px !important;
+  }
+</style>
+
+<!-- 팀장 로그인 추천 목록 자동 팝업 -->
+<div id="leaderRecommendPopupV1215" class="hidden" onclick="if(event.target===this) closeLeaderRecPopupV1215()">
+  <div class="v1215-leader-card">
+    <div class="bg-amber-50 px-3.5 py-2.5 border-b border-amber-200 flex items-center justify-between gap-2 shrink-0">
+      <div class="min-w-0">
+        <h3 id="leaderRecTitleV1215" class="text-[13.5px] font-black text-amber-950 truncate">⭐ 팀원·팀장 메뉴 추천 목록</h3>
+        <p id="leaderRecDateSubV1215" class="text-[10.5px] font-extrabold text-amber-700 truncate"></p>
+      </div>
+      <button type="button" onclick="closeLeaderRecPopupV1215()" class="text-slate-400 hover:text-slate-700 font-bold px-1.5 py-0.5 text-sm">✕</button>
+    </div>
+    <div id="leaderRecListBodyV1215" class="p-2.5 space-y-1.5 overflow-y-auto overscroll-contain flex-1 bg-white"></div>
+    <div class="p-2.5 bg-slate-50 border-t border-slate-200 shrink-0">
+      <button type="button" onclick="closeLeaderRecPopupV1215()" style="background-color:#1e3a8a;" class="w-full hover:opacity-95 text-white font-extrabold py-2.5 rounded-xl text-xs transition active:scale-95">확인 (닫기)</button>
+    </div>
+  </div>
+</div>
+
+<!-- 카테고리 각주 숫자 터치 미니 추천자 목록 팝오버 -->
+<div id="recCategoryPopoverV1215" class="hidden"></div>
+
+<script id="sejongPatchScriptV1215">
+(function applyMenuRecommendationSystemV1215() {
+  window.__SEJONG_APP_VERSION = "v12.15";
+  var REC_STORAGE_KEY = "sejong_menu_recs_v1215";
+  var REC_ALLOWED_CATS = ["메인반찬", "어린이반찬", "일반/김치", "사이드메뉴"];
+  var CAT_SHORT_LABEL = { "메인반찬": "반찬", "어린이반찬": "어린이", "일반/김치": "일반/김치", "사이드메뉴": "사이드" };
+
+  var recStoreV1215 = { targetDate: "", byDate: {}, updatedAt: 0 };
+  var confirmRecCheckedV1215 = false;
+  var activeConfirmDishIdV1215 = null;
+  var activeConfirmModeV1215 = "add";
+  var recCloudSubStartedV1215 = false;
+  var autoOpenedTargetDateOnceV1215 = false;
+  var leaderPopupShownKeyV1215 = "";
+
+  function escV1215(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function loadRecLocalV1215() {
+    try {
+      var raw = localStorage.getItem(REC_STORAGE_KEY);
+      if (!raw) return;
+      var p = JSON.parse(raw);
+      if (p && typeof p === "object") {
+        recStoreV1215.targetDate = normalizeCompactDateStr(p.targetDate || "");
+        recStoreV1215.byDate = (p.byDate && typeof p.byDate === "object") ? p.byDate : {};
+        recStoreV1215.updatedAt = Number(p.updatedAt || 0);
+      }
+    } catch (e) {}
+  }
+  function saveRecLocalV1215() {
+    try { localStorage.setItem(REC_STORAGE_KEY, JSON.stringify(recStoreV1215)); } catch (e) {}
+  }
+  loadRecLocalV1215();
+
+  function getTodayDateStrV1215() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function formatShortRecDateV1215(iso) {
+    var s = String(iso || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.slice(2).replace(/-/g, ".");
+    return s || "-";
+  }
+
+  function parseSundayMsV1215(dateStr) {
+    var m = String(dateStr || "").match(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
+    if (!m) return 0;
+    var d = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
+
+  function getActiveCleanDateV1215() {
+    var el = document.getElementById("currentDate");
+    return normalizeCompactDateStr((el && el.value) ? el.value : getCurrentWeekSundayString());
+  }
+
+  function getCurrentUserMetaV1215() {
+    var uName = (typeof currentUser !== "undefined" && currentUser) ? String(currentUser).trim() : (sessionStorage.getItem("sejong_user") || "");
+    var leaderFlag = (typeof isLeader !== "undefined") ? Boolean(isLeader) : (sessionStorage.getItem("sejong_leader") === "1");
+    var pos = (typeof window.resolveUserPositionV1214 === "function")
+      ? window.resolveUserPositionV1214(uName, leaderFlag)
+      : (sessionStorage.getItem("sejong_position") || (leaderFlag ? "팀장" : "성도"));
+    return { name: uName, pos: pos, isLeader: leaderFlag };
+  }
+
+  // [핵심] 해당 날짜가 미확정 + 오늘 주일 이상일 때만 추천 기능 활성화 (식단 확정 시 자동 숨김!)
+  window.isRecommendActiveForDateV1215 = function(dateStr) {
+    var clean = normalizeCompactDateStr(dateStr || getActiveCleanDateV1215());
+    if (!clean) return false;
+    if (typeof window.isDateConfirmedOnCalendarV106 === "function" && window.isDateConfirmedOnCalendarV106(clean)) {
+      return false;
+    }
+    var targetMs = parseSundayMsV1215(clean);
+    var todaySunMs = parseSundayMsV1215(getCurrentWeekSundayString());
+    if (targetMs > 0 && todaySunMs > 0 && targetMs < todaySunMs) {
+      return false;
+    }
+    return true;
+  };
+
+  function getRecItemsForDateV1215(cleanDate) {
+    var bucket = recStoreV1215.byDate && recStoreV1215.byDate[cleanDate];
+    return (bucket && Array.isArray(bucket.items)) ? bucket.items : [];
+  }
+
+  function isDishRecByMeV1215(cleanDate, dishId) {
+    var me = getCurrentUserMetaV1215();
+    if (!me.name) return false;
+    return getRecItemsForDateV1215(cleanDate).some(function(it) {
+      return it && String(it.dishId) === String(dishId) && String(it.userName) === me.name;
+    });
+  }
+
+  async function pushRecStoreToCloudV1215() {
+    recStoreV1215.updatedAt = Date.now();
+    saveRecLocalV1215();
+    if (typeof db === "undefined" || !db) return;
+    if (typeof setCloudStatusLamp === "function") setCloudStatusLamp("saving");
+    try {
+      if (typeof window.ensureFirebaseAuthReadyV1212 === "function") {
+        await window.ensureFirebaseAuthReadyV1212();
+      }
+      await db.collection("settings").doc("menuRecommendations").set({
+        targetDate: recStoreV1215.targetDate || "",
+        byDate: JSON.parse(JSON.stringify(recStoreV1215.byDate || {})),
+        updatedAt: recStoreV1215.updatedAt
+      }, { merge: true });
+      if (typeof setCloudStatusLamp === "function") setCloudStatusLamp("connected");
+    } catch (e) {
+      console.warn("menuRecommendations 저장 오류:", e);
+      if (typeof setCloudStatusLamp === "function") setCloudStatusLamp("disconnected");
+    }
+  }
+
+  // 추천 토글 / 강제 추가 엔진 (mode: "toggle" | "add")
+  window.toggleDishRecommendV1215 = async function(dishId, forceMode) {
+    var cleanDate = getActiveCleanDateV1215();
+    if (!window.isRecommendActiveForDateV1215(cleanDate)) {
+      await showCustomAlert("식단이 이미 확정되어 추천할 수 없습니다.", "😊");
+      return false;
+    }
+    var dish = (masterBasket || []).find(function(d) { return d && String(d.id) === String(dishId); });
+    if (!dish || REC_ALLOWED_CATS.indexOf(dish.cat) === -1) return false;
+    var me = getCurrentUserMetaV1215();
+    if (!me.name) return false;
+
+    if (!recStoreV1215.byDate[cleanDate]) recStoreV1215.byDate[cleanDate] = { items: [] };
+    var items = recStoreV1215.byDate[cleanDate].items.slice();
+    var existIdx = items.findIndex(function(it) {
+      return it && String(it.dishId) === String(dish.id) && String(it.userName) === me.name;
+    });
+
+    var nowRecommended = false;
+    if (existIdx >= 0) {
+      if (forceMode === "add") {
+        items[existIdx].dishName = dish.name;
+        items[existIdx].cat = dish.cat;
+        items[existIdx].userPos = me.pos;
+        items[existIdx].recDate = getTodayDateStrV1215();
+        items[existIdx].ts = Date.now();
+        nowRecommended = true;
+      } else {
+        items.splice(existIdx, 1);
+        nowRecommended = false;
+      }
+    } else {
+      items.unshift({
+        dishId: String(dish.id),
+        dishName: String(dish.name || "").trim(),
+        cat: dish.cat,
+        userName: me.name,
+        userPos: me.pos,
+        recDate: getTodayDateStrV1215(),
+        ts: Date.now()
+      });
+      nowRecommended = true;
+    }
+
+    recStoreV1215.byDate[cleanDate] = { items: items };
+    renderBasket();
+    await pushRecStoreToCloudV1215();
+    return nowRecommended;
+  };
+
+  // =========================================================================
+  // [파트 2] 카테고리 탭 각주 숫자 + 터치 시 추천자 미니 목록 팝오버
+  // =========================================================================
+  window.closeRecCategoryPopoverV1215 = function() {
+    var pop = document.getElementById("recCategoryPopoverV1215");
+    if (pop) pop.classList.add("hidden");
+  };
+
+  window.openRecCategoryPopoverV1215 = function(catKey, anchorEl, evt) {
+    if (evt) { evt.stopPropagation(); evt.preventDefault(); }
+    var pop = document.getElementById("recCategoryPopoverV1215");
+    if (!pop) return;
+    if (!pop.classList.contains("hidden") && pop.dataset.activeCat === catKey) {
+      pop.classList.add("hidden");
+      return;
+    }
+    var cleanDate = getActiveCleanDateV1215();
+    var catItems = getRecItemsForDateV1215(cleanDate).filter(function(it) { return it && it.cat === catKey; });
+    if (catItems.length === 0) { pop.classList.add("hidden"); return; }
+
+    // 반찬별로 추천자 묶기
+    var grouped = {};
+    var order = [];
+    catItems.forEach(function(it) {
+      var key = String(it.dishId || it.dishName);
+      if (!grouped[key]) {
+        var liveDish = (masterBasket || []).find(function(d) { return d && String(d.id) === String(it.dishId); });
+        grouped[key] = { name: liveDish ? liveDish.name : it.dishName, users: [] };
+        order.push(key);
+      }
+      var uDisp = it.userName + (it.userPos ? (" " + it.userPos) : "");
+      if (grouped[key].users.indexOf(uDisp) === -1) grouped[key].users.push(uDisp);
+    });
+
+    var rowsHtml = order.map(function(k) {
+      var g = grouped[k];
+      return '<div class="py-1 border-b border-amber-100 last:border-b-0">' +
+        '<div class="font-black text-amber-900 truncate">★ ' + escV1215(g.name) + "</div>" +
+        '<div class="text-[10.5px] font-bold text-slate-600 pl-3 leading-snug">' + escV1215(g.users.join(", ")) + "</div>" +
+      "</div>";
+    }).join("");
+
+    pop.dataset.activeCat = catKey;
+    pop.innerHTML =
+      '<div class="flex items-center justify-between pb-1 mb-1 border-b border-amber-200">' +
+        '<span class="font-black text-amber-950 text-[11.5px]">⭐ ' + escV1215(CAT_SHORT_LABEL[catKey] || catKey) + " 추천 (" + catItems.length + ")</span>" +
+        '<button type="button" onclick="closeRecCategoryPopoverV1215()" class="text-slate-400 font-bold px-1">✕</button>' +
+      "</div>" +
+      '<div class="max-h-40 overflow-y-auto">' + rowsHtml + "</div>";
+
+    pop.classList.remove("hidden");
+    if (anchorEl) {
+      var rect = anchorEl.getBoundingClientRect();
+      var popW = pop.offsetWidth || 248;
+      var leftPos = Math.max(10, Math.min(window.innerWidth - popW - 10, rect.left + rect.width / 2 - popW / 2));
+      pop.style.left = Math.round(leftPos) + "px";
+      pop.style.top = Math.round(rect.bottom + 6) + "px";
+    }
+  };
+
+  document.addEventListener("pointerdown", function(e) {
+    var pop = document.getElementById("recCategoryPopoverV1215");
+    if (!pop || pop.classList.contains("hidden")) return;
+    if (pop.contains(e.target)) return;
+    if (e.target && e.target.closest && e.target.closest(".v1215-tab-rec-badge")) return;
+    pop.classList.add("hidden");
+  }, { passive: true });
+
+  function renderCategoryRecBadgesV1215() {
+    var cleanDate = getActiveCleanDateV1215();
+    var isRecActive = window.isRecommendActiveForDateV1215(cleanDate);
+    var items = isRecActive ? getRecItemsForDateV1215(cleanDate) : [];
+
+    REC_ALLOWED_CATS.forEach(function(cat) {
+      var tabBtn = document.getElementById("tab-" + cat);
+      if (!tabBtn) return;
+      var oldBadge = tabBtn.querySelector(".v1215-tab-rec-badge");
+      if (oldBadge) oldBadge.remove();
+      if (!isRecActive) return;
+
+      var cnt = items.filter(function(it) { return it && it.cat === cat; }).length;
+      if (cnt <= 0) return;
+
+      var badge = document.createElement("span");
+      badge.className = "v1215-tab-rec-badge";
+      badge.textContent = String(cnt);
+      badge.title = "추천한 사람 보기";
+      badge.onclick = function(ev) {
+        window.openRecCategoryPopoverV1215(cat, tabBtn, ev);
+      };
+      tabBtn.appendChild(badge);
+    });
+  }
+
+  // =========================================================================
+  // [파트 3] 반찬 바구니 카드 2단(상:추천 토글 / 하:담기) 렌더링 (밥/국 제외)
+  // =========================================================================
+  var _origRenderBasketV1215 = renderBasket;
+  renderBasket = function() {
+    if (_origRenderBasketV1215) _origRenderBasketV1215.apply(this, arguments);
+    renderCategoryRecBadgesV1215();
+
+    if (typeof isBasketDeleteMode !== "undefined" && isBasketDeleteMode) return;
+    var cleanDate = getActiveCleanDateV1215();
+    if (!window.isRecommendActiveForDateV1215(cleanDate)) return;
+
+    var listEl = document.getElementById("basketList");
+    if (!listEl) return;
+
+    var searchEl = document.getElementById("basketSearch");
+    var rawQ = searchEl ? String(searchEl.value || "").trim() : "";
+    var query = rawQ.length >= 2 ? rawQ : "";
+    var filtered = query
+      ? (masterBasket || []).filter(function(d) {
+          if (!d) return false;
+          var ingJoined = (d.ingredients || []).map(function(i) { return (i.name || "") + " " + (i.qty || ""); }).join(" ");
+          return (d.name && d.name.indexOf(query) !== -1) || (d.remark && d.remark.indexOf(query) !== -1) ||
+                 (d.note && d.note.indexOf(query) !== -1) || (ingJoined.indexOf(query) !== -1);
+        })
+      : (masterBasket || []).filter(function(d) { return d && d.cat === currentCat; });
+
+    var recItemsNow = getRecItemsForDateV1215(cleanDate);
+    var origChildren = Array.from(listEl.children);
+    if (origChildren.length !== filtered.length) return;
+
+    filtered.forEach(function(dish, idx) {
+      if (!dish || REC_ALLOWED_CATS.indexOf(dish.cat) === -1) return; // 밥/국 제외!
+      var oldBtn = origChildren[idx];
+      if (!oldBtn) return;
+
+      var inTray = (currentTrayIds || []).includes(dish.id);
+      var isEditedHi = window.highlightedBasketDishIdV111 && String(dish.id) === String(window.highlightedBasketDishIdV111);
+      var catBadgeStyle = (typeof catStyles !== "undefined" && catStyles[dish.cat]) ? catStyles[dish.cat].badge : "bg-white text-slate-700 border-slate-200";
+      var isMyRec = isDishRecByMeV1215(cleanDate, dish.id);
+      var dishRecCnt = recItemsNow.filter(function(it) { return it && String(it.dishId) === String(dish.id); }).length;
+
+      var nameHtml = (typeof highlightTextWithYellow === "function") ? highlightTextWithYellow(dish.name || "", query) : escV1215(dish.name || "");
+      var summaryRaw = (typeof window.getFirstIngredientSummaryV11 === "function") ? window.getFirstIngredientSummaryV11(dish) : (dish.kg || "");
+      var summaryHtml = (typeof highlightTextWithYellow === "function") ? highlightTextWithYellow(summaryRaw, query) : escV1215(summaryRaw);
+
+      var cardDiv = document.createElement("div");
+      cardDiv.className = "v1215-dish-card " + catBadgeStyle + (inTray ? " border-2 border-slate-400 text-slate-900 font-extrabold" : " border hover:border-slate-300 text-slate-700 font-medium") + (isEditedHi ? " v111-basket-edited-highlight" : "");
+
+      var mainBtn = document.createElement("button");
+      mainBtn.type = "button";
+      mainBtn.className = "v1215-dish-main-btn";
+      mainBtn.innerHTML =
+        '<p class="truncate text-[11.5px] leading-tight">' + nameHtml + "</p>" +
+        '<p class="text-[9.5px] text-slate-500 font-normal truncate leading-tight">' + summaryHtml + "</p>";
+      mainBtn.onclick = function() { toggleDishInTray(dish.id); };
+
+      var rightCol = document.createElement("div");
+      rightCol.className = "v1215-dish-right-col";
+
+      // 상단: ☆추천 / ★추천 토글 버튼
+      var recBtn = document.createElement("button");
+      recBtn.type = "button";
+      recBtn.className = "v1215-rec-pill-btn" + (isMyRec ? " active" : "");
+      recBtn.textContent = (isMyRec ? "★추천" : "☆추천") + (dishRecCnt > 0 ? (" " + dishRecCnt) : "");
+      recBtn.onclick = function(ev) {
+        ev.stopPropagation();
+        window.toggleDishRecommendV1215(dish.id, "toggle");
+      };
+
+      // 하단: ＋담기 / －제외 버튼
+      var addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "v1215-add-pill-btn " + (inTray ? "in-tray" : "not-in-tray");
+      addBtn.textContent = inTray ? "－제외" : "＋담기";
+      addBtn.onclick = function(ev) {
+        ev.stopPropagation();
+        toggleDishInTray(dish.id);
+      };
+
+      rightCol.appendChild(recBtn);
+      rightCol.appendChild(addBtn);
+      cardDiv.appendChild(mainBtn);
+      cardDiv.appendChild(rightCol);
+
+      listEl.replaceChild(cardDiv, oldBtn);
+    });
+  };
+
+  // =========================================================================
+  // [파트 4] 확인창(식판에 올릴까요.?) 오른쪽 [☆ 추천] 체크 & 권한별 [예] 실행
+  // =========================================================================
+  function ensureConfirmRecToggleUiV1215(dishId, mode) {
+    var modal = document.getElementById("removeTrayConfirmModal");
+    if (!modal) return;
+    var promptEl = document.getElementById("removeTrayPromptText");
+    if (!promptEl) {
+      var ps = modal.querySelectorAll("p");
+      if (ps.length >= 2) { promptEl = ps[1]; promptEl.id = "removeTrayPromptText"; }
+    }
+    if (!promptEl) return;
+
+    var rowWrap = document.getElementById("confirmPromptRowV1215");
+    if (!rowWrap) {
+      rowWrap = document.createElement("div");
+      rowWrap.id = "confirmPromptRowV1215";
+      promptEl.parentNode.insertBefore(rowWrap, promptEl);
+      rowWrap.appendChild(promptEl);
+
+      var recToggle = document.createElement("button");
+      recToggle.type = "button";
+      recToggle.id = "confirmRecToggleBtnV1215";
+      recToggle.onclick = function(e) {
+        e.stopPropagation();
+        confirmRecCheckedV1215 = !confirmRecCheckedV1215;
+        updateConfirmRecBtnStyleV1215();
+      };
+      rowWrap.appendChild(recToggle);
+    }
+
+    var btn = document.getElementById("confirmRecToggleBtnV1215");
+    if (!btn) return;
+
+    var cleanDate = getActiveCleanDateV1215();
+    var dish = (masterBasket || []).find(function(d) { return d && String(d.id) === String(dishId); });
+    var canRecommend = Boolean(
+      mode === "add" &&
+      dish && REC_ALLOWED_CATS.indexOf(dish.cat) !== -1 &&
+      window.isRecommendActiveForDateV1215(cleanDate)
+    );
+
+    if (canRecommend) {
+      confirmRecCheckedV1215 = isDishRecByMeV1215(cleanDate, dishId);
+      btn.classList.remove("hidden");
+      updateConfirmRecBtnStyleV1215();
+    } else {
+      confirmRecCheckedV1215 = false;
+      btn.classList.add("hidden");
+    }
+  }
+
+  function updateConfirmRecBtnStyleV1215() {
+    var btn = document.getElementById("confirmRecToggleBtnV1215");
+    if (!btn) return;
+    if (confirmRecCheckedV1215) {
+      btn.classList.add("checked");
+      btn.textContent = "★ 추천";
+    } else {
+      btn.classList.remove("checked");
+      btn.textContent = "☆ 추천";
+    }
+  }
+
+  var _prevReqAddV1215 = window.requestAddToTrayV101;
+  window.requestAddToTrayV101 = function(id) {
+    activeConfirmDishIdV1215 = id;
+    activeConfirmModeV1215 = "add";
+    if (_prevReqAddV1215) _prevReqAddV1215(id);
+    ensureConfirmRecToggleUiV1215(id, "add");
+  };
+
+  var _prevReqRemV1215 = window.requestRemoveFromTray;
+  window.requestRemoveFromTray = function(id) {
+    activeConfirmDishIdV1215 = id;
+    activeConfirmModeV1215 = "remove";
+    if (_prevReqRemV1215) _prevReqRemV1215(id);
+    ensureConfirmRecToggleUiV1215(id, "remove");
+  };
+
+  var _prevConfirmTrayV1215 = window.confirmRemoveFromTray;
+  window.confirmRemoveFromTray = async function(isYes) {
+    var recBtn = document.getElementById("confirmRecToggleBtnV1215");
+    var recVisible = Boolean(recBtn && !recBtn.classList.contains("hidden"));
+    var wasRecChecked = Boolean(recVisible && confirmRecCheckedV1215);
+    var targetId = activeConfirmDishIdV1215 || pendingRemoveDishId;
+    var mode = activeConfirmModeV1215;
+
+    if (isYes && mode === "add" && targetId && recVisible) {
+      if (isLeader) {
+        // 팀장: 추천 체크 시 추천 저장 + 식판 등록 두 가지 모두 실행
+        if (wasRecChecked) {
+          await window.toggleDishRecommendV1215(targetId, "add");
+        }
+        if (_prevConfirmTrayV1215) return await _prevConfirmTrayV1215(true);
+        return;
+      } else {
+        // 팀원: 추천 체크 시에만 추천 저장, 미체크 시 기존 권한 메시지 표시
+        if (wasRecChecked) {
+          var modal = document.getElementById("removeTrayConfirmModal");
+          if (modal) modal.classList.add("hidden");
+          await window.toggleDishRecommendV1215(targetId, "add");
+          var dObj = (masterBasket || []).find(function(d) { return d && String(d.id) === String(targetId); });
+          await showCustomAlert("[" + (dObj ? dObj.name : "선택 메뉴") + "] 추천이 등록되었습니다!", "⭐");
+          return;
+        }
+      }
+    }
+    if (_prevConfirmTrayV1215) return await _prevConfirmTrayV1215(isYes);
+  };
+
+  // =========================================================================
+  // [파트 5] 식단 확정 시 추천버튼 숨김 & 팀장이 예정일자를 앞으로 변경 시 추천 연동
+  // =========================================================================
+  var _prevHandleDateChgV1215 = handleDateDropdownChange;
+  handleDateDropdownChange = async function(selectedDateStr) {
+    if (_prevHandleDateChgV1215) await _prevHandleDateChgV1215(selectedDateStr);
+    var clean = normalizeCompactDateStr(selectedDateStr || getActiveCleanDateV1215());
+    if (typeof isLeader !== "undefined" && isLeader && window.isRecommendActiveForDateV1215(clean)) {
+      if (recStoreV1215.targetDate !== clean) {
+        recStoreV1215.targetDate = clean;
+        pushRecStoreToCloudV1215();
+      }
+    }
+    renderBasket();
+  };
+
+  // 팀원이 달력에서 팀장이 열어둔 미래 예정일자(targetDate)를 선택할 수 있도록 허용
+  var _prevSelectCalWeekV1215 = selectCalendarWeekDate;
+  selectCalendarWeekDate = async function(sundayStr) {
+    var clean = normalizeCompactDateStr(sundayStr);
+    if (!isLeader && recStoreV1215.targetDate && clean === recStoreV1215.targetDate && window.isRecommendActiveForDateV1215(clean)) {
+      var plan = (typeof weeklyPlanMap !== "undefined" && weeklyPlanMap) ? (weeklyPlanMap[clean] || weeklyPlanMap[sundayStr]) : null;
+      currentTrayIds = (plan && Array.isArray(plan.trayIds)) ? plan.trayIds.slice() : [];
+      currentSavedPhotoIds = (plan && Array.isArray(plan.photoIds)) ? plan.photoIds.slice() : [];
+      currentSavedPhotoId = (plan && plan.photoId) ? plan.photoId : "default_4";
+      populateDateDropdownOptions(clean);
+      renderTray();
+      renderBasket();
+      closeCustomCalendarModal();
+      return;
+    }
+    if (_prevSelectCalWeekV1215) return await _prevSelectCalWeekV1215(sundayStr);
+  };
+
+  // 식단 확정 실행 시 해당 날짜의 추천 기능 즉시 숨김 + targetDate 정리
+  var _prevExecDialV1215 = executeDialConfirmSave;
+  executeDialConfirmSave = async function() {
+    var targetConfirmDate = normalizeCompactDateStr(dialSelectedDateStr || getActiveCleanDateV1215());
+    if (_prevExecDialV1215) await _prevExecDialV1215();
+    if (isLeader && recStoreV1215.targetDate === targetConfirmDate) {
+      recStoreV1215.targetDate = "";
+      pushRecStoreToCloudV1215();
+    }
+    renderBasket();
+  };
+
+  // 이번 주가 확정되어 있고 팀장이 미래 미확정 예정일자를 지정해 둔 경우 자동 이동(1회)
+  function maybeSwitchToOpenTargetDateV1215() {
+    if (autoOpenedTargetDateOnceV1215) return;
+    var tDate = recStoreV1215.targetDate;
+    if (!tDate || !window.isRecommendActiveForDateV1215(tDate)) return;
+    var curDate = getActiveCleanDateV1215();
+    if (curDate === tDate) { autoOpenedTargetDateOnceV1215 = true; return; }
+    if (!window.isRecommendActiveForDateV1215(curDate)) {
+      autoOpenedTargetDateOnceV1215 = true;
+      var plan = (typeof weeklyPlanMap !== "undefined" && weeklyPlanMap) ? weeklyPlanMap[tDate] : null;
+      currentTrayIds = (plan && Array.isArray(plan.trayIds)) ? plan.trayIds.slice() : [];
+      currentSavedPhotoIds = (plan && Array.isArray(plan.photoIds)) ? plan.photoIds.slice() : [];
+      currentSavedPhotoId = (plan && plan.photoId) ? plan.photoId : "default_4";
+      populateDateDropdownOptions(tDate);
+      renderTray();
+      renderBasket();
+    }
+  }
+
+  // =========================================================================
+  // [파트 6] 팀장 로그인 시 추천 목록 자동 팝업 + 항목별 [담기] 원클릭
+  // =========================================================================
+  function findBestActiveRecDateV1215() {
+    var cur = getActiveCleanDateV1215();
+    if (window.isRecommendActiveForDateV1215(cur) && getRecItemsForDateV1215(cur).length > 0) return cur;
+    if (recStoreV1215.targetDate && window.isRecommendActiveForDateV1215(recStoreV1215.targetDate) && getRecItemsForDateV1215(recStoreV1215.targetDate).length > 0) {
+      return recStoreV1215.targetDate;
+    }
+    var dates = Object.keys(recStoreV1215.byDate || {}).filter(function(d) {
+      return window.isRecommendActiveForDateV1215(d) && getRecItemsForDateV1215(d).length > 0;
+    }).sort(function(a, b) { return parseSundayMsV1215(b) - parseSundayMsV1215(a); });
+    return dates[0] || "";
+  }
+
+  window.renderLeaderRecPopupBodyV1215 = function(targetDate) {
+    var bodyEl = document.getElementById("leaderRecListBodyV1215");
+    var titleEl = document.getElementById("leaderRecTitleV1215");
+    var subEl = document.getElementById("leaderRecDateSubV1215");
+    if (!bodyEl) return;
+    var items = getRecItemsForDateV1215(targetDate);
+    if (titleEl) titleEl.textContent = "⭐ 팀원·팀장 메뉴 추천 목록 (" + items.length + "건)";
+    if (subEl) subEl.textContent = "예정 일자: " + targetDate;
+    bodyEl.innerHTML = "";
+
+    var activeDateNow = getActiveCleanDateV1215();
+    var targetTrayIds = (activeDateNow === targetDate)
+      ? (currentTrayIds || [])
+      : ((weeklyPlanMap && weeklyPlanMap[targetDate] && Array.isArray(weeklyPlanMap[targetDate].trayIds)) ? weeklyPlanMap[targetDate].trayIds : []);
+
+    items.forEach(function(it, idx) {
+      var liveDish = (masterBasket || []).find(function(d) { return d && String(d.id) === String(it.dishId); });
+      var dishName = liveDish ? liveDish.name : (it.dishName || "메뉴");
+      var catShort = CAT_SHORT_LABEL[it.cat] || it.cat || "";
+      var userLabel = String(it.userName || "") + (it.userPos ? (" " + it.userPos) : "");
+      var inTray = liveDish && targetTrayIds.indexOf(liveDish.id) !== -1;
+
+      var row = document.createElement("div");
+      row.className = "v1215-leader-row";
+
+      var leftBox = document.createElement("div");
+      leftBox.className = "min-w-0 flex-1 space-y-0.5";
+      leftBox.innerHTML =
+        '<div class="text-[12px] font-black text-slate-900 leading-snug break-keep">' +
+          (idx + 1) + ". " + escV1215(userLabel) + ' <span class="text-slate-400 font-bold">-</span> ' +
+          '<span class="text-amber-800">[' + escV1215(catShort) + "] " + escV1215(dishName) + "</span>" +
+        "</div>" +
+        '<div class="text-[10.5px] font-bold text-slate-500">추천일자: ' + escV1215(formatShortRecDateV1215(it.recDate)) + "</div>";
+
+      var addBtn = document.createElement("button");
+      addBtn.type = "button";
+      if (!liveDish) {
+        addBtn.className = "px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-400 border border-slate-200 shrink-0";
+        addBtn.textContent = "없음";
+        addBtn.disabled = true;
+      } else if (inTray) {
+        addBtn.className = "px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0 whitespace-nowrap";
+        addBtn.textContent = "✓담김";
+        addBtn.disabled = true;
+      } else {
+        addBtn.className = "px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow-2xs shrink-0 whitespace-nowrap active:scale-95 transition";
+        addBtn.textContent = "＋담기";
+        addBtn.onclick = function() {
+          window.addRecommendedDishToTrayV1215(targetDate, liveDish.id);
+        };
+      }
+
+      row.appendChild(leftBox);
+      row.appendChild(addBtn);
+      bodyEl.appendChild(row);
+    });
+  };
+
+  window.addRecommendedDishToTrayV1215 = async function(targetDate, dishId) {
+    if (!isLeader) return;
+    var cur = getActiveCleanDateV1215();
+    if (cur !== targetDate) {
+      await handleDateDropdownChange(targetDate);
+    }
+    if (!currentTrayIds.includes(dishId)) {
+      currentTrayIds.push(dishId);
+    }
+    if (typeof window.sortTrayIdsByCategoryOrder === "function") {
+      window.sortTrayIdsByCategoryOrder(currentTrayIds);
+    }
+    window.newlyAddedTrayDishId = dishId;
+    window.trayHighlightLockUntil = Date.now() + 700;
+    renderTray();
+    window.renderLeaderRecPopupBodyV1215(targetDate);
+    await syncCurrentStateToDb();
+  };
+
+  window.openLeaderRecPopupV1215 = function(targetDate) {
+    var modal = document.getElementById("leaderRecommendPopupV1215");
+    if (!modal || !targetDate) return;
+    modal.dataset.targetDate = targetDate;
+    window.renderLeaderRecPopupBodyV1215(targetDate);
+    modal.classList.remove("hidden");
+  };
+
+  window.closeLeaderRecPopupV1215 = function() {
+    var modal = document.getElementById("leaderRecommendPopupV1215");
+    if (modal) {
+      var td = modal.dataset.targetDate || "";
+      if (td) sessionStorage.setItem("sejong_rec_popup_closed_" + td, "1");
+      modal.classList.add("hidden");
+    }
+  };
+
+  function maybeShowLeaderRecPopupV1215() {
+    if (typeof isLeader === "undefined" || !isLeader) return;
+    var appEl = document.getElementById("protectedAppContent");
+    if (!appEl || appEl.classList.contains("hidden")) return;
+    var recDate = findBestActiveRecDateV1215();
+    if (!recDate) return;
+    if (sessionStorage.getItem("sejong_rec_popup_closed_" + recDate) === "1") return;
+    if (leaderPopupShownKeyV1215 === recDate) return;
+    leaderPopupShownKeyV1215 = recDate;
+    setTimeout(function() {
+      window.openLeaderRecPopupV1215(recDate);
+    }, 220);
+  }
+
+  // Firestore 실시간 구독 시작
+  function startRecRealtimeV1215() {
+    if (recCloudSubStartedV1215 || typeof db === "undefined" || !db) return;
+    recCloudSubStartedV1215 = true;
+    var readyP = (typeof window.ensureFirebaseAuthReadyV1212 === "function")
+      ? window.ensureFirebaseAuthReadyV1212()
+      : Promise.resolve(null);
+    readyP.then(function() {
+      db.collection("settings").doc("menuRecommendations").onSnapshot(function(doc) {
+        if (doc.exists) {
+          var d = doc.data() || {};
+          recStoreV1215.targetDate = normalizeCompactDateStr(d.targetDate || "");
+          recStoreV1215.byDate = (d.byDate && typeof d.byDate === "object") ? d.byDate : {};
+          recStoreV1215.updatedAt = Number(d.updatedAt || Date.now());
+          saveRecLocalV1215();
+        }
+        maybeSwitchToOpenTargetDateV1215();
+        renderBasket();
+        maybeShowLeaderRecPopupV1215();
+      }, function(err) { console.warn("menuRecommendations 구독 경고:", err); });
+    });
+  }
+
+  if (typeof unlockAppAndStart === "function") {
+    var _origUnlockV1215 = unlockAppAndStart;
+    unlockAppAndStart = function() {
+      _origUnlockV1215.apply(this, arguments);
+      startRecRealtimeV1215();
+      setTimeout(function() {
+        maybeSwitchToOpenTargetDateV1215();
+        renderBasket();
+        maybeShowLeaderRecPopupV1215();
+      }, 260);
+    };
+  }
+
+  startRecRealtimeV1215();
+  renderBasket();
+  maybeShowLeaderRecPopupV1215();
+})();
+</script>
+<!-- ================= [패치 v12.15 통합 END] ================= -->
 </body></html>
