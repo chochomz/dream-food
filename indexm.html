@@ -178,46 +178,65 @@
       </div>
     </section>
 
-    <!-- 2. 식당 사역팀 권한관리 -->
-    <section class="bg-slate-50 px-3 py-2.5 rounded-xl border border-slate-200 flex-1 flex flex-col min-h-0 space-y-2">
+    <!-- 2. 식당 사역팀 권한관리 (v2.2: 1열 목록 + 등록일·직분·남여 + 행 터치 수정) -->
+    <section class="bg-slate-50 px-2.5 py-2.5 rounded-xl border border-slate-200 flex-1 flex flex-col min-h-0 space-y-2">
       <div class="flex items-center justify-between shrink-0">
         <h2 class="text-xs font-black text-slate-800">👥 식당 사역팀 권한관리</h2>
-        <span id="memberCountBadge" class="text-[11px] font-extrabold text-slate-500">0명</span>
-      </div>
-
-      <!-- 입력창: 권한 -> 이름 -> 추가 순 (16px 고정으로 터치 시 자동 확대 방지 & 포커스 시 화면 중앙 배치) -->
-      <div id="memberInputRow" class="flex items-center gap-1.5 shrink-0">
-        <select id="newMemberRole" onfocus="centerElementOnKeyboard(this)" class="no-zoom-input border border-slate-300 rounded-lg px-1.5 py-1.5 font-extrabold bg-white text-slate-800 focus:outline-none shrink-0">
-          <option value="member">팀원(일반)</option>
-          <option value="admin">팀장(관리)</option>
-        </select>
-        <input id="newMemberName" type="text" autocomplete="off" placeholder="이름"
-          onfocus="centerElementOnKeyboard(this)"
-          onkeydown="if(event.key==='Enter'){event.preventDefault(); addAuthorizedMember();}"
-          class="no-zoom-input flex-1 min-w-0 border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold bg-white focus:outline-none focus:border-slate-700">
-        <button type="button" onclick="addAuthorizedMember()" class="bg-slate-800 hover:bg-slate-900 text-white font-extrabold px-3 py-2 rounded-lg text-xs whitespace-nowrap shrink-0 transition active:scale-95">
-          추가
-        </button>
-      </div>
-
-      <!-- 명단 리스트: 팀장 / 팀원 구분, 테두리 없이 구분줄만 표시 (번호 · 이름 · 삭제) -->
-      <div class="grid grid-cols-2 gap-3 pt-1 flex-1 min-h-0 overflow-hidden">
-        <!-- 팀장(관리자 권한) 목록 -->
-        <div class="flex flex-col min-h-0">
-          <div class="pb-1 border-b-2 border-purple-300 flex items-center justify-between shrink-0">
-            <span class="text-[11px] font-black text-purple-900">팀장(관리자 권한)</span>
-            <span id="adminRoleCount" class="text-[10px] font-bold text-purple-700">0</span>
-          </div>
-          <ul id="adminListUl" class="divide-y divide-slate-200 overflow-y-auto no-scrollbar flex-1"></ul>
+        <div class="flex items-center gap-1.5">
+          <span class="text-[10px] font-bold text-slate-400">행 터치 시 수정</span>
+          <span id="memberCountBadge" class="text-[11px] font-extrabold text-slate-600 bg-white px-1.5 py-0.5 rounded border border-slate-200">0명</span>
         </div>
+      </div>
 
-        <!-- 팀원(일반권한) 목록 -->
-        <div class="flex flex-col min-h-0">
-          <div class="pb-1 border-b-2 border-teal-300 flex items-center justify-between shrink-0">
-            <span class="text-[11px] font-black text-teal-900">팀원(일반권한)</span>
-            <span id="memberRoleCount" class="text-[10px] font-bold text-teal-700">0</span>
+      <!-- 수정 모드 안내 바 -->
+      <div id="memberEditModeBar" class="hidden bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1 flex items-center justify-between text-[11px] shrink-0">
+        <span id="memberEditModeLabel" class="font-extrabold text-indigo-900 truncate"></span>
+        <button type="button" onclick="cancelEditMemberV22()" class="bg-white border border-indigo-300 text-indigo-800 font-extrabold px-2 py-0.5 rounded text-[10px] shrink-0">취소</button>
+      </div>
+
+      <!-- 입력창 2줄 슬림 배치 (16px 고정 자동확대 방지 & 360px 무밀림) -->
+      <div id="memberInputRow" class="space-y-1.5 shrink-0">
+        <div class="flex items-center gap-1.5">
+          <select id="newMemberRole" onchange="onRoleSelectChangeV22(this)" onfocus="centerElementOnKeyboard(this)" class="no-zoom-input flex-1 min-w-0 border border-slate-300 rounded-lg px-1.5 py-1.5 font-extrabold bg-white text-slate-800 focus:outline-none">
+            <option value="member">팀원(일반)</option>
+            <option value="admin">팀장(관리)</option>
+          </select>
+          <select id="newMemberPosition" onfocus="centerElementOnKeyboard(this)" class="no-zoom-input flex-1 min-w-0 border border-slate-300 rounded-lg px-1.5 py-1.5 font-extrabold bg-white text-slate-800 focus:outline-none">
+            <option value="성도">성도</option>
+            <option value="집사">집사</option>
+            <option value="권사">권사</option>
+            <option value="안수집사">안수집사</option>
+            <option value="장로">장로</option>
+            <option value="목사">목사</option>
+            <option value="팀장">팀장</option>
+          </select>
+          <select id="newMemberGender" onfocus="centerElementOnKeyboard(this)" class="no-zoom-input w-[64px] shrink-0 border border-slate-300 rounded-lg px-1 py-1.5 font-extrabold bg-white text-slate-800 focus:outline-none">
+            <option value="여">여</option>
+            <option value="남">남</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <input id="newMemberRegDate" type="date" onfocus="centerElementOnKeyboard(this)" class="no-zoom-input w-[132px] shrink-0 border border-slate-300 rounded-lg px-1.5 py-1.5 font-bold bg-white text-slate-700 focus:outline-none focus:border-slate-700">
+          <input id="newMemberName" type="text" autocomplete="off" placeholder="이름" onfocus="centerElementOnKeyboard(this)" onkeydown="if(event.key==='Enter'){event.preventDefault(); addAuthorizedMember();}" class="no-zoom-input flex-1 min-w-0 border border-slate-300 rounded-lg px-2 py-1.5 font-bold bg-white focus:outline-none focus:border-slate-700">
+          <button type="button" id="memberSubmitBtnV22" onclick="addAuthorizedMember()" class="bg-slate-800 hover:bg-slate-900 text-white font-extrabold px-3 py-2 rounded-lg text-xs whitespace-nowrap shrink-0 transition active:scale-95">추가</button>
+        </div>
+      </div>
+
+      <!-- 명단 리스트: 1열(단일 열) 배치 — 순번 · 등록일 · 이름(남/여) · 직분 · 삭제 -->
+      <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-3 pt-1">
+        <div>
+          <div class="pb-1 border-b-2 border-purple-300 flex items-center justify-between">
+            <span class="text-[11px] font-black text-purple-900">팀장(관리자 권한)</span>
+            <span id="adminRoleCount" class="text-[10.5px] font-extrabold text-purple-700">0명</span>
           </div>
-          <ul id="memberListUl" class="divide-y divide-slate-200 overflow-y-auto no-scrollbar flex-1"></ul>
+          <ul id="adminListUl" class="divide-y divide-slate-200"></ul>
+        </div>
+        <div>
+          <div class="pb-1 border-b-2 border-teal-300 flex items-center justify-between">
+            <span class="text-[11px] font-black text-teal-900">팀원(일반권한)</span>
+            <span id="memberRoleCount" class="text-[10.5px] font-extrabold text-teal-700">0명</span>
+          </div>
+          <ul id="memberListUl" class="divide-y divide-slate-200"></ul>
         </div>
       </div>
     </section>
@@ -620,4 +639,273 @@
 })();
 </script>
 <!-- ================= [indexm 패치 v2.1 END] ================= -->
+
+<!-- ================= [indexm 패치 v2.2 START: 등록일·직분·남여 1열 관리 & 수정기능] ================= -->
+<style id="sejongIndexmStyleV22">
+  .m-row-v22 { display: flex; align-items: center; gap: 5px; padding: 7px 3px; width: 100%; box-sizing: border-box; }
+  .m-row-v22.editing { background: #eef2ff; border-radius: 8px; }
+  .m-col-num { width: 20px; font-size: 11px; font-weight: 800; color: #94a3b8; flex-shrink: 0; text-align: right; }
+  .m-col-date { width: 52px; font-size: 10.5px; font-weight: 700; color: #64748b; flex-shrink: 0; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .m-col-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 800; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-col-gender { font-size: 11px; font-weight: 700; color: #64748b; }
+  .m-col-pos { width: 52px; text-align: center; font-size: 10px; font-weight: 800; padding: 2px 3px; border-radius: 6px; flex-shrink: 0; white-space: nowrap; }
+  .m-col-pos.adm { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+  .m-col-pos.mem { background: #ccfbf1; color: #115e59; border: 1px solid #99f6e4; }
+  .m-col-del { font-size: 11px; font-weight: 800; color: #f43f5e; padding: 2px 4px; flex-shrink: 0; white-space: nowrap; margin-left: auto; }
+  .m-col-del:hover { color: #be123c; }
+  #newMemberRegDate { font-size: 13px !important; }
+</style>
+<script id="sejongIndexmPatchV22">
+(function applyIndexmMemberExtV22() {
+  window.__SEJONG_ADMIN_VERSION = "v2.2";
+  var ALLOWED_POSITIONS = ["목사", "장로", "안수집사", "권사", "집사", "성도", "팀장"];
+  var ALLOWED_GENDERS = ["남", "여", ""];
+  var editingIndexV22 = -1;
+
+  function getTodayIsoV22() {
+    var d = new Date();
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + day;
+  }
+
+  function normalizeRegDateV22(rawDate, addedAt) {
+    var s = String(rawDate || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    if (addedAt && !isNaN(Number(addedAt))) {
+      var d = new Date(Number(addedAt));
+      if (!isNaN(d.getTime())) {
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      }
+    }
+    return "";
+  }
+
+  function formatShortDateV22(isoStr) {
+    if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return "-";
+    return isoStr.slice(2).replace(/-/g, ".");
+  }
+
+  function sanitizePositionV22(pos, role) {
+    var p = String(pos || "").trim();
+    if (ALLOWED_POSITIONS.indexOf(p) !== -1) return p;
+    return role === "admin" ? "팀장" : "성도";
+  }
+
+  function sanitizeGenderV22(g) {
+    var v = String(g || "").trim();
+    return ALLOWED_GENDERS.indexOf(v) !== -1 ? v : "";
+  }
+
+  function resetFormToDefaultV22() {
+    editingIndexV22 = -1;
+    var roleEl = document.getElementById("newMemberRole");
+    var posEl = document.getElementById("newMemberPosition");
+    var genEl = document.getElementById("newMemberGender");
+    var dateEl = document.getElementById("newMemberRegDate");
+    var nameEl = document.getElementById("newMemberName");
+    var barEl = document.getElementById("memberEditModeBar");
+    var btnEl = document.getElementById("memberSubmitBtnV22");
+    if (roleEl) roleEl.value = "member";
+    if (posEl) posEl.value = "성도";
+    if (genEl) genEl.value = "여";
+    if (dateEl) dateEl.value = getTodayIsoV22();
+    if (nameEl) nameEl.value = "";
+    if (barEl) barEl.classList.add("hidden");
+    if (btnEl) {
+      btnEl.textContent = "추가";
+      btnEl.className = "bg-slate-800 hover:bg-slate-900 text-white font-extrabold px-3 py-2 rounded-lg text-xs whitespace-nowrap shrink-0 transition active:scale-95";
+    }
+  }
+
+  window.onRoleSelectChangeV22 = function(selEl) {
+    if (editingIndexV22 !== -1) return;
+    var posEl = document.getElementById("newMemberPosition");
+    if (!posEl || !selEl) return;
+    if (selEl.value === "admin" && posEl.value === "성도") posEl.value = "팀장";
+    else if (selEl.value === "member" && posEl.value === "팀장") posEl.value = "성도";
+  };
+
+  window.startEditMemberV22 = function(idx) {
+    var members = Array.isArray(authConfig.members) ? authConfig.members : [];
+    var target = members[idx];
+    if (!target) return;
+    editingIndexV22 = idx;
+    var roleEl = document.getElementById("newMemberRole");
+    var posEl = document.getElementById("newMemberPosition");
+    var genEl = document.getElementById("newMemberGender");
+    var dateEl = document.getElementById("newMemberRegDate");
+    var nameEl = document.getElementById("newMemberName");
+    var barEl = document.getElementById("memberEditModeBar");
+    var lblEl = document.getElementById("memberEditModeLabel");
+    var btnEl = document.getElementById("memberSubmitBtnV22");
+
+    var roleVal = target.role === "admin" ? "admin" : "member";
+    if (roleEl) roleEl.value = roleVal;
+    if (posEl) posEl.value = sanitizePositionV22(target.position, roleVal);
+    if (genEl) genEl.value = sanitizeGenderV22(target.gender) || "여";
+    if (dateEl) dateEl.value = normalizeRegDateV22(target.registeredAt, target.addedAt) || getTodayIsoV22();
+    if (nameEl) nameEl.value = String(target.name || "").trim();
+    if (lblEl) lblEl.textContent = "✏️ [" + target.name + "] 정보 수정 중";
+    if (barEl) barEl.classList.remove("hidden");
+    if (btnEl) {
+      btnEl.textContent = "수정";
+      btnEl.className = "bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold px-3 py-2 rounded-lg text-xs whitespace-nowrap shrink-0 transition active:scale-95";
+    }
+    window.renderMemberList();
+  };
+
+  window.cancelEditMemberV22 = function() {
+    resetFormToDefaultV22();
+    window.renderMemberList();
+  };
+
+  // 보안: localStorage 백업에는 name, role, position만 저장 (성별·등록일·PIN 제외)
+  window.saveBackupConfig = function(cfg) {
+    try {
+      var safeMembers = Array.isArray(cfg && cfg.members) ? cfg.members.map(function(m) {
+        if (!m || !m.name) return null;
+        var r = m.role === "admin" ? "admin" : "member";
+        return { name: String(m.name).trim(), role: r, position: sanitizePositionV22(m.position, r) };
+      }).filter(Boolean) : [];
+      localStorage.setItem("sejong_auth_config_backup", JSON.stringify({ members: safeMembers }));
+    } catch (e) {}
+  };
+
+  // 1열 리스트 렌더링: 순번 | 등록일 | 이름(남/여) | 직분 | 삭제
+  window.renderMemberList = function() {
+    var adminUl = document.getElementById("adminListUl");
+    var memberUl = document.getElementById("memberListUl");
+    if (!adminUl || !memberUl) return;
+    adminUl.innerHTML = "";
+    memberUl.innerHTML = "";
+
+    var members = Array.isArray(authConfig.members) ? authConfig.members : [];
+    var badge = document.getElementById("memberCountBadge");
+    if (badge) badge.textContent = members.length + "명";
+
+    var adminNum = 0, memberNum = 0;
+    members.forEach(function(m, idx) {
+      if (!m || !m.name) return;
+      var isAdm = m.role === "admin";
+      var rowNum = isAdm ? (++adminNum) : (++memberNum);
+      var isoDate = normalizeRegDateV22(m.registeredAt, m.addedAt);
+      var posText = sanitizePositionV22(m.position, isAdm ? "admin" : "member");
+      var genText = sanitizeGenderV22(m.gender);
+
+      var li = document.createElement("li");
+      li.className = "m-row-v22 cursor-pointer hover:bg-white transition" + (editingIndexV22 === idx ? " editing" : "");
+      li.onclick = function() { window.startEditMemberV22(idx); };
+
+      var numEl = document.createElement("span");
+      numEl.className = "m-col-num";
+      numEl.textContent = rowNum + ".";
+
+      var dateEl = document.createElement("span");
+      dateEl.className = "m-col-date";
+      dateEl.textContent = formatShortDateV22(isoDate);
+
+      var nameWrap = document.createElement("span");
+      nameWrap.className = "m-col-name";
+      nameWrap.appendChild(document.createTextNode(String(m.name).trim()));
+      if (genText) {
+        var genSpan = document.createElement("span");
+        genSpan.className = "m-col-gender";
+        genSpan.textContent = "(" + genText + ")";
+        nameWrap.appendChild(genSpan);
+      }
+
+      var posEl = document.createElement("span");
+      posEl.className = "m-col-pos " + (isAdm ? "adm" : "mem");
+      posEl.textContent = posText;
+
+      var delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "m-col-del";
+      delBtn.textContent = "삭제";
+      delBtn.onclick = function(e) {
+        e.stopPropagation();
+        if (editingIndexV22 === idx) resetFormToDefaultV22();
+        window.removeMember(idx);
+      };
+
+      li.appendChild(numEl);
+      li.appendChild(dateEl);
+      li.appendChild(nameWrap);
+      li.appendChild(posEl);
+      li.appendChild(delBtn);
+
+      if (isAdm) adminUl.appendChild(li);
+      else memberUl.appendChild(li);
+    });
+
+    var admCntEl = document.getElementById("adminRoleCount");
+    var memCntEl = document.getElementById("memberRoleCount");
+    if (admCntEl) admCntEl.textContent = adminNum + "명";
+    if (memCntEl) memCntEl.textContent = memberNum + "명";
+  };
+
+  async function ensureAuthV22() {
+    if (window.__sejongAdminAuthPromiseV2) return await window.__sejongAdminAuthPromiseV2;
+    if (typeof firebase !== "undefined" && typeof firebase.auth === "function") {
+      var auth = firebase.auth();
+      if (!auth.currentUser) { try { await auth.signInAnonymously(); } catch (e) {} }
+    }
+  }
+
+  // 회원 추가 & 수정 통합 저장
+  window.addAuthorizedMember = async function() {
+    var role = (document.getElementById("newMemberRole") || {}).value === "admin" ? "admin" : "member";
+    var pos = sanitizePositionV22((document.getElementById("newMemberPosition") || {}).value, role);
+    var gender = sanitizeGenderV22((document.getElementById("newMemberGender") || {}).value);
+    var regDate = normalizeRegDateV22((document.getElementById("newMemberRegDate") || {}).value, Date.now()) || getTodayIsoV22();
+    var nameInput = document.getElementById("newMemberName");
+    var name = nameInput ? String(nameInput.value || "").trim() : "";
+    if (!name) return showToast("이름을 입력해주세요.");
+
+    var members = Array.isArray(authConfig.members) ? authConfig.members.slice() : [];
+    var isEdit = (editingIndexV22 >= 0 && editingIndexV22 < members.length);
+
+    if (isEdit) {
+      var prev = members[editingIndexV22];
+      if (members.some(function(m, i) { return i !== editingIndexV22 && m && m.name === name; })) {
+        return showToast("이미 등록된 이름입니다.");
+      }
+      var adminCount = members.filter(function(m) { return m && m.role === "admin"; }).length;
+      if (prev && prev.role === "admin" && role !== "admin" && adminCount <= 1) {
+        return showToast("최소 1명의 팀장은 유지되어야 합니다.");
+      }
+      members[editingIndexV22] = {
+        name: name, role: role, position: pos, gender: gender, registeredAt: regDate,
+        addedAt: (prev && prev.addedAt) ? prev.addedAt : Date.now(),
+        updatedAt: Date.now()
+      };
+    } else {
+      if (members.some(function(m) { return m && m.name === name; })) {
+        return showToast("이미 등록된 이름입니다.");
+      }
+      members.push({ name: name, role: role, position: pos, gender: gender, registeredAt: regDate, addedAt: Date.now() });
+    }
+
+    authConfig.members = members;
+    if (nameInput) nameInput.blur();
+    resetFormToDefaultV22();
+    window.saveBackupConfig(authConfig);
+    window.renderMemberList();
+
+    try {
+      await ensureAuthV22();
+      await db.collection("settings").doc("authConfig").set({ members: members }, { merge: true });
+      showToast(isEdit ? "수정되었습니다." : "추가되었습니다.");
+    } catch (e) {
+      showToast("서버 저장에 실패했습니다.");
+    }
+  };
+
+  resetFormToDefaultV22();
+  window.renderMemberList();
+})();
+</script>
+<!-- ================= [indexm 패치 v2.2 END] ================= -->
 </body></html>

@@ -22239,4 +22239,399 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v12.13 통합 END] ================= -->
+
+<!-- ================= [패치 v12.14 통합 START: 우측상단 직분표시 + 지난식단 1년단위 페이지 이어보기·전체연도검색] ================= -->
+<style id="sejongPatchStyleV1214">
+  /* 1) 상단 우측 "000 직분님" 1열 무밀림 최적화 */
+  button[onclick*="logoutUser"] {
+    letter-spacing: -0.03em !important;
+    font-size: 11px !important;
+    padding-left: 3px !important;
+    padding-right: 1px !important;
+  }
+  /* 2) 지난 식단 관리 하단 1년 단위 페이지 구분 & 이어서 불러오기 바 */
+  #archiveYearPagerV1214 {
+    margin-top: 10px;
+    padding: 9px 8px;
+    border-radius: 14px;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .v1214-year-page-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .v1214-year-tab {
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 5px 10px;
+    border-radius: 9px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.12s ease;
+  }
+  .v1214-year-tab.active {
+    background: #0f766e;
+    border-color: #0f766e;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 118, 110, 0.22);
+  }
+  .v1214-year-nav {
+    font-size: 11px;
+    font-weight: 900;
+    padding: 5px 8px;
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .v1214-year-nav:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .v1214-load-more-btn {
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 11px;
+    border: 1.5px dashed #0d9488;
+    background: #f0fdfa;
+    color: #115e59;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.12s ease;
+  }
+  .v1214-load-more-btn:active { transform: scale(0.98); background: #ccfbf1; }
+  .v1214-search-banner {
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #0f766e;
+    background: #f0fdfa;
+    border: 1px solid #99f6e4;
+    border-radius: 9px;
+    padding: 6px 8px;
+  }
+  .v1214-empty-year-box {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 20px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+  }
+</style>
+<script id="sejongPatchScriptV1214">
+(function applyMemberPosAndYearPagerV1214() {
+  window.__SEJONG_APP_VERSION = "v12.14";
+  var ALLOWED_POSITIONS = ["목사", "장로", "안수집사", "권사", "집사", "성도", "팀장"];
+  var AUTH_BACKUP_KEY = "sejong_auth_config_backup";
+  var ARCHIVE_CACHE_KEY = "sejong_fast_archive_cache_v1";
+
+  // =========================================================================
+  // [파트 1] 회원 직분(position) 실시간 동기화 & 우측 상단 "000 직분님" 표시
+  // =========================================================================
+  window.__sejongMemberPosMapV1214 = window.__sejongMemberPosMapV1214 || {};
+
+  function sanitizePosV1214(rawPos, leaderFlag) {
+    var p = String(rawPos || "").trim();
+    if (ALLOWED_POSITIONS.indexOf(p) !== -1) return p;
+    return leaderFlag ? "팀장" : "성도";
+  }
+
+  function loadPositionsFromBackupV1214() {
+    try {
+      var raw = localStorage.getItem(AUTH_BACKUP_KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.members)) {
+        parsed.members.forEach(function(m) {
+          if (m && m.name && m.position && ALLOWED_POSITIONS.indexOf(String(m.position).trim()) !== -1) {
+            window.__sejongMemberPosMapV1214[String(m.name).trim()] = String(m.position).trim();
+          }
+        });
+      }
+    } catch (e) {}
+  }
+  loadPositionsFromBackupV1214();
+
+  window.resolveUserPositionV1214 = function(userName, leaderFlag) {
+    var cleanName = String(userName || "").trim();
+    if (cleanName && window.__sejongMemberPosMapV1214[cleanName]) {
+      return window.__sejongMemberPosMapV1214[cleanName];
+    }
+    var savedPos = sessionStorage.getItem("sejong_position");
+    if (savedPos && ALLOWED_POSITIONS.indexOf(savedPos) !== -1) return savedPos;
+    return leaderFlag ? "팀장" : "성도";
+  };
+
+  function renderHeaderUserWithPositionV1214() {
+    var badge = document.getElementById("roleBadgeText");
+    if (!badge) return;
+    var uName = (typeof currentUser !== "undefined" && currentUser) ? String(currentUser).trim() : (sessionStorage.getItem("sejong_user") || "");
+    if (!uName) return;
+    var leaderFlag = (typeof isLeader !== "undefined") ? Boolean(isLeader) : (sessionStorage.getItem("sejong_leader") === "1");
+    var pos = window.resolveUserPositionV1214(uName, leaderFlag);
+    sessionStorage.setItem("sejong_position", pos);
+
+    var iconEl = badge.querySelector(".lady-logout-icon-wrap");
+    var clonedIcon = iconEl ? iconEl.cloneNode(true) : null;
+
+    badge.textContent = "";
+    badge.appendChild(document.createTextNode(uName + " " + pos + "님 "));
+    if (clonedIcon) {
+      badge.appendChild(clonedIcon);
+    } else {
+      var fallback = document.createElement("span");
+      fallback.textContent = "🚪";
+      badge.appendChild(fallback);
+    }
+  }
+
+  if (typeof applyRoleUI === "function") {
+    var _origApplyRoleUIV1214 = applyRoleUI;
+    applyRoleUI = function() {
+      var res = _origApplyRoleUIV1214.apply(this, arguments);
+      renderHeaderUserWithPositionV1214();
+      return res;
+    };
+  }
+
+  var posRealtimeStartedV1214 = false;
+  function startPositionSyncV1214() {
+    if (posRealtimeStartedV1214 || typeof db === "undefined" || !db) return;
+    posRealtimeStartedV1214 = true;
+    var readyP = (typeof window.ensureFirebaseAuthReadyV1212 === "function")
+      ? window.ensureFirebaseAuthReadyV1212()
+      : Promise.resolve(null);
+    readyP.then(function() {
+      db.collection("settings").doc("authConfig").onSnapshot(function(doc) {
+        if (!doc.exists) return;
+        var data = doc.data() || {};
+        if (!Array.isArray(data.members)) return;
+        var nextMap = {};
+        var safeBackupMembers = [];
+        data.members.forEach(function(m) {
+          if (!m || !m.name) return;
+          var n = String(m.name).trim();
+          var r = m.role === "admin" ? "admin" : "member";
+          var p = sanitizePosV1214(m.position, r === "admin");
+          nextMap[n] = p;
+          // 보안: 성별(gender)·등록일(registeredAt)·PIN은 localStorage에 절대 미저장
+          safeBackupMembers.push({ name: n, role: r, position: p });
+        });
+        window.__sejongMemberPosMapV1214 = nextMap;
+        try {
+          localStorage.setItem(AUTH_BACKUP_KEY, JSON.stringify({ members: safeBackupMembers }));
+        } catch (e) {}
+        renderHeaderUserWithPositionV1214();
+      }, function() {});
+    });
+  }
+  startPositionSyncV1214();
+  renderHeaderUserWithPositionV1214();
+
+  // =========================================================================
+  // [파트 2] 지난 식단 관리 — 1년 단위 페이지 이어서 불러오기 & 전체 연도 검색
+  // =========================================================================
+  window.archiveLoadedYearsV1214 = [];
+  window.archiveActiveYearV1214 = null;
+
+  function extractArchiveYearV1214(item) {
+    if (item && item.date) {
+      var m = String(item.date).match(/(\d{4})년/);
+      if (m) return parseInt(m[1], 10);
+    }
+    if (item && item.createdAt && !isNaN(Number(item.createdAt))) {
+      var d = new Date(Number(item.createdAt));
+      if (!isNaN(d.getTime())) return d.getFullYear();
+    }
+    return new Date().getFullYear();
+  }
+
+  function getActiveBasketSearchQueryV1214() {
+    var el = document.getElementById("basketSearch");
+    var raw = el ? String(el.value || "").trim() : "";
+    return raw.length >= 2 ? raw : "";
+  }
+
+  function ensureArchivePagerContainerV1214() {
+    var grid = document.getElementById("archiveGrid");
+    if (!grid || !grid.parentNode) return null;
+    var pager = document.getElementById("archiveYearPagerV1214");
+    if (!pager) {
+      pager = document.createElement("div");
+      pager.id = "archiveYearPagerV1214";
+      grid.parentNode.insertBefore(pager, grid.nextSibling);
+    }
+    return pager;
+  }
+
+  function scrollToArchiveHeaderV1214() {
+    var grid = document.getElementById("archiveGrid");
+    if (grid && grid.parentElement) {
+      try { grid.parentElement.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
+    }
+  }
+
+  window.selectArchiveYearPageV1214 = function(yearNum, shouldScroll) {
+    var y = parseInt(yearNum, 10);
+    if (!y) return;
+    if (window.archiveLoadedYearsV1214.indexOf(y) === -1) {
+      window.archiveLoadedYearsV1214.push(y);
+      window.archiveLoadedYearsV1214.sort(function(a, b) { return b - a; });
+    }
+    window.archiveActiveYearV1214 = y;
+    renderArchiveGrid();
+    if (shouldScroll) scrollToArchiveHeaderV1214();
+  };
+
+  window.loadNextOlderArchiveYearV1214 = function(nextYear) {
+    window.selectArchiveYearPageV1214(nextYear, true);
+  };
+
+  if (typeof renderArchiveGrid === "function") {
+    var _origRenderArchiveV1214 = renderArchiveGrid;
+    renderArchiveGrid = function() {
+      var fullList = Array.isArray(archiveList) ? archiveList : [];
+      var query = getActiveBasketSearchQueryV1214();
+      var pagerEl = ensureArchivePagerContainerV1214();
+
+      // [모드 1] 반찬바구니 검색 시 -> 연도 무관 모든 연도의 지난식단 전체 검색
+      if (query) {
+        var resAll = _origRenderArchiveV1214.apply(this, arguments);
+        var grid = document.getElementById("archiveGrid");
+        var hitCnt = grid ? grid.querySelectorAll("[data-arch-id]").length : 0;
+        var cntEl = document.getElementById("archiveTotalCountText");
+        if (cntEl) cntEl.textContent = "(전체검색·" + hitCnt + "개)";
+        if (pagerEl) {
+          pagerEl.classList.remove("hidden");
+          pagerEl.innerHTML = '<div class="v1214-search-banner">🔍 모든 연도의 지난 식단에서 통합 검색 중 (총 ' + hitCnt + "건)</div>";
+        }
+        return resAll;
+      }
+
+      // [모드 2] 기본 보기 -> 1년 단위 페이지 구분 + 이전 연도 이어서 불러오기
+      var yearCountMap = {};
+      fullList.forEach(function(item) {
+        if (!item) return;
+        if (typeof deletedDatesSet !== "undefined" && deletedDatesSet && deletedDatesSet.has(normalizeCompactDateStr(item.date))) return;
+        var y = extractArchiveYearV1214(item);
+        yearCountMap[y] = (yearCountMap[y] || 0) + 1;
+      });
+      var allYearsDesc = Object.keys(yearCountMap).map(Number).sort(function(a, b) { return b - a; });
+      var curCalendarYear = new Date().getFullYear();
+
+      if (allYearsDesc.length === 0) {
+        var resEmpty = _origRenderArchiveV1214.apply(this, arguments);
+        if (pagerEl) pagerEl.classList.add("hidden");
+        return resEmpty;
+      }
+
+      // 초기 연도 설정: 올해(현재 연도) 우선, 없으면 가장 최신 연도 1년치만 초기 로드
+      var defaultYear = (allYearsDesc.indexOf(curCalendarYear) !== -1) ? curCalendarYear : allYearsDesc[0];
+      if (!Array.isArray(window.archiveLoadedYearsV1214) || window.archiveLoadedYearsV1214.length === 0) {
+        window.archiveLoadedYearsV1214 = [defaultYear];
+      } else {
+        // DB에서 사라진 빈 연도 정리
+        window.archiveLoadedYearsV1214 = window.archiveLoadedYearsV1214.filter(function(y) { return allYearsDesc.indexOf(y) !== -1; });
+        if (window.archiveLoadedYearsV1214.length === 0) window.archiveLoadedYearsV1214 = [defaultYear];
+      }
+      if (!window.archiveActiveYearV1214 || window.archiveLoadedYearsV1214.indexOf(window.archiveActiveYearV1214) === -1) {
+        window.archiveActiveYearV1214 = window.archiveLoadedYearsV1214[0];
+      }
+
+      var activeYear = window.archiveActiveYearV1214;
+      var yearFilteredList = fullList.filter(function(item) {
+        return item && extractArchiveYearV1214(item) === activeYear;
+      });
+
+      // 원본 archiveList·로컬캐시·테마 식단30종 무손실 보호 래핑
+      var origRef = archiveList;
+      var renderRes;
+      try {
+        archiveList = yearFilteredList;
+        renderRes = _origRenderArchiveV1214.apply(this, arguments);
+      } finally {
+        archiveList = origRef;
+        try { localStorage.setItem(ARCHIVE_CACHE_KEY, JSON.stringify(origRef)); } catch (e) {}
+        if (typeof window.rebuildDynamicMealThemesV127 === "function") window.rebuildDynamicMealThemesV127();
+      }
+
+      var gridEl = document.getElementById("archiveGrid");
+      var shownCnt = gridEl ? gridEl.querySelectorAll("[data-arch-id]").length : 0;
+      if (gridEl && shownCnt === 0) {
+        gridEl.innerHTML = '<div class="v1214-empty-year-box">' + activeYear + "년에 선택한 조건의 식단이 없습니다.</div>";
+      }
+
+      var countEl = document.getElementById("archiveTotalCountText");
+      if (countEl) {
+        countEl.textContent = "(" + activeYear + "년·" + shownCnt + "개)";
+      }
+
+      // 하단 1년 단위 페이지 구분 바 + 이전 연도 이어서 불러오기 버튼 렌더링
+      if (pagerEl) {
+        var loaded = window.archiveLoadedYearsV1214.slice().sort(function(a, b) { return b - a; });
+        var unloadedOlder = allYearsDesc.filter(function(y) { return loaded.indexOf(y) === -1; });
+        var nextYearToLoad = unloadedOlder.length > 0 ? unloadedOlder[0] : null;
+
+        if (loaded.length <= 1 && !nextYearToLoad) {
+          pagerEl.classList.add("hidden");
+        } else {
+          pagerEl.classList.remove("hidden");
+          var htmlParts = [];
+
+          if (loaded.length >= 2) {
+            var curIdx = loaded.indexOf(activeYear);
+            var prevNewerYear = curIdx > 0 ? loaded[curIdx - 1] : null;
+            var nextOlderLoadedYear = (curIdx >= 0 && curIdx < loaded.length - 1) ? loaded[curIdx + 1] : null;
+            var tabsHtml = loaded.map(function(y) {
+              var isAct = (y === activeYear);
+              return '<button type="button" onclick="selectArchiveYearPageV1214(' + y + ', true)" class="v1214-year-tab' + (isAct ? " active" : "") + '">' + y + "년 (" + (yearCountMap[y] || 0) + ")</button>";
+            }).join("");
+
+            htmlParts.push(
+              '<div class="v1214-year-page-row">' +
+                '<button type="button" class="v1214-year-nav"' + (prevNewerYear ? ' onclick="selectArchiveYearPageV1214(' + prevNewerYear + ', true)"' : " disabled") + ">◀</button>" +
+                tabsHtml +
+                '<button type="button" class="v1214-year-nav"' + (nextOlderLoadedYear ? ' onclick="selectArchiveYearPageV1214(' + nextOlderLoadedYear + ', true)"' : " disabled") + ">▶</button>" +
+              "</div>"
+            );
+          }
+
+          if (nextYearToLoad) {
+            htmlParts.push(
+              '<button type="button" onclick="loadNextOlderArchiveYearV1214(' + nextYearToLoad + ')" class="v1214-load-more-btn">' +
+                "＋ " + nextYearToLoad + "년 지난 식단 이어서 불러오기 (" + (yearCountMap[nextYearToLoad] || 0) + "개)" +
+              "</button>"
+            );
+          }
+
+          pagerEl.innerHTML = htmlParts.join("");
+        }
+      }
+
+      return renderRes;
+    };
+
+    renderArchiveGrid();
+  }
+})();
+</script>
+<!-- ================= [패치 v12.14 통합 END] ================= -->
 </body></html>
