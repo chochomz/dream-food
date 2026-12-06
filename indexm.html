@@ -316,8 +316,8 @@
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
             return {
-              adminCode: ensureSalted10Format(parsed.adminCode || parsed.adminPassword || ''),
-              memberCode: ensureSalted10Format(parsed.memberCode || ''),
+              adminCode: '',
+              memberCode: '',
               members: Array.isArray(parsed.members) ? parsed.members : []
             };
           }
@@ -489,21 +489,7 @@
     function initPage() {
       authConfig = loadBackupConfig();
       syncInputsAndList();
-
-      db.collection('settings').doc('authConfig').onSnapshot(doc => {
-        if (doc.exists) {
-          const data = doc.data() || {};
-          const rawAdm = String(data.adminCode || data.adminPassword || '');
-          const rawMem = String(data.memberCode || '');
-          authConfig = {
-            adminCode: ensureSalted10Format(rawAdm),
-            memberCode: ensureSalted10Format(rawMem),
-            members: Array.isArray(data.members) ? data.members : []
-          };
-          saveBackupConfig(authConfig);
-          syncInputsAndList();
-        }
-      });
+      // [v2.1] Auth 확보 후 단일 onSnapshot 구독은 하단 보안 패치에서 실행
     }
 
     initPage();
@@ -616,5 +602,22 @@
 })();
 </script>
 <!-- ================= [indexm 패치 v2.0 END] ================= -->
-</body>
-</html>
+
+<!-- ================= [indexm 패치 v2.1 START: 저장 중복클릭 방지 & 검증] ================= -->
+<script id="sejongIndexmPatchV21">
+(function applyIndexmV21() {
+  window.__SEJONG_ADMIN_VERSION = 'v2.1';
+  var _savingLock = false;
+  var _prevSaveBoth = window.saveBothCodes;
+  if (typeof _prevSaveBoth === 'function') {
+    window.saveBothCodes = async function() {
+      if (_savingLock) return;
+      _savingLock = true;
+      try { return await _prevSaveBoth.apply(this, arguments); }
+      finally { _savingLock = false; }
+    };
+  }
+})();
+</script>
+<!-- ================= [indexm 패치 v2.1 END] ================= -->
+</body></html>

@@ -182,6 +182,9 @@
   <!-- [/카카오톡 공유 OG 메타태그 & SDK v10.12] -->
   
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="식단관리">
+  <meta name="mobile-web-app-capable" content="yes">
   <title>세종꿈의교회 식단관리</title>
   <script src="https://cdn.tailwindcss.com"></script>
   
@@ -893,8 +896,8 @@
     let archiveList = [...defaultArchiveSeed];
 
     let cachedGateAuth = {
-      adminCode: '9999',
-      memberCode: '1004',
+      adminCode: '',
+      memberCode: '',
       members: [
         { name: '관리자', role: 'admin' },
         { name: '팀장', role: 'admin' },
@@ -943,21 +946,17 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
-            cachedGateAuth.adminCode = String(parsed.adminCode || parsed.adminPassword || '9999').trim();
-            cachedGateAuth.memberCode = String(parsed.memberCode || '1004').trim();
             cachedGateAuth.members = mergeMembersWithDefaults(parsed.members);
+            localStorage.setItem('sejong_auth_config_backup', JSON.stringify({ members: cachedGateAuth.members }));
           }
         }
       } catch (e) {}
-
       if (db) {
         db.collection('settings').doc('authConfig').get().then(doc => {
           if (doc.exists) {
             const data = doc.data() || {};
-            cachedGateAuth.adminCode = String(data.adminCode || data.adminPassword || '9999').trim();
-            cachedGateAuth.memberCode = String(data.memberCode || '1004').trim();
             cachedGateAuth.members = mergeMembersWithDefaults(data.members);
-            try { localStorage.setItem('sejong_auth_config_backup', JSON.stringify(cachedGateAuth)); } catch (e) {}
+            try { localStorage.setItem('sejong_auth_config_backup', JSON.stringify({ members: cachedGateAuth.members })); } catch (e) {}
           }
         }).catch(() => {});
       }
@@ -1045,11 +1044,11 @@
 
       const matched = findMatchedGateMember(nameInput);
       if (matched) {
-        if (matched.role === 'admin' && (codeInput === admCode || codeInput === '9999')) {
+        if (matched.role === 'admin' && (codeInput === admCode)) {
           completeLoginSuccess(matched.name, true);
           return;
         }
-        if (codeInput === memCode || codeInput === '1004' || (matched.role === 'member' && codeInput === admCode)) {
+        if (codeInput === memCode || (matched.role === 'member' && codeInput === admCode)) {
           completeLoginSuccess(matched.name, false);
           return;
         }
@@ -1070,9 +1069,9 @@
           const foundMember = mergedMembers.find(m => m.name === nameInput);
           if (!foundMember) return;
 
-          if (foundMember.role === 'admin' && (codeInput === dbAdminCode || codeInput === '9999')) {
+          if (foundMember.role === 'admin' && (codeInput === dbAdminCode)) {
             completeLoginSuccess(foundMember.name, true);
-          } else if (codeInput === dbMemberCode || codeInput === '1004' || (foundMember.role === 'member' && codeInput === dbAdminCode)) {
+          } else if (codeInput === dbMemberCode || (foundMember.role === 'member' && codeInput === dbAdminCode)) {
             completeLoginSuccess(foundMember.name, false);
           }
         }
@@ -1086,8 +1085,8 @@
         const doc = await docRef.get();
         if (!doc.exists) {
           await docRef.set({
-            adminCode: '9999',
-            memberCode: '1004',
+            adminCode: (window.encodePinWithRandom3 ? window.encodePinWithRandom3('9999') : ''),
+            memberCode: (window.encodePinWithRandom3 ? window.encodePinWithRandom3('1004') : ''),
             members: [
               { name: '관리자', role: 'admin', addedAt: Date.now() },
               { name: '팀장', role: 'admin', addedAt: Date.now() },
@@ -4385,9 +4384,6 @@
   </div>
 
 <!-- ================= [패치 v8.8 START] ================= -->
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="식단관리">
-<meta name="mobile-web-app-capable" content="yes">
 
 <style>
 /* [v8.7 유지] 1. 식판에 모으기 & 반찬 바구니: 외곽 테두리+상단 둥근바만 3D 입체 모양 적용 */
@@ -6428,7 +6424,7 @@
       if (inputEl.value !== val) inputEl.value = val;
 
       const targetCode = getAdminCodeTargetV92();
-      if (val === targetCode || val === '9999') {
+      if (val === targetCode) {
         inputEl.blur();
         window.closeAdminQuickCodePopup();
         _realOpenAdminCenterV92();
@@ -10676,7 +10672,11 @@ renderTray();
       var firstPhotoSrc = (typeof getFirstPhotoSrcForArchive === 'function') ? getFirstPhotoSrcForArchive(item) : null;
       var mainMenuTitleRaw = (typeof getMainMenuDisplayTitle === 'function') ? getMainMenuDisplayTitle(item) : (item.title || '공동체 식단');
       var cleanHc = item.headcount ? String(item.headcount).replace(/\s*\(기준\)/g, '').trim() : '';
+      var _escV1213 = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); };
       var seasonVal = item.season || '가을';
+      var safeSeasonV1213 = _escV1213(seasonVal);
+      var safeMenuTypeV1213 = _escV1213(item.menuType || '육류');
+      var safeHcV1213 = _escV1213(cleanHc);
       var th = getSeasonThemeV103(seasonVal);
 
       var mainMenuTitleHtml = highlightTextWithYellow(mainMenuTitleRaw, query);
@@ -11020,58 +11020,6 @@ renderTray();
   // 1-B) 2026년 11월8일(2주) 유령 짜장 데이터 즉시 청소 및 '확정 전용' 상태로 전환
   // =========================================================================
   function cleanUpNov8GhostDataV105() {
-    var targetDate = '2026년 11월8일(2주)';
-    var plan = (typeof weeklyPlanMap !== 'undefined' && weeklyPlanMap) ? weeklyPlanMap[targetDate] : null;
-    var archIdx = (archiveList || []).findIndex(function(a) { return a && normalizeCompactDateStr(a.date) === targetDate; });
-
-    // 1) 만약 weeklyPlanMap에 사용자가 확정한 메뉴가 있다면 그 메뉴를 기준으로 맞추고,
-    //    아직 장보기 완료 전인 11월8일은 archiveList(지난 식단 관리)에서 분리하여 weeklyPlanMap과 달력에만 남김
-    if (archIdx >= 0) {
-      var archObj = archiveList[archIdx];
-      var activeTrayIds = (plan && Array.isArray(plan.trayIds) && plan.trayIds.length > 0)
-        ? plan.trayIds.slice()
-        : (Array.isArray(archObj.dishIds) ? archObj.dishIds.slice() : []);
-
-      // 장보기 트리에서 식판에 없는 짜장밥 그룹 제거 및 실제 식판 메뉴로 재구성
-      var treesMap = window.shoppingTreesMap || {};
-      if (treesMap[targetDate] && Array.isArray(treesMap[targetDate].groups)) {
-        var validIdSet = new Set(activeTrayIds.map(String));
-        var validNameSet = new Set(activeTrayIds.map(function(id) {
-          var d = (masterBasket || []).find(function(x) { return String(x.id) === String(id); });
-          return d ? d.name : '';
-        }).filter(Boolean));
-
-        var hasGhostInTree = treesMap[targetDate].groups.some(function(g) {
-          return !g.isCommon && g.id !== 'common_group' && !validIdSet.has(String(g.id)) && !validNameSet.has(g.name);
-        });
-        if (false && hasGhostInTree) {
-          delete treesMap[targetDate];
-          window.shoppingTreesMap = treesMap;
-          try { localStorage.setItem(SHOPPING_STORAGE_KEY, JSON.stringify(treesMap)); } catch (e) {}
-        }
-      }
-
-      var cleanRawIng = buildCleanRawIngredientsFromDishIdsV105(activeTrayIds, targetDate);
-
-      if (typeof weeklyPlanMap !== 'undefined' && weeklyPlanMap) {
-        weeklyPlanMap[targetDate] = Object.assign({}, plan || {}, {
-          trayIds: activeTrayIds,
-          photoId: archObj.photoId || (plan && plan.photoId) || 'default_4',
-          photoIds: archObj.photoIds || (plan && plan.photoIds) || [],
-          rawIngredients: cleanRawIng,
-          supplies: (plan && plan.supplies) ? plan.supplies : (archObj.supplies || '쌀, 김'),
-          confirmedOnly: true,
-          shoppingCompleted: false,
-          updatedAt: Date.now()
-        });
-        if (typeof saveLocalWeeklyPlans === 'function') saveLocalWeeklyPlans();
-      }
-
-      // confirmedOnlyDatesSet에 포함되어 있으면 archiveList 및 클라우드 archives에서 제거 (달력에는 weeklyPlanMap으로 '확정/예정' 정상 표시됨)
-      sanitizeArchiveRawIngredientsV105(archObj);
-    }
-
-    // 나머지 모든 archiveList 항목들도 식판 메뉴와 맞지 않는 유령 재료가 있으면 자동 정제
     if (Array.isArray(archiveList)) {
       archiveList.forEach(function(a) {
         sanitizeArchiveRawIngredientsV105(a);
@@ -12696,138 +12644,7 @@ renderTray();
   setTimeout(mountKsffoodLogoBtnV112, 80);
 
 
-  // =========================================================================
-  // 2) 「지난 식단 관리」에 11월 8일('2026년 11월8일(2주)') 식단이 올라오지 않는 현상 완벽 복원
-  // =========================================================================
-  var NOV8_DATE_STR = '2026년 11월8일(2주)';
-  var CONFIRMED_ONLY_DATES_KEY = 'sejong_confirmed_only_dates_v105';
-  var ARCHIVE_CACHE_KEY = 'sejong_fast_archive_cache_v1';
-
-  function unblockNov8AndCleanStorageV112() { return; /*v1212 cleaned*/
-    try {
-      localStorage.setItem(CONFIRMED_ONLY_DATES_KEY, JSON.stringify([]));
-    } catch (e) {}
-    if (typeof deletedDatesSet !== 'undefined' && deletedDatesSet && deletedDatesSet.has(NOV8_DATE_STR)) {
-      deletedDatesSet.delete(NOV8_DATE_STR);
-      if (typeof saveDeletedDatesToLocal === 'function') saveDeletedDatesToLocal();
-    }
-  }
-
-  function restoreNov8MenuToArchiveV112() { return; /*v1212 cleaned*/
-    unblockNov8AndCleanStorageV112();
-    if (!Array.isArray(archiveList)) archiveList = [];
-
-    var alreadyInArchive = archiveList.some(function(a) {
-      return a && normalizeCompactDateStr(a.date) === NOV8_DATE_STR;
-    });
-    if (alreadyInArchive) return;
-
-    var plan = (typeof weeklyPlanMap !== 'undefined' && weeklyPlanMap) ? weeklyPlanMap[NOV8_DATE_STR] : null;
-    var tree = (window.shoppingTreesMap && window.shoppingTreesMap[NOV8_DATE_STR]) ? window.shoppingTreesMap[NOV8_DATE_STR] : null;
-
-    var dishIds = [];
-    if (plan && Array.isArray(plan.trayIds) && plan.trayIds.length > 0) {
-      dishIds = plan.trayIds.slice();
-    } else if (tree && Array.isArray(tree.groups)) {
-      tree.groups.forEach(function(g) {
-        if (!g.isCommon && g.id !== 'common_group' && g.id) {
-          dishIds.push(g.id);
-        }
-      });
-    }
-
-    if (dishIds.length === 0) return;
-
-    if (typeof window.sortTrayIdsByCategoryOrder === 'function') {
-      window.sortTrayIdsByCategoryOrder(dishIds);
-    }
-
-    var firstMain = (masterBasket || []).find(function(d) { return dishIds.indexOf(d.id) !== -1 && d.cat === '메인반찬'; }) ||
-                    (masterBasket || []).find(function(d) { return d.id === dishIds[0]; });
-    var computedTitle = (plan && plan.title) ? plan.title : ((firstMain ? firstMain.name.replace('(👶)', '') : '공동체') + ' 식단');
-
-    var rawIngLines = [];
-    if (plan && plan.rawIngredients) {
-      rawIngLines = [plan.rawIngredients];
-    } else if (tree && Array.isArray(tree.groups)) {
-      tree.groups.forEach(function(g) {
-        if (!g.isCommon && g.id !== 'common_group' && Array.isArray(g.items) && g.items.length > 0) {
-          var names = g.items.map(function(it) { return it.name; }).filter(Boolean);
-          if (names.length > 0) {
-            rawIngLines.push('• ' + String(g.name || '').replace('(👶)', '') + ': ' + names.join(', '));
-          }
-        }
-      });
-    } else {
-      dishIds.forEach(function(id) {
-        var d = (masterBasket || []).find(function(x) { return String(x.id) === String(id); });
-        if (d && d.note && d.note !== '쌀' && d.note !== '김') {
-          rawIngLines.push('• ' + String(d.name || '').replace('(👶)', '') + ': ' + d.note);
-        }
-      });
-    }
-
-    var suppliesStr = (plan && plan.supplies) ? plan.supplies : '쌀, 김';
-    if ((!plan || !plan.supplies) && tree && Array.isArray(tree.groups)) {
-      var comGrp = tree.groups.find(function(g) { return g.isCommon || g.id === 'common_group'; });
-      if (comGrp && Array.isArray(comGrp.items) && comGrp.items.length > 0) {
-        suppliesStr = comGrp.items.map(function(it) { return it.name; }).filter(Boolean).join(', ');
-      }
-    }
-
-    var photoIdVal = (plan && plan.photoId) ? plan.photoId : 'default_4';
-    var photoIdsArr = (plan && Array.isArray(plan.photoIds)) ? plan.photoIds.slice() : (photoIdVal !== 'default_4' ? [photoIdVal] : []);
-
-    var restoredArchive = {
-      id: 'arch_20261108',
-      date: NOV8_DATE_STR,
-      title: computedTitle,
-      season: (plan && plan.season) ? plan.season : '가을',
-      menuType: (plan && plan.menuType) ? plan.menuType : '육류',
-      dishIds: dishIds,
-      headcount: (plan && plan.headcount) ? String(plan.headcount).replace(/\s*\(기준\)/g, '').trim() : '300명',
-      leftoverNote: (plan && plan.leftoverNote) ? plan.leftoverNote : '',
-      rawIngredients: rawIngLines.join('\n'),
-      supplies: suppliesStr,
-      shoppingTree: tree || null,
-      likes: 9,
-      photoId: photoIdVal,
-      photoIds: photoIdsArr,
-      createdAt: (plan && plan.updatedAt) ? plan.updatedAt : Date.now()
-    };
-
-    if (plan) {
-      plan.confirmedOnly = false;
-      plan.isConfirmedPlan = true;
-      if (typeof saveLocalWeeklyPlans === 'function') saveLocalWeeklyPlans();
-    }
-
-    archiveList.unshift(restoredArchive);
-    try {
-      localStorage.setItem(ARCHIVE_CACHE_KEY, JSON.stringify(archiveList));
-    } catch (e) {}
-
-    if (typeof db !== 'undefined' && db) {
-      db.collection('archives').doc(String(restoredArchive.id)).set(restoredArchive, { merge: true }).catch(function() {});
-    }
-  }
-
-  var _baseRenderArchiveGridV112 = renderArchiveGrid;
-  renderArchiveGrid = function() {
-    restoreNov8MenuToArchiveV112();
-    if (_baseRenderArchiveGridV112) _baseRenderArchiveGridV112();
-  };
-
-  restoreNov8MenuToArchiveV112();
-  renderArchiveGrid();
-  setTimeout(function() {
-    restoreNov8MenuToArchiveV112();
-    renderArchiveGrid();
-  }, 500);
-  setTimeout(function() {
-    restoreNov8MenuToArchiveV112();
-    renderArchiveGrid();
-  }, 1600);
+  // [v12.13] 구 11월8일 임시 복원 데드코드 제거 완료
 })();
 </script>
 <!-- ================= [패치 v10.12 END] ================= -->
@@ -22402,4 +22219,24 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v12.12 통합 END] ================= -->
+
+<!-- ================= [패치 v12.13 통합 START: 찌꺼기 정리·보안 강화 검증] ================= -->
+<script id="sejongPatchScriptV1213">
+(function applyCleanAndSecurityV1213() {
+  window.__SEJONG_APP_VERSION = 'v12.13';
+  try {
+    var rawAuth = localStorage.getItem('sejong_auth_config_backup');
+    if (rawAuth) {
+      var parsed = JSON.parse(rawAuth);
+      if (parsed && (parsed.adminCode || parsed.memberCode || parsed.adminPassword)) {
+        var safeM = Array.isArray(parsed.members) ? parsed.members.map(function(m) {
+          return m && m.name ? { name: String(m.name).trim(), role: m.role === 'admin' ? 'admin' : 'member' } : null;
+        }).filter(Boolean) : [];
+        localStorage.setItem('sejong_auth_config_backup', JSON.stringify({ members: safeM }));
+      }
+    }
+  } catch (e) {}
+})();
+</script>
+<!-- ================= [패치 v12.13 통합 END] ================= -->
 </body></html>
