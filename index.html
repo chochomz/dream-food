@@ -23546,4 +23546,270 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v12.15 통합 END] ================= -->
+
+<!-- ================= [패치 v12.16 통합 START: 아이폰 달력 원본복구 + 미래 예정일 추천 정상화 + 새로고침 유지] ================= -->
+<style id="sejongPatchStyleV1216">
+  /* [1] iOS Safari(WebKit) 일자선택 달력 버튼/분할박스 PC 원본 100% 동일 복구 */
+  #customCalendarModal button {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    box-sizing: border-box !important;
+  }
+  #customCalendarModal button[onclick*="selectTodayWeekInCalendar"] {
+    border-radius: 8px !important;
+    padding: 3px 10px !important;
+    line-height: 1.25 !important;
+  }
+  #customCalendarModal button[onclick*="closeCustomCalendarModal"] {
+    border-radius: 8px !important;
+    padding: 4px 10px !important;
+  }
+  #calendarScrollContainer .v1216-sun-wrap {
+    height: 22px !important;
+    min-height: 22px !important;
+    max-height: 22px !important;
+    border-radius: 6px !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    background-color: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+  #calendarScrollContainer .v1216-sun-wrap.v1216-sel {
+    border: 2px solid #e11d48 !important;
+    box-shadow: 0 1px 2px rgba(225, 29, 72, 0.16) !important;
+  }
+  #calendarScrollContainer .v1216-sun-wrap.v1216-today {
+    border: 2px solid #f472b6 !important;
+  }
+  #calendarScrollContainer .v1216-sun-wrap.v1216-norm {
+    border: 1px solid #cbd5e1 !important;
+  }
+  #calendarScrollContainer .v1216-sun-date {
+    width: 44% !important;
+    min-width: 44% !important;
+    max-width: 44% !important;
+    height: 100% !important;
+    background-color: #e2e8f0 !important;
+    color: #be123c !important;
+    font-size: 11.5px !important;
+    font-weight: 900 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    flex-shrink: 0 !important;
+  }
+  #calendarScrollContainer .v1216-sun-sep {
+    width: 1px !important;
+    min-width: 1px !important;
+    max-width: 1px !important;
+    height: 100% !important;
+    background-color: #cbd5e1 !important;
+    flex-shrink: 0 !important;
+    display: block !important;
+  }
+  #calendarScrollContainer .v1216-sun-st {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    padding: 0 2px !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    letter-spacing: -0.03em !important;
+  }
+  #calendarScrollContainer .v1216-sun-st.st-done {
+    background-color: #e2e8f0 !important;
+    color: #334155 !important;
+  }
+  #calendarScrollContainer .v1216-sun-st.st-ok {
+    background-color: #ffe4e6 !important;
+    color: #be123c !important;
+  }
+  #calendarScrollContainer .v1216-sun-st.st-plan {
+    background-color: #e0e7ff !important;
+    color: #4338ca !important;
+  }
+  #calendarScrollContainer .v1216-sun-st.st-none {
+    background-color: #f8fafc !important;
+    color: #cbd5e1 !important;
+  }
+</style>
+<script id="sejongPatchScriptV1216">
+(function applyCalendarRestoreAndFutureRecFixV1216() {
+  window.__SEJONG_APP_VERSION = "v12.16";
+  var SESSION_DATE_KEY_V1216 = "sejong_active_view_date_v1216";
+
+  function parseSunMsV1216(dateStr) {
+    var m = String(dateStr || "").match(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
+    if (!m) return 0;
+    var d = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
+
+  function getActiveDateV1216() {
+    var el = document.getElementById("currentDate");
+    return normalizeCompactDateStr((el && el.value) ? el.value : getCurrentWeekSundayString());
+  }
+
+  // =========================================================================
+  // [1] 아이폰 달력 DOM 원본 스타일 100% 복원 후처리
+  // =========================================================================
+  function enforceCalendarOriginalLookV1216() {
+    var container = document.getElementById("calendarScrollContainer");
+    if (!container) return;
+    container.querySelectorAll(".cal-sunday-wide-grid > div").forEach(function(sunWrap) {
+      if (!sunWrap || sunWrap.children.length < 3) return;
+      var dateBtn = sunWrap.children[0];
+      var sepDiv  = sunWrap.children[1];
+      var stBtn   = sunWrap.children[2];
+      if (!dateBtn || dateBtn.tagName !== "BUTTON" || !stBtn || stBtn.tagName !== "BUTTON") return;
+
+      var cls = sunWrap.className || "";
+      var borderState = "v1216-norm";
+      if (cls.indexOf("border-rose-600") !== -1) borderState = "v1216-sel";
+      else if (cls.indexOf("border-pink-400") !== -1) borderState = "v1216-today";
+
+      sunWrap.classList.add("v1216-sun-wrap", borderState);
+      dateBtn.classList.add("v1216-sun-date");
+      if (sepDiv) sepDiv.classList.add("v1216-sun-sep");
+
+      var label = String(stBtn.textContent || "").trim();
+      var stType = "st-none";
+      if (label === "완료") stType = "st-done";
+      else if (label === "확정") stType = "st-ok";
+      else if (label === "예정") stType = "st-plan";
+      stBtn.classList.add("v1216-sun-st", stType);
+    });
+  }
+
+  if (typeof renderCustomScrollCalendar === "function") {
+    var _origRenderCalV1216 = renderCustomScrollCalendar;
+    renderCustomScrollCalendar = function() {
+      var res = _origRenderCalV1216.apply(this, arguments);
+      enforceCalendarOriginalLookV1216();
+      return res;
+    };
+  }
+
+  // =========================================================================
+  // [2] 미래 "예정"(12/20, 1/3 등) 추천 기능 100% 활성화 수정
+  //     - 지난주 "완료" -> 숨김
+  //     - 이번주 "확정" -> 숨김
+  //     - 이번주 미확정 & 모든 미래 주일("예정" 포함!) -> 추천 활성!
+  // =========================================================================
+  window.isRecommendActiveForDateV1215 = function(dateStr) {
+    var clean = normalizeCompactDateStr(dateStr || getActiveDateV1216());
+    if (!clean) return false;
+    var targetMs = parseSunMsV1216(clean);
+    var todaySunMs = parseSunMsV1216(getCurrentWeekSundayString());
+    if (targetMs > 0 && todaySunMs > 0 && targetMs < todaySunMs) {
+      return false; // 지난 주일(완료) 차단
+    }
+    var isConfirmed = (typeof window.isDateConfirmedOnCalendarV106 === "function") && window.isDateConfirmedOnCalendarV106(clean);
+    if (targetMs === todaySunMs && isConfirmed) {
+      return false; // 이번 주일 확정됨 차단
+    }
+    // 미래 주일(예정 저장됨 포함, 예: 12월 20일, 1월 3일) 및 미확정 이번 주일은 추천 활성!
+    return true;
+  };
+
+  // =========================================================================
+  // [3] 팀원도 달력의 미래 "예정" 날짜(12/20, 1/3 등) 진입 & 추천 허용
+  // =========================================================================
+  if (typeof selectCalendarWeekDate === "function") {
+    var _prevSelectCalV1216 = selectCalendarWeekDate;
+    selectCalendarWeekDate = async function(sundayStr) {
+      var clean = normalizeCompactDateStr(sundayStr);
+      var targetMs = parseSunMsV1216(clean);
+      var todaySunMs = parseSunMsV1216(getCurrentWeekSundayString());
+      var isFutureScheduled = (targetMs > todaySunMs) && (
+        (typeof window.isDateConfirmedOnCalendarV106 === "function" && window.isDateConfirmedOnCalendarV106(clean)) ||
+        (typeof weeklyPlanMap !== "undefined" && weeklyPlanMap && weeklyPlanMap[clean])
+      );
+
+      try { sessionStorage.setItem(SESSION_DATE_KEY_V1216, clean); } catch (e) {}
+
+      if (!isLeader && isFutureScheduled) {
+        var matchedArch = (archiveList || []).find(function(a) { return a && normalizeCompactDateStr(a.date) === clean; });
+        var planEntry = (typeof weeklyPlanMap !== "undefined" && weeklyPlanMap) ? (weeklyPlanMap[clean] || weeklyPlanMap[sundayStr]) : null;
+        if (planEntry && Array.isArray(planEntry.trayIds)) {
+          currentTrayIds = planEntry.trayIds.slice();
+          currentSavedPhotoId = planEntry.photoId || "default_4";
+          currentSavedPhotoIds = Array.isArray(planEntry.photoIds) ? planEntry.photoIds.slice() : [];
+        } else if (matchedArch && Array.isArray(matchedArch.dishIds)) {
+          currentTrayIds = matchedArch.dishIds.slice();
+          currentSavedPhotoId = matchedArch.photoId || "default_4";
+          currentSavedPhotoIds = Array.isArray(matchedArch.photoIds) ? matchedArch.photoIds.slice() : [];
+        } else {
+          currentTrayIds = [];
+          currentSavedPhotoId = "default_4";
+          currentSavedPhotoIds = [];
+        }
+        populateDateDropdownOptions(clean);
+        renderTray();
+        renderBasket();
+        closeCustomCalendarModal();
+        return;
+      }
+      return await _prevSelectCalV1216(sundayStr);
+    };
+  }
+
+  if (typeof handleDateDropdownChange === "function") {
+    var _prevHandleDateV1216 = handleDateDropdownChange;
+    handleDateDropdownChange = async function(selectedDateStr) {
+      var clean = normalizeCompactDateStr(selectedDateStr || "");
+      if (clean) { try { sessionStorage.setItem(SESSION_DATE_KEY_V1216, clean); } catch (e) {} }
+      return await _prevHandleDateV1216.apply(this, arguments);
+    };
+  }
+
+  // =========================================================================
+  // [4] 새로고침 시 보고 있던 미래 예정 날짜 유지 + 추천 UI 즉시 재렌더링
+  // =========================================================================
+  function restoreSessionDateAndRefreshRecV1216() {
+    var savedViewDate = "";
+    try { savedViewDate = normalizeCompactDateStr(sessionStorage.getItem(SESSION_DATE_KEY_V1216) || ""); } catch (e) {}
+    if (savedViewDate && savedViewDate !== getActiveDateV1216()) {
+      var plan = (typeof weeklyPlanMap !== "undefined" && weeklyPlanMap) ? weeklyPlanMap[savedViewDate] : null;
+      var arch = (archiveList || []).find(function(a) { return a && normalizeCompactDateStr(a.date) === savedViewDate; });
+      if (plan && Array.isArray(plan.trayIds)) {
+        currentTrayIds = plan.trayIds.slice();
+        currentSavedPhotoId = plan.photoId || "default_4";
+        currentSavedPhotoIds = Array.isArray(plan.photoIds) ? plan.photoIds.slice() : [];
+      } else if (arch && Array.isArray(arch.dishIds)) {
+        currentTrayIds = arch.dishIds.slice();
+        currentSavedPhotoId = arch.photoId || "default_4";
+        currentSavedPhotoIds = Array.isArray(arch.photoIds) ? arch.photoIds.slice() : [];
+      }
+      populateDateDropdownOptions(savedViewDate);
+      renderTray();
+    }
+    if (typeof renderBasket === "function") renderBasket();
+  }
+
+  // 초기 및 Firestore 동기화 완료 타이밍에 맞춰 안정 재반영
+  restoreSessionDateAndRefreshRecV1216();
+  setTimeout(restoreSessionDateAndRefreshRecV1216, 450);
+  setTimeout(restoreSessionDateAndRefreshRecV1216, 1200);
+})();
+</script>
+<!-- ================= [패치 v12.16 통합 END] ================= -->
 </body></html>
