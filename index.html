@@ -23025,6 +23025,21 @@ renderTray();
   // =========================================================================
   // [파트 2] 카테고리 탭 각주 숫자 + 터치 시 추천자 미니 목록 팝오버
   // =========================================================================
+  // [v12.18] 식단확정 AND 장보기 완료 시 해당 일자 추천 카운트 Reset (팀장 전용)
+  window.resetRecommendationsForDateV1218 = async function(dateStr) {
+    if (typeof isLeader === "undefined" || !isLeader) return false;
+    var clean = normalizeCompactDateStr(dateStr || getActiveCleanDateV1215());
+    if (!clean) return false;
+    var prevItems = getRecItemsForDateV1215(clean);
+    var hadTarget = (recStoreV1215.targetDate === clean);
+    if (prevItems.length === 0 && !hadTarget) return false;
+    recStoreV1215.byDate[clean] = { items: [] };
+    if (hadTarget) recStoreV1215.targetDate = "";
+    if (typeof renderBasket === "function") renderBasket();
+    await pushRecStoreToCloudV1215();
+    return true;
+  };
+
   window.closeRecCategoryPopoverV1215 = function() {
     var pop = document.getElementById("recCategoryPopoverV1215");
     if (pop) pop.classList.add("hidden");
@@ -23163,7 +23178,7 @@ renderTray();
       var summaryHtml = (typeof highlightTextWithYellow === "function") ? highlightTextWithYellow(summaryRaw, query) : escV1215(summaryRaw);
 
       var cardDiv = document.createElement("div");
-      cardDiv.className = "v1215-dish-card " + catBadgeStyle + (inTray ? " border-2 border-slate-400 text-slate-900 font-extrabold" : " border hover:border-slate-300 text-slate-700 font-medium") + (isEditedHi ? " v111-basket-edited-highlight" : "");
+      cardDiv.className = "v1215-dish-card " + catBadgeStyle + (inTray ? " border-2 border-slate-400 text-slate-900 font-extrabold" : " border hover:border-slate-300 text-slate-700 font-medium") + (isEditedHi ? " v111-basket-edited-highlight" : "") + (dishRecCnt > 0 ? " v1218-dish-recommended" : "");
 
       var mainBtn = document.createElement("button");
       mainBtn.type = "button";
@@ -23937,4 +23952,198 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v12.17 통합 END] ================= -->
+
+<!-- ================= [패치 v12.18 통합 START: 추천 강조테두리 + 미래일자 불러오기 확인 + 확정&장보기완료 추천Reset] ================= -->
+<style id="sejongPatchStyleV1218">
+  /* 1) 추천된 반찬 카드 별도 강조 황금 테두리 */
+  #basketList .v1218-dish-recommended {
+    border: 2.5px solid #f59e0b !important;
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.28) !important;
+    background-image: linear-gradient(180deg, rgba(255, 251, 235, 0.58) 0%, rgba(255, 255, 255, 0) 100%) !important;
+  }
+  #basketList .v1218-dish-recommended.v111-basket-edited-highlight {
+    border-color: #ec4899 !important;
+  }
+</style>
+<script id="sejongPatchScriptV1218">
+(function applyRecHighlightDateConfirmAndResetV1218() {
+  window.__SEJONG_APP_VERSION = "v12.18";
+  var SHOP_DONE_MAP_KEY = "sejong_shopping_done_map_v109";
+
+  function parseSunMsV1218(dateStr) {
+    var m = String(dateStr || "").match(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
+    if (!m) return 0;
+    var d = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
+
+  function formatDotDateV1218(dateStr) {
+    var m = String(dateStr || "").match(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
+    if (m) return parseInt(m[1], 10) + "." + parseInt(m[2], 10) + "." + parseInt(m[3], 10);
+    return String(dateStr || "").replace(/\s*\(\d+주\)/g, "").trim();
+  }
+
+  function getActiveCleanDateV1218() {
+    var el = document.getElementById("currentDate");
+    return normalizeCompactDateStr((el && el.value) ? el.value : getCurrentWeekSundayString());
+  }
+
+  // [예 / 아니오] 전용 확인 모달 (기존 #customSystemDialogModal 재사용 + 원복)
+  function showYesNoDialogV1218(msg, iconStr) {
+    return new Promise(function(resolve) {
+      var modal = document.getElementById("customSystemDialogModal");
+      var iconEl = document.getElementById("customDialogIcon");
+      var msgEl = document.getElementById("customDialogMessage");
+      var btnRow = document.getElementById("customDialogBtnRow");
+      var cancelBtn = document.getElementById("customDialogCancelBtn");
+      var okBtn = document.getElementById("customDialogOkBtn");
+      if (!modal || !okBtn || !cancelBtn) { resolve(false); return; }
+
+      if (iconEl) iconEl.innerText = iconStr || "📅";
+      if (msgEl) msgEl.innerText = String(msg || "");
+      if (btnRow) btnRow.insertBefore(okBtn, cancelBtn);
+
+      okBtn.innerText = "예";
+      okBtn.style.backgroundColor = "#1e3a8a";
+      okBtn.style.color = "#ffffff";
+      cancelBtn.classList.remove("hidden");
+      cancelBtn.innerText = "아니오";
+
+      function cleanup(val) {
+        modal.classList.add("hidden");
+        if (btnRow) btnRow.insertBefore(cancelBtn, okBtn);
+        okBtn.innerText = "확인";
+        cancelBtn.innerText = "취소";
+        resolve(val);
+      }
+      okBtn.onclick = function() { cleanup(true); };
+      cancelBtn.onclick = function() { cleanup(false); };
+      modal.classList.remove("hidden");
+    });
+  }
+
+  // =========================================================================
+  // [2] 미래 빈 일자 선택 시 직전 일자 식단 불러오기 확인 ("YYYY.M.D 일자의 식단을 불러올까요.?")
+  // =========================================================================
+  if (typeof handleDateDropdownChange === "function") {
+    var _origHandleDateV1218 = handleDateDropdownChange;
+    handleDateDropdownChange = async function(selectedDateStr) {
+      if (!selectedDateStr) return;
+      var nextDate = normalizeCompactDateStr(selectedDateStr);
+      var prevDate = getActiveCleanDateV1218();
+      var prevTray = Array.isArray(currentTrayIds) ? currentTrayIds.slice() : [];
+
+      var nextMs = parseSunMsV1218(nextDate);
+      var todayMs = parseSunMsV1218(getCurrentWeekSundayString());
+      var isFutureDate = (nextMs > 0 && todayMs > 0 && nextMs > todayMs);
+
+      if (typeof loadLocalWeeklyPlans === "function") loadLocalWeeklyPlans();
+      var hasPlan = Boolean(weeklyPlanMap && weeklyPlanMap[nextDate] && Array.isArray(weeklyPlanMap[nextDate].trayIds) && weeklyPlanMap[nextDate].trayIds.length > 0);
+      var hasArch = Array.isArray(archiveList) && archiveList.some(function(a) {
+        return a && normalizeCompactDateStr(a.date) === nextDate && Array.isArray(a.dishIds) && a.dishIds.length > 0;
+      });
+
+      if (typeof isLeader !== "undefined" && isLeader && isFutureDate && nextDate !== prevDate && !hasPlan && !hasArch) {
+        if (prevTray.length > 0) {
+          var dotPrev = formatDotDateV1218(prevDate);
+          var wantLoadPrev = await showYesNoDialogV1218(dotPrev + " 일자의 식단을 불러올까요.?", "📅");
+          if (!wantLoadPrev) {
+            currentTrayIds = [];
+            currentSavedPhotoIds = [];
+            currentSavedPhotoId = "default_4";
+          } else {
+            currentTrayIds = prevTray.slice();
+            currentSavedPhotoIds = [];
+            currentSavedPhotoId = "default_4";
+            if (typeof weeklyPlanMap !== "undefined" && weeklyPlanMap) {
+              weeklyPlanMap[nextDate] = {
+                trayIds: currentTrayIds.slice(),
+                photoId: "default_4",
+                photoIds: [],
+                isConfirmedPlan: false,
+                confirmedOnly: false,
+                unconfirmedByReload: true,
+                updatedAt: Date.now()
+              };
+            }
+          }
+        } else {
+          currentTrayIds = [];
+          currentSavedPhotoIds = [];
+          currentSavedPhotoId = "default_4";
+        }
+      }
+      return await _origHandleDateV1218.apply(this, arguments);
+    };
+  }
+
+  // =========================================================================
+  // [3] 해당 일자가 "식단확정" AND "장보기 완료" 되면 추천 카운트 Reset!
+  // =========================================================================
+  function isDateShoppingDoneV1218(cleanDate) {
+    if (!cleanDate) return false;
+    try {
+      var raw = localStorage.getItem(SHOP_DONE_MAP_KEY);
+      if (raw) {
+        var dm = JSON.parse(raw) || {};
+        if (dm[cleanDate] && dm[cleanDate].completed === true) return true;
+      }
+    } catch (e) {}
+    if (window.shoppingTreesMap && window.shoppingTreesMap[cleanDate] && window.shoppingTreesMap[cleanDate].shoppingCompleted === true) return true;
+    if (typeof weeklyPlanMap !== "undefined" && weeklyPlanMap && weeklyPlanMap[cleanDate] && weeklyPlanMap[cleanDate].shoppingCompleted === true) return true;
+    var arch = (archiveList || []).find(function(a) { return a && normalizeCompactDateStr(a.date) === cleanDate; });
+    return Boolean(arch && (arch.shoppingCompletedAt || arch.leftoverNote === "장보기 완료"));
+  }
+
+  function isDateConfirmedV1218(cleanDate) {
+    return Boolean(typeof window.isDateConfirmedOnCalendarV106 === "function" && window.isDateConfirmedOnCalendarV106(cleanDate));
+  }
+
+  async function checkAndResetRecsIfConfirmedAndShoppedV1218(cleanDate) {
+    if (!cleanDate) return;
+    if (isDateConfirmedV1218(cleanDate) && isDateShoppingDoneV1218(cleanDate)) {
+      if (typeof window.resetRecommendationsForDateV1218 === "function") {
+        await window.resetRecommendationsForDateV1218(cleanDate);
+      }
+    }
+  }
+
+  // 추천 활성 여부: 식단확정 AND 장보기 완료된 날짜는 미래 날짜라도 추천 종료!
+  if (typeof window.isRecommendActiveForDateV1215 === "function") {
+    var _origRecActiveV1218 = window.isRecommendActiveForDateV1215;
+    window.isRecommendActiveForDateV1215 = function(dateStr) {
+      var clean = normalizeCompactDateStr(dateStr || getActiveCleanDateV1218());
+      if (clean && isDateConfirmedV1218(clean) && isDateShoppingDoneV1218(clean)) {
+        return false;
+      }
+      return _origRecActiveV1218.apply(this, arguments);
+    };
+  }
+
+  // 장보기 완료 실행 시 AND 조건 충족 확인 -> 추천 카운트 즉시 Reset
+  if (typeof window.completeShoppingAndCommit === "function") {
+    var _origCompleteShopV1218 = window.completeShoppingAndCommit;
+    window.completeShoppingAndCommit = async function() {
+      var res = await _origCompleteShopV1218.apply(this, arguments);
+      await checkAndResetRecsIfConfirmedAndShoppedV1218(getActiveCleanDateV1218());
+      return res;
+    };
+  }
+
+  // 식단확정 실행 시 이미 장보기 완료된 상태라면 즉시 Reset
+  if (typeof executeDialConfirmSave === "function") {
+    var _origExecDialV1218 = executeDialConfirmSave;
+    executeDialConfirmSave = async function() {
+      var targetD = normalizeCompactDateStr((typeof dialSelectedDateStr !== "undefined" && dialSelectedDateStr) ? dialSelectedDateStr : getActiveCleanDateV1218());
+      var res = await _origExecDialV1218.apply(this, arguments);
+      await checkAndResetRecsIfConfirmedAndShoppedV1218(targetD);
+      return res;
+    };
+  }
+
+  if (typeof renderBasket === "function") renderBasket();
+})();
+</script>
+<!-- ================= [패치 v12.18 통합 END] ================= -->
 </body></html>
