@@ -240,32 +240,29 @@
       flex-shrink: 0 !important;
       display: block !important;
     }
-    #loginHeaderDivider {
+        #loginHeaderDivider {
       width: 100% !important;
       height: 1px !important;
       background-color: #e2e8f0 !important;
-      margin-top: 16px !important;
-      margin-bottom: 16px !important;
+      margin-top: 14px !important;
+      margin-bottom: 14px !important;
     }
-  #loginHelpBtn {
-      display: inline-flex !important;
-      flex-direction: column !important;
+    #loginGateTitleBar {
+      width: 100% !important;
+      display: flex !important;
       align-items: center !important;
       justify-content: center !important;
-      height: 36px !important;
-      padding: 0 7px !important;
-      border: 1px solid #cbd5e1 !important;
-      border-radius: 11px !important;
-      background-color: #f8fafc !important;
-      color: #334155 !important;
-      line-height: 1.05 !important;
-      text-decoration: none !important;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
-      flex-shrink: 0 !important;
-      box-sizing: border-box !important;
+      text-align: center !important;
     }
-    #loginHelpBtn .q-mark { font-size: 10px !important; font-weight: 900 !important; color: #0d9488 !important; line-height: 1 !important; }
-    #loginHelpBtn .help-txt { font-size: 9.5px !important; font-weight: 800 !important; color: #475569 !important; white-space: nowrap !important; margin-top: 1px !important; }
+    #loginGateSystemTitle {
+      font-size: 21px !important;
+      font-weight: 900 !important;
+      color: #172554 !important;
+      letter-spacing: 0.04em !important;
+      line-height: 1.25 !important;
+      text-align: center !important;
+      white-space: nowrap !important;
+    }
     #loginFieldsWrapV1220 {
       display: flex !important;
       flex-direction: column !important;
@@ -290,10 +287,20 @@
       text-align: left !important;
       white-space: nowrap !important;
     }
+        #gateNameFieldBoxV1221 {
+      position: relative !important;
+      flex: 1 1 0% !important;
+      min-width: 0 !important;
+      width: 100% !important;
+      display: flex !important;
+      align-items: center !important;
+      box-sizing: border-box !important;
+    }
     #gateUserName, #gateAccessCode {
       flex: 1 1 0% !important;
       min-width: 0 !important;
       width: 100% !important;
+      height: 42px !important;
       font-size: 16px !important;
       font-weight: 700 !important;
       color: #1e293b !important;
@@ -306,8 +313,16 @@
       -webkit-text-size-adjust: 100% !important;
       touch-action: manipulation !important;
     }
-    #gateUserName:focus, #gateAccessCode:focus { border-color: #334155 !important; }
+    #gateUserName {
+      padding-right: 68px !important;
+    }
+    #gateUserName:focus, #gateAccessCode:focus { border-color: #172554 !important; }
     #rememberNameWrapV126 {
+      position: absolute !important;
+      right: 10px !important;
+      top: 50% !important;
+      transform: translateY(-50%) !important;
+      z-index: 2 !important;
       display: inline-flex !important;
       align-items: center !important;
       gap: 4px !important;
@@ -315,21 +330,23 @@
       white-space: nowrap !important;
       cursor: pointer !important;
       user-select: none !important;
-      padding: 4px 2px !important;
+      padding: 2px 3px !important;
+      background-color: #ffffff !important;
+      border-radius: 6px !important;
     }
     #gateRememberNameChk {
-      width: 16px !important;
-      height: 16px !important;
-      accent-color: #1e3a8a !important;
+      width: 15px !important;
+      height: 15px !important;
+      accent-color: #172554 !important;
       cursor: pointer !important;
       margin: 0 !important;
       flex-shrink: 0 !important;
     }
     #rememberNameWrapV126 span {
-      font-size: 11.5px !important;
+      font-size: 12px !important;
       font-weight: 800 !important;
       color: #475569 !important;
-      letter-spacing: -0.03em !important;
+      letter-spacing: -0.02em !important;
       white-space: nowrap !important;
     }
     #loginSubmitBtnV1220 {
@@ -627,11 +644,7 @@
           </div>
           <div id="loginHeaderDivider"></div>
           <div id="loginGateTitleBar">
-            <span id="loginGateSystemTitle">주일 식단관리 시스템</span>
-            <a id="loginHelpBtn" href="foodhelp.html" title="주일 식단관리 사용설명서 보기">
-              <span class="q-mark">?</span>
-              <span class="help-txt">사용설명서</span>
-            </a>
+            <span id="loginGateSystemTitle">주일 식단 관리</span>
           </div>
         </div>
       </div>
@@ -639,11 +652,13 @@
       <div id="loginFieldsWrapV1220">
         <div class="login-row-v90">
           <label class="login-label-v90">이름</label>
-          <input id="gateUserName" type="text" maxlength="4" autocomplete="off" oninput="handleGateNameAutoAdvance(this, event)" oncompositionend="handleGateNameAutoAdvance(this, event, true)" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('gateAccessCode').focus();}">
-          <label id="rememberNameWrapV126" title="이름 기억하기 (다음부터 코드만 입력)">
-            <input type="checkbox" id="gateRememberNameChk">
-            <span>기억하기</span>
-          </label>
+          <div id="gateNameFieldBoxV1221">
+            <input id="gateUserName" type="text" maxlength="4" autocomplete="off" oninput="handleGateNameAutoAdvance(this, event)" oncompositionend="handleGateNameAutoAdvance(this, event, true)" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('gateAccessCode').focus();}">
+            <label id="rememberNameWrapV126" title="이름 기억하기 (다음부터 코드만 입력)">
+              <input type="checkbox" id="gateRememberNameChk">
+              <span>기억</span>
+            </label>
+          </div>
         </div>
         <div class="login-row-v90">
           <label class="login-label-v90">코드</label>
@@ -1358,8 +1373,8 @@
 
       if (!nameInput || !codeInput) return;
 
-      const admCode = String(cachedGateAuth.adminCode || '9999').trim();
-      const memCode = String(cachedGateAuth.memberCode || '1004').trim();
+      const admCode = String(cachedGateAuth.adminCode || '').trim();
+      const memCode = String(cachedGateAuth.memberCode || '').trim();
 
       const completeLoginSuccess = (userName, leaderFlag) => {
         currentUser = userName;
@@ -1396,8 +1411,8 @@
         const doc = await db.collection('settings').doc('authConfig').get();
         if (doc.exists) {
           const config = doc.data() || {};
-          const dbAdminCode = String(config.adminCode || config.adminPassword || '9999').trim();
-          const dbMemberCode = String(config.memberCode || '1004').trim();
+          const dbAdminCode = String(config.adminCode || config.adminPassword || '').trim();
+          const dbMemberCode = String(config.memberCode || '').trim();
           const mergedMembers = mergeMembersWithDefaults(config.members);
           cachedGateAuth = { adminCode: dbAdminCode, memberCode: dbMemberCode, members: mergedMembers };
 
@@ -1413,24 +1428,7 @@
       } catch (err) {}
     }
 
-    async function ensureDefaultAuthInDb() {
-      if (!db) return;
-      try {
-        const docRef = db.collection('settings').doc('authConfig');
-        const doc = await docRef.get();
-        if (!doc.exists) {
-          await docRef.set({
-            adminCode: (window.encodePinWithRandom3 ? window.encodePinWithRandom3('9999') : ''),
-            memberCode: (window.encodePinWithRandom3 ? window.encodePinWithRandom3('1004') : ''),
-            members: [
-              { name: '관리자', role: 'admin', addedAt: Date.now() },
-              { name: '팀장', role: 'admin', addedAt: Date.now() },
-              { name: '팀원', role: 'member', addedAt: Date.now() }
-            ]
-          });
-        }
-      } catch (e) { console.warn(e); }
-    }
+    async function ensureDefaultAuthInDb() { return; /* [v12.21] 클라이언트 평문 기본 PIN 시딩 차단 */ }
 
     function unlockAppAndStart() {
       document.getElementById('loginGateModal').classList.add('hidden');
@@ -3854,69 +3852,7 @@
       };
     }
 
-    renderArchiveGrid = function() {
-      stripStandardSuffixFromArchives();
-      const filter = document.getElementById('archiveFilter') ? document.getElementById('archiveFilter').value : '전체';
-      const grid = document.getElementById('archiveGrid');
-      if (!grid) return;
-      grid.innerHTML = '';
-
-      const filtered = archiveList
-        .filter(function(a) { return filter === '전체' || a.season === filter || a.menuType === filter; })
-        .slice()
-        .sort(function(a, b) {
-          const dateDiff = parseArchiveDateValue(b.date) - parseArchiveDateValue(a.date);
-          if (dateDiff !== 0) return dateDiff;
-          return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
-        });
-
-      filtered.forEach(function(item) {
-        const names = (item.dishIds || []).map(function(id) {
-          const found = masterBasket.find(function(d) { return d.id === id; });
-          return found ? found.name : id;
-        }).filter(Boolean).join(', ');
-
-        const firstPhotoSrc = getFirstPhotoSrcForArchive(item);
-        const mainMenuTitle = getMainMenuDisplayTitle(item);
-        const cleanHc = item.headcount ? String(item.headcount).replace(/\s*\(기준\)/g, '').trim() : '';
-        const hcBadge = cleanHc
-          ? '<span class="text-[9.5px] bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.2 rounded font-bold whitespace-nowrap shrink-0">' + safeHcV1213 + '</span>'
-          : '';
-
-        const mediaAreaHtml = firstPhotoSrc
-          ? '<img src="' + firstPhotoSrc + '" class="w-full h-full object-cover">' +
-            '<div class="absolute inset-0 flex items-center justify-center p-2 text-center pointer-events-none">' +
-              '<span class="bg-slate-900/65 text-white font-black text-sm px-2.5 py-1 rounded-lg shadow leading-snug break-keep opacity-80">' + mainMenuTitle + '</span>' +
-            '</div>'
-          : '<div class="w-full h-full bg-slate-50 flex items-center justify-center p-3 text-center select-none">' +
-              '<span class="text-slate-400 font-black text-base tracking-tight leading-snug break-keep opacity-80">' + mainMenuTitle + '</span>' +
-            '</div>';
-
-        const isHighlighted = (String(item.id) === String(highlightedArchiveId));
-        const card = document.createElement('div');
-        card.setAttribute('data-arch-id', String(item.id));
-        card.className = isHighlighted
-          ? 'bg-white rounded-2xl shadow-md border-[3px] border-teal-500 ring-2 ring-teal-200/80 overflow-hidden cursor-pointer transition select-none'
-          : 'bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden cursor-pointer transition select-none';
-
-        attachSingleTapAndLongPress(card, item.id);
-
-        card.innerHTML =
-          '<div class="relative h-28 border-b border-slate-100">' +
-            mediaAreaHtml +
-            '<span class="absolute top-1.5 left-1.5 bg-white/85 text-slate-700 text-[10px] px-1.5 py-0.5 rounded-md font-bold">' + item.season + '·' + item.menuType + '</span>' +
-          '</div>' +
-          '<div class="p-2.5">' +
-            '<div class="flex items-center justify-between gap-1 whitespace-nowrap overflow-hidden">' +
-              '<p class="text-[10px] text-teal-700 font-bold truncate">' + item.date + '</p>' +
-              hcBadge +
-            '</div>' +
-            '<h4 class="font-extrabold text-xs text-slate-800 truncate mt-0.5">' + item.title + '</h4>' +
-            '<p class="text-[11px] text-slate-500 line-clamp-2 mt-1 leading-snug">' + names + '</p>' +
-          '</div>';
-        grid.appendChild(card);
-      });
-    };
+    /* [v12.21] 구버전 v6 renderArchiveGrid Dead Code 정리됨 */
 
     selectCustomArchSeason = function(seasonVal) {
       const hiddenEl = document.getElementById('archEditSeason');
@@ -5518,108 +5454,7 @@
       }
     };
 
-    // [2] 지난 식단 관리 카드 렌더링 + 상단 '(0개)' 회색 카운트 실시간 업데이트
-    renderArchiveGrid = function() {
-      stripStandardSuffixFromArchives();
-      if (typeof deletedDatesSet !== 'undefined' && deletedDatesSet && deletedDatesSet.size > 0 && Array.isArray(archiveList)) {
-        archiveList = archiveList.filter(function(a) {
-          return !(a && deletedDatesSet.has(normalizeCompactDateStr(a.date)));
-        });
-      }
-
-      const filter = document.getElementById('archiveFilter') ? document.getElementById('archiveFilter').value : '전체';
-      const query = getActiveSearchQuery();
-      const grid = document.getElementById('archiveGrid');
-      if (!grid) return;
-      grid.innerHTML = '';
-
-      const filtered = (archiveList || [])
-        .filter(function(a) {
-          const passFilter = (filter === '전체' || a.season === filter || a.menuType === filter);
-          if (!passFilter) return false;
-          if (!query) return true;
-
-          const dishNamesStr = (a.dishIds || []).map(function(id) {
-            const found = masterBasket.find(function(d) { return d.id === id; });
-            return found ? found.name : id;
-          }).filter(Boolean).join(' ');
-
-          const searchableText = [
-            a.title || '',
-            a.date || '',
-            dishNamesStr,
-            a.rawIngredients || '',
-            a.leftoverNote || ''
-          ].join(' ');
-
-          return searchableText.includes(query);
-        })
-        .slice()
-        .sort(function(a, b) {
-          const dateDiff = parseArchiveDateValue(b.date) - parseArchiveDateValue(a.date);
-          if (dateDiff !== 0) return dateDiff;
-          return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
-        });
-
-      // '지난 식단 관리' 오른쪽 옆에 (0개) 회색 카운트 갱신
-      const countEl = document.getElementById('archiveTotalCountText');
-      if (countEl) {
-        countEl.textContent = '(' + filtered.length + '개)';
-      }
-
-      filtered.forEach(function(item) {
-        const namesRaw = (item.dishIds || []).map(function(id) {
-          const found = masterBasket.find(function(d) { return d.id === id; });
-          return found ? found.name : id;
-        }).filter(Boolean).join(', ');
-
-        const firstPhotoSrc = getFirstPhotoSrcForArchive(item);
-        const mainMenuTitleRaw = getMainMenuDisplayTitle(item);
-        const cleanHc = item.headcount ? String(item.headcount).replace(/\s*\(기준\)/g, '').trim() : '';
-
-        const topRightHcBadge = cleanHc
-          ? '<span class="absolute top-1.5 right-1.5 bg-amber-50/95 text-amber-900 border border-amber-200 text-[10px] px-1.5 py-0.5 rounded-md font-extrabold shadow-2xs whitespace-nowrap">' + safeHcV1213 + '</span>'
-          : '';
-
-        const mainMenuTitleHtml = highlightTextWithYellow(mainMenuTitleRaw, query);
-        const titleHtml = highlightTextWithYellow(item.title || '', query);
-        const namesHtml = highlightTextWithYellow(namesRaw, query);
-        const formattedDateHtml = formatArchiveDateWithBoldMonthDay(item.date || '', query);
-
-        const mediaAreaHtml = firstPhotoSrc
-          ? '<img src="' + firstPhotoSrc + '" class="w-full h-full object-cover">' +
-            '<div class="absolute inset-0 flex items-center justify-center p-2 text-center pointer-events-none">' +
-              '<span class="bg-slate-900/65 text-white font-black text-sm px-2.5 py-1 rounded-lg shadow leading-snug break-keep opacity-80">' + mainMenuTitleHtml + '</span>' +
-            '</div>'
-          : '<div class="w-full h-full bg-slate-50 flex items-center justify-center p-3 text-center select-none">' +
-              '<span class="text-slate-400 font-black text-base tracking-tight leading-snug break-keep opacity-80">' + mainMenuTitleHtml + '</span>' +
-            '</div>';
-
-        const isHighlighted = (String(item.id) === String(highlightedArchiveId));
-        const card = document.createElement('div');
-        card.setAttribute('data-arch-id', String(item.id));
-        card.className = isHighlighted
-          ? 'bg-white rounded-2xl shadow-md border-[3px] border-teal-500 ring-2 ring-teal-200/80 overflow-hidden cursor-pointer transition select-none'
-          : 'bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden cursor-pointer transition select-none';
-
-        attachSingleTapAndLongPress(card, item.id);
-
-        card.innerHTML =
-          '<div class="relative h-28 border-b border-slate-100">' +
-            mediaAreaHtml +
-            '<span class="absolute top-1.5 left-1.5 bg-white/90 text-slate-700 text-[10px] px-1.5 py-0.5 rounded-md font-bold shadow-2xs whitespace-nowrap">' + item.season + '·' + item.menuType + '</span>' +
-            topRightHcBadge +
-          '</div>' +
-          '<div class="p-2.5">' +
-            '<div class="w-full whitespace-nowrap overflow-hidden">' +
-              '<p class="leading-tight tracking-tight whitespace-nowrap">' + formattedDateHtml + '</p>' +
-            '</div>' +
-            '<h4 class="font-extrabold text-xs text-slate-800 truncate mt-0.5">' + titleHtml + '</h4>' +
-            '<p class="text-[11px] text-slate-500 line-clamp-2 mt-1 leading-snug">' + namesHtml + '</p>' +
-          '</div>';
-        grid.appendChild(card);
-      });
-    };
+    /* [v12.21] 구버전 v8.8 renderArchiveGrid Dead Code 정리됨 */
 
     const origHighlightArchiveCard = highlightArchiveCard;
     highlightArchiveCard = function(archId) {
@@ -6608,13 +6443,9 @@
     };
 
     function getAdminCodeTargetV92() {
-      if (typeof inAppAuthConfig !== 'undefined' && inAppAuthConfig && inAppAuthConfig.adminCode) {
-        return String(inAppAuthConfig.adminCode).trim();
-      }
-      if (typeof cachedGateAuth !== 'undefined' && cachedGateAuth && cachedGateAuth.adminCode) {
-        return String(cachedGateAuth.adminCode).trim();
-      }
-      return '9999';
+      if (typeof inAppAuthConfig !== 'undefined' && inAppAuthConfig && inAppAuthConfig.adminCode) return String(inAppAuthConfig.adminCode).trim();
+      if (typeof cachedGateAuth !== 'undefined' && cachedGateAuth && cachedGateAuth.adminCode) return String(cachedGateAuth.adminCode).trim();
+      return '';
     }
 
     window.closeAdminQuickCodePopup = function() {
@@ -6807,11 +6638,21 @@
         setCloudStatusLamp('disconnected');
         return;
       }
+      if (window.__sejongPhotosTimerV1221) {
+        clearTimeout(window.__sejongPhotosTimerV1221);
+        window.__sejongPhotosTimerV1221 = null;
+      }
+      if (Array.isArray(window.__sejongRtUnsubsV1221)) {
+        window.__sejongRtUnsubsV1221.forEach(function(unsub) {
+          try { if (typeof unsub === 'function') unsub(); } catch (e) {}
+        });
+      }
+      window.__sejongRtUnsubsV1221 = [];
       try {
         setCloudStatusLamp('saving');
 
-        // 1순위: 현재 식판 상태(currentState) & 반찬 바구니(basket) 동시 즉시 구독
-        db.collection('settings').doc('currentState').onSnapshot(async function(doc) {
+        // 1순위: 현재 식판 상태(currentState) & 반찬 바구니(basket) 단일 구독
+        window.__sejongRtUnsubsV1221.push(db.collection('settings').doc('currentState').onSnapshot(async function(doc) {
           if (!doc.exists) {
             await syncCurrentStateToDb();
           } else {
@@ -6845,9 +6686,9 @@
         }, function(err) {
           console.error(err);
           setCloudStatusLamp('disconnected');
-        });
+        }));
 
-        db.collection('basket').onSnapshot(async function(snap) {
+        window.__sejongRtUnsubsV1221.push(db.collection('basket').onSnapshot(async function(snap) {
           if (snap.empty) {
             if (defaultBasketSeed && defaultBasketSeed.length > 0) {
               const batch = db.batch();
@@ -6864,10 +6705,10 @@
         }, function(err) {
           console.error(err);
           setCloudStatusLamp('disconnected');
-        });
+        }));
 
-        // 2순위: 지난 식단 기록(archives) 구독
-        db.collection('archives').orderBy('createdAt', 'desc').onSnapshot(async function(snap) {
+        // 2순위: 지난 식단 기록(archives) 단일 구독
+        window.__sejongRtUnsubsV1221.push(db.collection('archives').orderBy('createdAt', 'desc').onSnapshot(async function(snap) {
           if (!snap.empty) {
             archiveList = snap.docs.map(function(doc) { return doc.data(); });
             saveArchiveCacheToLocal();
@@ -6877,24 +6718,26 @@
         }, function(err) {
           console.error(err);
           setCloudStatusLamp('disconnected');
-        });
+        }));
 
-        // 3순위: 고용량 Base64 이미지가 들어있는 photos 컬렉션은 식판 렌더링을 막지 않도록 150ms 뒤 백그라운드 구독
-        setTimeout(function() {
-          db.collection('photos').onSnapshot(function(snap) {
+        // 3순위: 고용량 Base64 이미지가 들어있는 photos 컬렉션 비동기 단일 구독
+        window.__sejongPhotosTimerV1221 = setTimeout(function() {
+          window.__sejongPhotosTimerV1221 = null;
+          window.__sejongRtUnsubsV1221.push(db.collection('photos').onSnapshot(function(snap) {
             snap.forEach(function(doc) { dbPhotoStore[doc.id] = doc.data().dataUrl; });
             if (typeof renderTrayPhotosStrip === 'function') renderTrayPhotosStrip();
             renderArchiveGrid();
             setCloudStatusLamp('connected');
           }, function(err) {
             console.error(err);
-          });
+          }));
         }, 150);
 
       } catch (err) {
         setCloudStatusLamp('disconnected');
       }
     };
+
 
     // 5. 페이지 로드(새로고침) 즉시 로컬 캐시 복원 및 식판 즉시 렌더링 실행
     restoreInstantCacheToMemory();
@@ -7410,8 +7253,8 @@
     if (!nameInput || !codeInput) return;
 
     // 저장된 코드에서 앞뒤 3자리를 제거한 진짜 4자리 추출
-    var admCode = window.extractRealPinFromStored(cachedGateAuth.adminCode || '9999') || '9999';
-    var memCode = window.extractRealPinFromStored(cachedGateAuth.memberCode || '1004') || '1004';
+    var admCode = window.extractRealPinFromStored(cachedGateAuth.adminCode || '');
+    var memCode = window.extractRealPinFromStored(cachedGateAuth.memberCode || '');
 
     var completeLoginSuccess = function(userName, leaderFlag) {
       currentUser = userName;
@@ -7448,8 +7291,8 @@
       var doc = await db.collection('settings').doc('authConfig').get();
       if (doc.exists) {
         var config = doc.data() || {};
-        var rawDbAdmin = String(config.adminCode || config.adminPassword || '9999').trim();
-        var rawDbMember = String(config.memberCode || '1004').trim();
+        var rawDbAdmin = String(config.adminCode || config.adminPassword || '').trim();
+        var rawDbMember = String(config.memberCode || '').trim();
         var dbAdminCode = window.extractRealPinFromStored(rawDbAdmin);
         var dbMemberCode = window.extractRealPinFromStored(rawDbMember);
         var mergedMembers = mergeMembersWithDefaults(config.members);
@@ -7473,13 +7316,13 @@
     var val = String(inputEl.value || '').replace(/[ㄱ-ㅎㅏ-ㅣ가-힣\s]/g, '').trim();
     if (inputEl.value !== val) inputEl.value = val;
 
-    var rawTarget = '9999';
+    var rawTarget = '';
     if (typeof inAppAuthConfig !== 'undefined' && inAppAuthConfig && inAppAuthConfig.adminCode) {
       rawTarget = String(inAppAuthConfig.adminCode).trim();
     } else if (typeof cachedGateAuth !== 'undefined' && cachedGateAuth && cachedGateAuth.adminCode) {
       rawTarget = String(cachedGateAuth.adminCode).trim();
     }
-    var realTargetCode = window.extractRealPinFromStored(rawTarget) || '9999';
+    var realTargetCode = window.extractRealPinFromStored(rawTarget);
 
     if (val === realTargetCode) {
       inputEl.blur();
@@ -9273,120 +9116,7 @@
     };
   };
 
-  renderArchiveGrid = function() {
-    stripStandardSuffixFromArchives();
-    if (typeof deletedDatesSet !== 'undefined' && deletedDatesSet && deletedDatesSet.size > 0 && Array.isArray(archiveList)) {
-      archiveList = archiveList.filter(function(a) {
-        return !(a && deletedDatesSet.has(normalizeCompactDateStr(a.date)));
-      });
-    }
-
-    const filter = document.getElementById('archiveFilter') ? document.getElementById('archiveFilter').value : '전체';
-    const searchEl = document.getElementById('basketSearch');
-    const rawQuery = searchEl ? String(searchEl.value || '').trim() : '';
-    const query = rawQuery.length >= 2 ? rawQuery : '';
-
-    const grid = document.getElementById('archiveGrid');
-    if (!grid) return;
-    grid.innerHTML = '';
-
-    const filtered = (archiveList || [])
-      .filter(function(a) {
-        const passFilter = (filter === '전체' || a.season === filter || a.menuType === filter);
-        if (!passFilter) return false;
-        if (!query) return true;
-
-        const dishNamesStr = (a.dishIds || []).map(function(id) {
-          const found = (masterBasket || []).find(function(d) { return d.id === id; });
-          return found ? found.name : id;
-        }).filter(Boolean).join(' ');
-
-        const searchableText = [
-          a.title || '',
-          a.date || '',
-          dishNamesStr,
-          a.rawIngredients || '',
-          a.leftoverNote || ''
-        ].join(' ');
-
-        return searchableText.includes(query);
-      })
-      .slice()
-      .sort(function(a, b) {
-        const dateDiff = parseArchiveDateValue(b.date) - parseArchiveDateValue(a.date);
-        if (dateDiff !== 0) return dateDiff;
-        return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
-      });
-
-    const countEl = document.getElementById('archiveTotalCountText');
-    if (countEl) {
-      countEl.textContent = '(' + filtered.length + '개)';
-    }
-
-    filtered.forEach(function(item) {
-      const sortedDishIds = Array.isArray(item.dishIds) ? item.dishIds.slice() : [];
-      window.sortTrayIdsByCategoryOrder(sortedDishIds);
-
-      const namesRaw = sortedDishIds.map(function(id) {
-        const found = (masterBasket || []).find(function(d) { return d.id === id; });
-        return found ? found.name : id;
-      }).filter(Boolean).join(', ');
-
-      const firstPhotoSrc = getFirstPhotoSrcForArchive(item);
-      const mainMenuTitleRaw = getMainMenuDisplayTitle(item);
-      const cleanHc = item.headcount ? String(item.headcount).replace(/\s*\(기준\)/g, '').trim() : '';
-      const seasonVal = item.season || '가을';
-      const th = getSeasonThemeV101(seasonVal);
-
-      const topRightHcBadge = cleanHc
-        ? '<span class="absolute top-1.5 right-1.5 bg-white/95 text-slate-800 border border-slate-200 text-[10px] px-1.5 py-0.5 rounded-md font-extrabold shadow-2xs whitespace-nowrap">' + safeHcV1213 + '</span>'
-        : '';
-
-      const mainMenuTitleHtml = highlightTextWithYellow(mainMenuTitleRaw, query);
-      const titleHtml = highlightTextWithYellow(item.title || '', query);
-      const namesHtml = highlightTextWithYellow(namesRaw, query);
-      const formattedDateHtml = formatArchiveDateWithBoldMonthDay(item.date || '', query);
-
-      const mediaAreaHtml = firstPhotoSrc
-        ? '<img src="' + firstPhotoSrc + '" class="w-full h-full object-cover">' +
-          '<div class="absolute inset-0 flex items-center justify-center p-2 text-center pointer-events-none">' +
-            '<span class="bg-slate-900/65 text-white font-black text-sm px-2.5 py-1 rounded-lg shadow leading-snug break-keep opacity-85">' + mainMenuTitleHtml + '</span>' +
-          '</div>'
-        : '<div class="w-full h-full ' + th.mediaFallbackBg + ' flex items-center justify-center p-3 text-center select-none">' +
-            '<span class="text-slate-500 font-black text-base tracking-tight leading-snug break-keep opacity-85">' + mainMenuTitleHtml + '</span>' +
-          '</div>';
-
-      const isHighlighted = (String(item.id) === String(highlightedArchiveId));
-      const card = document.createElement('div');
-      card.setAttribute('data-arch-id', String(item.id));
-      card.setAttribute('data-arch-season', seasonVal);
-      card.className = isHighlighted
-        ? th.cardBg + ' rounded-2xl shadow-md border-[3.5px] border-teal-500 ring-2 ring-teal-200/90 overflow-hidden cursor-pointer transition select-none'
-        : th.cardBg + ' rounded-2xl shadow-sm border ' + th.cardBorder + ' overflow-hidden cursor-pointer transition select-none';
-
-      window.attachSingleTapAndLongPress(card, item.id);
-
-      card.innerHTML =
-        '<div class="relative h-28 border-b border-white/60">' +
-          mediaAreaHtml +
-          '<span class="absolute top-1.5 left-1.5 ' + th.badge + ' text-[10px] px-1.5 py-0.5 rounded-md font-extrabold shadow-2xs whitespace-nowrap">' + safeSeasonV1213 + '·' + safeMenuTypeV1213 + '</span>' +
-          topRightHcBadge +
-        '</div>' +
-        '<div class="p-2.5">' +
-          '<div class="w-full whitespace-nowrap overflow-hidden">' +
-            '<p class="leading-tight tracking-tight whitespace-nowrap">' + formattedDateHtml + '</p>' +
-          '</div>' +
-          '<h4 class="font-extrabold text-xs text-slate-800 truncate mt-0.5">' + titleHtml + '</h4>' +
-          '<p class="text-[11px] text-slate-600 line-clamp-2 mt-1 leading-snug">' + namesHtml + '</p>' +
-        '</div>';
-
-      grid.appendChild(card);
-    });
-
-    try {
-      localStorage.setItem('sejong_fast_archive_cache_v1', JSON.stringify(archiveList));
-    } catch (e) {}
-  };
+  /* [v12.21] 구버전 v10.1 renderArchiveGrid Dead Code 정리됨 (활성: v10.3+ 체인) */
 
   // [3번 & 4번 요구사항] 지난 식단 상세창 오픈:
   //  - 중간 식판 메뉴 프레임은 연한 핑크 테두리 유지 + 내부 각 메뉴들의 테두리는 삭제하여 깔끔하게 확인만 가능
@@ -9767,167 +9497,7 @@
   }
 
   // [요구사항 2-1, 2-2, 2-3 완벽 반영] JPG 주문서 캔버스 렌더링
-  function renderCompactOrderCanvas(payload, qualityKey) {
-    var preset = QUALITY_PRESETS[qualityKey] || QUALITY_PRESETS.standard;
-    var BASE_W = 440, scale = preset.baseWidth / BASE_W;
-
-    var leftPad = 28;                 // 문자 시작점 좌측 여백 (2배)
-    var rightPad = 14;                // 우측 여백
-    var branchOffsetX = leftPad + 6;  // 트리 기호(├, └) 시작 위치
-    var textStartX = leftPad + 22;    // 재료 첫 글자 시작 위치 (2열 줄바꿈 시에도 동일하게 정렬)
-    var contentMaxW = BASE_W - textStartX - rightPad;
-
-    var mCtx = document.createElement('canvas').getContext('2d');
-
-    var topPad = 20;    // 상단 여유 여백
-    var bottomPad = 16; // 최하단 여유 여백
-    // 로고영역(26) + 로고하단여백(12) + 타이틀밑줄후여백(10) + 날짜(19) + 주문내역폰트확대및상단여백(25) + 굵은밑줄후여백(11) = 103
-    var headerH = 103;
-    var footerH = 30;   // 하단 '- 식당 사역팀 제공 -' 영역 높이
-    var totalBaseH = topPad + headerH;
-
-    var preparedGroups = [];
-    payload.groups.forEach(function(g) {
-      mCtx.font = '900 13.5px Pretendard, sans-serif';
-      var menuTitleMaxW = BASE_W - (leftPad + 16) - rightPad;
-      var wrappedTitle = wrapCanvasLines(mCtx, g.name, menuTitleMaxW);
-      totalBaseH += wrappedTitle.length * 18 + 2;
-
-      var treeRows = [], totalChildren = g.items.length + g.memoLines.length, childIdx = 0;
-
-      mCtx.font = '800 13px Pretendard, sans-serif';
-      g.items.forEach(function(itName) {
-        childIdx++;
-        var wrapped = wrapCanvasLines(mCtx, itName, contentMaxW);
-        treeRows.push({ branch: childIdx === totalChildren ? '└' : '├', lines: wrapped, isMemo: false });
-        totalBaseH += wrapped.length * 16.5;
-      });
-
-      mCtx.font = '700 12px Pretendard, sans-serif';
-      g.memoLines.forEach(function(mLine) {
-        childIdx++;
-        var wrapped = wrapCanvasLines(mCtx, mLine, contentMaxW);
-        treeRows.push({ branch: childIdx === totalChildren ? '└' : '├', lines: wrapped, isMemo: true });
-        totalBaseH += wrapped.length * 15.5;
-      });
-
-      totalBaseH += 4;
-      preparedGroups.push({ titleLines: wrappedTitle, rows: treeRows });
-    });
-
-    totalBaseH += footerH + bottomPad;
-
-    var outW = Math.round(BASE_W * scale), outH = Math.ceil(totalBaseH * scale);
-    var canvas = document.createElement('canvas');
-    canvas.width = outW; canvas.height = outH;
-    var ctx = canvas.getContext('2d');
-    ctx.scale(scale, scale);
-    ctx.textBaseline = 'top';
-
-    // 흰색 배경 및 외곽 테두리
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, BASE_W, totalBaseH);
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(1, 1, BASE_W - 2, totalBaseH - 2);
-
-    var curY = topPad;
-
-    // 1. 최상단 로고(둥근 모따기 테두리 + '세종꿈의교회' 타이틀 세로폭 26px과 1:1 일치)
-    var logoImg = document.getElementById('printLogoImg') || document.querySelector('header img[src*="tlogo"]');
-    var titleImg = document.getElementById('printTitleImg') || document.querySelector('header img[src*="ttitle"]');
-    if (logoImg && logoImg.complete && logoImg.naturalWidth > 0 && titleImg && titleImg.complete && titleImg.naturalWidth > 0) {
-      var targetH = 26; // '세종꿈의교회' 타이틀 세로 폭과 로고 사각 테두리의 세로 폭을 26px로 동일하게 맞춤
-      var innerLogoH = 20;
-      var innerLogoW = (logoImg.naturalWidth / logoImg.naturalHeight) * innerLogoH;
-      var boxW = innerLogoW + 8;
-      var tW = (titleImg.naturalWidth / titleImg.naturalHeight) * targetH;
-      var gap = 7;
-      var startX = (BASE_W - (boxW + gap + tW)) / 2;
-
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 1.2;
-      strokeRoundedRectV104(ctx, startX, curY, boxW, targetH, 6); // 반경 6px 둥근 모따기
-      try {
-        ctx.drawImage(logoImg, startX + 4, curY + (targetH - innerLogoH) / 2, innerLogoW, innerLogoH);
-        ctx.drawImage(titleImg, startX + boxW + gap, curY, tW, targetH);
-      } catch (e) {}
-    } else {
-      ctx.fillStyle = '#0f172a'; ctx.font = '900 17px Pretendard, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('세종꿈의교회', BASE_W / 2, curY + 4);
-    }
-    curY += 26 + 12; // 로고 높이(26) + 하단 여백(12)
-
-    // 2. 타이틀 밑줄: 회색 반절(50%) 길이 중앙 정렬 (기존 아래 밑줄의 얇은 굵기 1.0px로 변경)
-    var halfLineW = Math.round(BASE_W * 0.5);
-    var halfLineStartX = Math.round((BASE_W - halfLineW) / 2);
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 1.0;
-    ctx.beginPath();
-    ctx.moveTo(halfLineStartX, curY);
-    ctx.lineTo(halfLineStartX + halfLineW, curY);
-    ctx.stroke();
-    curY += 10;
-
-    // 3. 날짜 (중앙정렬)
-    ctx.fillStyle = '#0f766e'; ctx.font = '900 13.5px Pretendard, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(payload.displayDate, BASE_W / 2, curY);
-    curY += 19;
-
-    // 4. '- 식품 주문내역 (총 00 품목) -' 폰트 확대(16px) 및 위와 여백을 둔 뒤 문자 시작점까지 굵은 밑줄(1.5px)
-    ctx.fillStyle = '#0f172a'; ctx.font = '900 16px Pretendard, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('- 식품 주문내역 (총 ' + payload.totalItemsCount + ' 품목) -', BASE_W / 2, curY);
-    curY += 16 + 9; // 텍스트 높이(16) + 밑줄과의 여유 여백(9)
-
-    // 식품주문내역 밑줄: 타이틀 밑줄과 굵기를 맞바꿔 더 굵게(1.5px), 길이는 좌우 문자 시작점(leftPad)까지 맞춤
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(leftPad, curY);
-    ctx.lineTo(BASE_W - leftPad, curY);
-    ctx.stroke();
-    curY += 11;
-
-    // 5. 식품 내역 본문: 좌측 여백 2배(leftPad=28) & 2열 줄바꿈 시 해당 첫 글자 밑으로 정확히 정렬
-    ctx.textAlign = 'left';
-    preparedGroups.forEach(function(grp) {
-      ctx.fillStyle = '#0f172a'; ctx.font = '900 13.5px Pretendard, sans-serif';
-      grp.titleLines.forEach(function(tLine, tIdx) {
-        if (tIdx === 0) {
-          ctx.fillText('●', leftPad, curY + 1);
-        }
-        ctx.fillText(tLine, leftPad + 16, curY + 1);
-        curY += 18;
-      });
-      curY += 2;
-
-      grp.rows.forEach(function(row) {
-        var stepH = row.isMemo ? 15.5 : 16.5;
-        row.lines.forEach(function(lineStr, lIdx) {
-          if (lIdx === 0) {
-            ctx.fillStyle = '#94a3b8'; ctx.font = '700 11.5px monospace';
-            ctx.fillText(row.branch, branchOffsetX, curY + 1);
-          }
-          ctx.fillStyle = row.isMemo ? '#0f766e' : '#1e293b';
-          ctx.font = (row.isMemo ? '700 12px' : '800 13px') + ' Pretendard, sans-serif';
-          ctx.fillText(lineStr, textStartX, curY + 1);
-          curY += stepH;
-        });
-      });
-      curY += 4;
-    });
-
-    // 6. 제일 하단 중앙정렬 문구: '- 식당 사역팀 제공 -'
-    curY += 10;
-    ctx.fillStyle = '#475569';
-    ctx.font = '800 12.5px Pretendard, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('- 식당 사역팀 제공 -', BASE_W / 2, curY);
-
-    var dataUrl = canvas.toDataURL('image/jpeg', preset.quality);
-    var kbStr = (Math.round((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75) / 1024).toFixed(1) + ' KB';
-    return { dataUrl: dataUrl, width: outW, height: outH, kbStr: kbStr, ext: 'jpg', mime: 'image/jpeg', preset: preset };
-  }
+  function renderCompactOrderCanvas() { return null; } /* [v12.21] v12.2 활성 렌더러로 대체됨 */
 
   var curShareMode = 'image', curQualKey = 'standard', curImgObj = null, curTextStr = '', curPayload = null;
 
@@ -12183,191 +11753,7 @@ renderTray();
   }
 
   // [3번 요구사항] 구분선은 각 타이틀과 문자의 폭보다 조금 길게 하고, 품목은 들여쓰기로 구분선 시작 시점과 상하 수직 정렬 일치
-  function renderCompactOrderCanvasV110(payload, qualityKey) {
-    var preset = QUALITY_PRESETS_V110[qualityKey] || QUALITY_PRESETS_V110.standard;
-    var BASE_W = 310;
-    var scale = preset.baseWidth / BASE_W;
-
-    var mCtx = document.createElement('canvas').getContext('2d');
-
-    // 로고+타이틀 및 '-주문 목록(총 00 품목)-' 문자의 실제 가로폭 측정
-    var logoImg = document.getElementById('printLogoImg') || document.querySelector('header img[src*="tlogo"]');
-    var titleImg = document.getElementById('printTitleImg') || document.querySelector('header img[src*="ttitle"]');
-    var brandW = 148;
-    if (logoImg && logoImg.complete && logoImg.naturalWidth > 0 && titleImg && titleImg.complete && titleImg.naturalWidth > 0) {
-      var targetH = 24, innerLogoH = 18;
-      var innerLogoW = (logoImg.naturalWidth / logoImg.naturalHeight) * innerLogoH;
-      var boxW = innerLogoW + 7;
-      var tW = (titleImg.naturalWidth / titleImg.naturalHeight) * targetH;
-      brandW = boxW + 6 + tW;
-    }
-
-    var orderHeaderText = '-주문 목록(총 ' + payload.totalItemsCount + ' 품목)-';
-    mCtx.font = '900 15px Pretendard, sans-serif';
-    var orderTextW = mCtx.measureText(orderHeaderText).width;
-    mCtx.font = '900 14.5px Pretendard, sans-serif';
-    var dateTextW = mCtx.measureText(payload.imageDate).width;
-
-    // 타이틀과 문자 폭 중 가장 넓은 것보다 좌우로 조금(약 18px씩, 총 36px) 더 길게 구분선 폭을 설정!
-    var maxHeaderTextW = Math.max(brandW, orderTextW, dateTextW);
-    var dividerLen = Math.min(BASE_W - 44, Math.max(196, Math.round(maxHeaderTextW + 36)));
-
-    // 구분선 시작 시점(lineStartX) = 들여쓰기 된 품목들의 상하 시작 기준점!
-    var lineStartX = Math.round((BASE_W - dividerLen) / 2); // 중앙 정렬된 구분선의 시작 X좌표 (자연스러운 들여쓰기 효과)
-    var lineEndX   = lineStartX + dividerLen;               // 구분선의 끝 X좌표
-    var rightLimit = BASE_W - 14;                           // 우측 최대 텍스트 한계선
-    var branchX    = lineStartX + 4;                        // 트리 기호(├, └) 시작 위치
-    var itemTextX  = lineStartX + 17;                       // 하위 재료/비고 텍스트 시작 위치
-    var menuMaxW   = rightLimit - (lineStartX + 13);
-    var itemMaxW   = rightLimit - itemTextX;
-
-    var topPad = 14, bottomPad = 14, headerH = 87, footerH = 50;
-    var totalBaseH = topPad + headerH;
-
-    var preparedGroups = [];
-    payload.groups.forEach(function(g) {
-      var menuHeaderStr = g.name + ' (' + g.count + ')';
-      mCtx.font = '900 13.5px Pretendard, sans-serif';
-      var wrappedTitle = wrapCanvasLinesV110(mCtx, menuHeaderStr, menuMaxW);
-      totalBaseH += wrappedTitle.length * 17 + 1;
-
-      var treeRows = [], totalChildren = g.items.length + g.memoLines.length, childIdx = 0;
-      mCtx.font = '800 12.5px Pretendard, sans-serif';
-      g.items.forEach(function(itName) {
-        childIdx++;
-        var wrapped = wrapCanvasLinesV110(mCtx, itName, itemMaxW);
-        treeRows.push({ branch: childIdx === totalChildren ? '└' : '├', lines: wrapped, isMemo: false });
-        totalBaseH += wrapped.length * 15.5;
-      });
-      mCtx.font = '700 11.5px Pretendard, sans-serif';
-      g.memoLines.forEach(function(mLine) {
-        childIdx++;
-        var wrapped = wrapCanvasLinesV110(mCtx, mLine, itemMaxW);
-        treeRows.push({ branch: childIdx === totalChildren ? '└' : '├', lines: wrapped, isMemo: true });
-        totalBaseH += wrapped.length * 14.5;
-      });
-      totalBaseH += 4;
-      preparedGroups.push({ titleLines: wrappedTitle, rows: treeRows });
-    });
-
-    totalBaseH += footerH + bottomPad;
-
-    var outW = Math.round(BASE_W * scale), outH = Math.ceil(totalBaseH * scale);
-    var canvas = document.createElement('canvas');
-    canvas.width = outW; canvas.height = outH;
-    var ctx = canvas.getContext('2d');
-    ctx.scale(scale, scale);
-    ctx.textBaseline = 'top';
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, BASE_W, totalBaseH);
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(0.6, 0.6, BASE_W - 1.2, totalBaseH - 1.2);
-
-    var curY = topPad;
-
-    // 1. 로고 타이틀
-    if (logoImg && logoImg.complete && logoImg.naturalWidth > 0 && titleImg && titleImg.complete && titleImg.naturalWidth > 0) {
-      var targetH2 = 24, innerLogoH2 = 18;
-      var innerLogoW2 = (logoImg.naturalWidth / logoImg.naturalHeight) * innerLogoH2;
-      var boxW2 = innerLogoW2 + 7;
-      var tW2 = (titleImg.naturalWidth / titleImg.naturalHeight) * targetH2;
-      var gap2 = 6;
-      var startX = (BASE_W - (boxW2 + gap2 + tW2)) / 2;
-
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 1.1;
-      strokeRoundedRectV110(ctx, startX, curY, boxW2, targetH2, 5);
-      try {
-        ctx.drawImage(logoImg, startX + 3.5, curY + (targetH2 - innerLogoH2) / 2, innerLogoW2, innerLogoH2);
-        ctx.drawImage(titleImg, startX + boxW2 + gap2, curY, tW2, targetH2);
-      } catch (e) {}
-    } else {
-      ctx.fillStyle = '#0f172a'; ctx.font = '900 16px Pretendard, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('세종꿈의교회', BASE_W / 2, curY + 3);
-    }
-    curY += 24 + 7;
-
-    // 2. 가는 구분선 (타이틀과 문자 폭보다 조금 길게 설정된 lineStartX ~ lineEndX)
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 1.0;
-    ctx.beginPath();
-    ctx.moveTo(lineStartX, curY);
-    ctx.lineTo(lineEndX, curY);
-    ctx.stroke();
-    curY += 8;
-
-    // 3. 년월일(요일) (타이틀보다 1pt 작게)
-    ctx.fillStyle = '#0f766e';
-    ctx.font = '900 14.5px Pretendard, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(payload.imageDate, BASE_W / 2, curY);
-    curY += 19;
-
-    // 4. -주문 목록(총 16 품목)-
-    ctx.fillStyle = '#0f172a';
-    ctx.font = '900 15px Pretendard, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(orderHeaderText, BASE_W / 2, curY);
-    curY += 20;
-
-    // 5. 굵은 구분선 (위 가는 구분선과 동일한 길이: lineStartX ~ lineEndX)
-    ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(lineStartX, curY);
-    ctx.lineTo(lineEndX, curY);
-    ctx.stroke();
-    curY += 9;
-
-    // 6. 목록 나열 (들여쓰기 된 구분선 시작점 lineStartX 와 상하 수직 기준선 완벽 일치!)
-    ctx.textAlign = 'left';
-    preparedGroups.forEach(function(grp) {
-      ctx.fillStyle = '#1e3a8a'; // 진한 감청색
-      ctx.font = '900 13.5px Pretendard, sans-serif';
-      grp.titleLines.forEach(function(tLine, tIdx) {
-        if (tIdx === 0) ctx.fillText('●', lineStartX, curY + 0.5);
-        ctx.fillText(tLine, lineStartX + 13, curY + 0.5);
-        curY += 17;
-      });
-      curY += 1;
-
-      grp.rows.forEach(function(row) {
-        var stepH = row.isMemo ? 14.5 : 15.5;
-        row.lines.forEach(function(lineStr, lIdx) {
-          if (lIdx === 0) {
-            ctx.fillStyle = '#94a3b8'; ctx.font = '700 11px monospace';
-            ctx.fillText(row.branch, branchX, curY + 1);
-          }
-          ctx.fillStyle = row.isMemo ? '#0f766e' : '#1e293b';
-          ctx.font = (row.isMemo ? '700 11.5px' : '800 12.5px') + ' Pretendard, sans-serif';
-          ctx.fillText(lineStr, itemTextX, curY + 1);
-          curY += stepH;
-        });
-      });
-      curY += 4;
-    });
-
-    // 7. '끝.' (들여쓰기 된 구분선 시작점 lineStartX에 맞춤)
-    curY += 2;
-    ctx.fillStyle = '#334155';
-    ctx.font = '900 12.5px Pretendard, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('끝.', lineStartX, curY);
-    curY += 18;
-
-    // 8. 한 줄 띄우고 '- 식당 사역팀 제공 -' 중앙정렬
-    curY += 14;
-    ctx.fillStyle = '#475569';
-    ctx.font = '800 12px Pretendard, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('- 식당 사역팀 제공 -', BASE_W / 2, curY);
-
-    var dataUrl = canvas.toDataURL('image/jpeg', preset.quality);
-    var kbStr = (Math.round((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75) / 1024).toFixed(1) + ' KB';
-    return { dataUrl: dataUrl, width: outW, height: outH, kbStr: kbStr, ext: 'jpg', mime: 'image/jpeg', preset: preset };
-  }
+  function renderCompactOrderCanvasV110() { return null; } /* [v12.21] v12.2 활성 렌더러로 대체됨 */
 
   var curShareModeV110 = 'image', curQualKeyV110 = 'standard', curImgObjV110 = null, curTextStrV110 = '', curPayloadV110 = null;
 
@@ -12505,91 +11891,9 @@ renderTray();
 (function applyCleanKakaoAndNov8PatchV112() {
 
   // ▼▼▼ [여기에 발급받으신 카카오 JavaScript 키(32자리)를 넣어주세요] ▼▼▼
-  var KAKAO_JS_API_KEY = "aace078d23aee8677e745306537dc162";
-  // ▲▲▲ ============================================================== ▲▲▲
+  /* [v12.21] 카카오 공유 키/핸들러는 v10.13 단일 정의로 통합됨 */
 
-
-// =========================================================================
-  // 1-B) 카카오 JavaScript SDK 초기화 및 카톡방 카드 공유 함수
-  //      - 웹앱 버튼 이미지: ksffoodlogo.png (설명서 사이즈 h-6)
-  //      - 카톡방 표시 이미지: ksfoodlogo.png
-  //      - 카톡방 이미지 밑 문구: '식단관리에 오셔서 환영합니다'
-  // =========================================================================
-  function ensureKakaoSdkInitializedV112() {
-    if (typeof window.Kakao === 'undefined' || !window.Kakao) return false;
-    var cleanKey = String(KAKAO_JS_API_KEY || '').trim();
-    if (!cleanKey || cleanKey === '여기에_카카오_자바스크립트_키를_넣어주세요' || cleanKey.indexOf('PLACEHOLDER') !== -1) {
-      return false;
-    }
-    try {
-      if (!window.Kakao.isInitialized()) {
-        window.Kakao.init(cleanKey);
-      }
-      return window.Kakao.isInitialized();
-    } catch (e) {
-      console.warn('Kakao SDK 초기화 오류:', e);
-      return false;
-    }
-  }
-
-  window.shareToKakaoTalkV112 = async function(e) {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-
-    // 공유될 대상 주소 (?openExternal=1을 붙여 카톡에서 이미지 클릭 시 외부 브라우저 새 창으로 열리게 함)
-    var basePageUrl = window.location.origin + window.location.pathname;
-    var shareUrlObj = new URL(basePageUrl);
-    shareUrlObj.searchParams.set('openExternal', '1');
-    var finalShareUrl = shareUrlObj.href;
-
-    // 카톡방에 표시될 전용 이미지('ksfoodlogo.png')의 절대 URL
-    var kakaoCardImageUrl = new URL('ksfoodlogo.png', window.location.href).href;
-
-    // 1순위: 카카오 JavaScript SDK (Kakao.Share.sendDefault) 실행
-    if (ensureKakaoSdkInitializedV112() && window.Kakao.Share) {
-      try {
-        window.Kakao.Share.sendDefault({
-          objectType: 'feed',
-          content: {
-            title: "\u3000\u3000\u3000식단관리에 오셔서 환영합니다",
-            imageUrl: kakaoCardImageUrl,
-            imageWidth: 800,
-            imageHeight: 400,
-            link: {
-              mobileWebUrl: finalShareUrl,
-              webUrl: finalShareUrl
-            }
-          }
-        });
-        return;
-      } catch (sdkErr) {
-        console.warn('Kakao.Share 호출 실패, 기본 공유로 전환:', sdkErr);
-      }
-    }
-
-    // 2순위(키 미입력 상태이거나 로컬 테스트 시): 안내 또는 모바일 기본 공유 시트 실행
-    var cleanKey = String(KAKAO_JS_API_KEY || '').trim();
-    if (!cleanKey || cleanKey === '여기에_카카오_자바스크립트_키를_넣어주세요') {
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: "\u3000\u3000\u3000식단관리에 오셔서 환영합니다",
-            text: '식단관리에 오셔서 환영합니다',
-            url: finalShareUrl
-          });
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-      if (typeof showCustomAlert === 'function') {
-        await showCustomAlert('index.html 하단의 KAKAO_JS_API_KEY 변수에\n발급받으신 카카오 JavaScript 키를 넣어주시면\n카카오톡 전용 공유창이 즉시 실행됩니다!', '🔑');
-      }
-      return;
-    }
-  };
+  
 
   // 최상단 타이틀 밑 '식단관리 홈추가'(hlogo.png), '설명서?'(helplogo.png) 바로 오른쪽에 'ksffoodlogo.png' 버튼 장착
   function mountKsffoodLogoBtnV112() {
@@ -17057,109 +16361,7 @@ renderTray();
     ctx.lineTo(x, y + radius); ctx.quadraticCurveTo(x, y, x + radius, y); ctx.closePath(); ctx.stroke();
   }
 
-  function renderOrderCanvasV117(payload, qualityKey) {
-    var preset = QUALITY_PRESETS_V117[qualityKey] || QUALITY_PRESETS_V117.standard;
-    var BASE_W = 310, scale = preset.baseWidth / BASE_W;
-    var mCtx = document.createElement("canvas").getContext("2d");
-
-    var logoImg = document.getElementById("printLogoImg") || document.querySelector("header img[src*=\"tlogo\"]");
-    var titleImg = document.getElementById("printTitleImg") || document.querySelector("header img[src*=\"ttitle\"]");
-    var brandW = 148;
-    if (logoImg && logoImg.complete && logoImg.naturalWidth > 0 && titleImg && titleImg.complete && titleImg.naturalWidth > 0) {
-      var innerLogoW = (logoImg.naturalWidth / logoImg.naturalHeight) * 18;
-      brandW = (innerLogoW + 7) + 6 + (titleImg.naturalWidth / titleImg.naturalHeight) * 24;
-    }
-    var orderHeaderText = "-주문 목록(총 " + payload.totalItemsCount + " 품목)-";
-    mCtx.font = "900 15px Pretendard, sans-serif";
-    var orderTextW = mCtx.measureText(orderHeaderText).width;
-    mCtx.font = "900 14.5px Pretendard, sans-serif";
-    var dateTextW = mCtx.measureText(payload.imageDate).width;
-
-    var dividerLen = Math.min(BASE_W - 44, Math.max(196, Math.round(Math.max(brandW, orderTextW, dateTextW) + 36)));
-    var lineStartX = Math.round((BASE_W - dividerLen) / 2), lineEndX = lineStartX + dividerLen;
-    var rightLimit = BASE_W - 14, branchX = lineStartX + 4, itemTextX = lineStartX + 17;
-    var menuMaxW = rightLimit - (lineStartX + 13), itemMaxW = rightLimit - itemTextX;
-
-    var topPad = 14, bottomPad = 14, headerH = 87, footerH = 50, totalBaseH = topPad + headerH;
-    var preparedGroups = [];
-    payload.groups.forEach(function(g) {
-      mCtx.font = "900 13.5px Pretendard, sans-serif";
-      var wrappedTitle = wrapCanvasLinesV117(mCtx, g.name + " (" + g.count + ")", menuMaxW);
-      totalBaseH += wrappedTitle.length * 17 + 1;
-      var treeRows = [], totalChildren = g.items.length + g.memoLines.length, childIdx = 0;
-      mCtx.font = "800 12.5px Pretendard, sans-serif";
-      g.items.forEach(function(itName) {
-        childIdx++;
-        var wrapped = wrapCanvasLinesV117(mCtx, itName, itemMaxW);
-        treeRows.push({ branch: childIdx === totalChildren ? "└" : "├", lines: wrapped, isMemo: false });
-        totalBaseH += wrapped.length * 15.5;
-      });
-      mCtx.font = "700 11.5px Pretendard, sans-serif";
-      g.memoLines.forEach(function(mLine) {
-        childIdx++;
-        var wrapped = wrapCanvasLinesV117(mCtx, mLine, itemMaxW);
-        treeRows.push({ branch: childIdx === totalChildren ? "└" : "├", lines: wrapped, isMemo: true });
-        totalBaseH += wrapped.length * 14.5;
-      });
-      totalBaseH += 4;
-      preparedGroups.push({ titleLines: wrappedTitle, rows: treeRows });
-    });
-    totalBaseH += footerH + bottomPad;
-
-    var outW = Math.round(BASE_W * scale), outH = Math.ceil(totalBaseH * scale);
-    var canvas = document.createElement("canvas"); canvas.width = outW; canvas.height = outH;
-    var ctx = canvas.getContext("2d"); ctx.scale(scale, scale); ctx.textBaseline = "top";
-    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, BASE_W, totalBaseH);
-    ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.2; ctx.strokeRect(0.6, 0.6, BASE_W - 1.2, totalBaseH - 1.2);
-
-    var curY = topPad;
-    if (logoImg && logoImg.complete && logoImg.naturalWidth > 0 && titleImg && titleImg.complete && titleImg.naturalWidth > 0) {
-      var iW = (logoImg.naturalWidth / logoImg.naturalHeight) * 18, bW = iW + 7, tW = (titleImg.naturalWidth / titleImg.naturalHeight) * 24;
-      var sx = (BASE_W - (bW + 6 + tW)) / 2;
-      ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.1; strokeRoundedRectV117(ctx, sx, curY, bW, 24, 5);
-      try { ctx.drawImage(logoImg, sx + 3.5, curY + 3, iW, 18); ctx.drawImage(titleImg, sx + bW + 6, curY, tW, 24); } catch (e) {}
-    } else {
-      ctx.fillStyle = "#0f172a"; ctx.font = "900 16px Pretendard, sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("세종꿈의교회", BASE_W / 2, curY + 3);
-    }
-    curY += 31;
-    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.0; ctx.beginPath(); ctx.moveTo(lineStartX, curY); ctx.lineTo(lineEndX, curY); ctx.stroke();
-    curY += 8;
-    ctx.fillStyle = "#0f766e"; ctx.font = "900 14.5px Pretendard, sans-serif"; ctx.textAlign = "center"; ctx.fillText(payload.imageDate, BASE_W / 2, curY);
-    curY += 19;
-    ctx.fillStyle = "#0f172a"; ctx.font = "900 15px Pretendard, sans-serif"; ctx.textAlign = "center"; ctx.fillText(orderHeaderText, BASE_W / 2, curY);
-    curY += 20;
-    ctx.strokeStyle = "#475569"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(lineStartX, curY); ctx.lineTo(lineEndX, curY); ctx.stroke();
-    curY += 9;
-
-    ctx.textAlign = "left";
-    preparedGroups.forEach(function(grp) {
-      ctx.fillStyle = "#1e3a8a"; ctx.font = "900 13.5px Pretendard, sans-serif";
-      grp.titleLines.forEach(function(tLine, tIdx) {
-        if (tIdx === 0) ctx.fillText("●", lineStartX, curY + 0.5);
-        ctx.fillText(tLine, lineStartX + 13, curY + 0.5); curY += 17;
-      });
-      curY += 1;
-      grp.rows.forEach(function(row) {
-        var stepH = row.isMemo ? 14.5 : 15.5;
-        row.lines.forEach(function(lineStr, lIdx) {
-          if (lIdx === 0) { ctx.fillStyle = "#94a3b8"; ctx.font = "700 11px monospace"; ctx.fillText(row.branch, branchX, curY + 1); }
-          ctx.fillStyle = row.isMemo ? "#0f766e" : "#1e293b";
-          ctx.font = (row.isMemo ? "700 11.5px" : "800 12.5px") + " Pretendard, sans-serif";
-          ctx.fillText(lineStr, itemTextX, curY + 1); curY += stepH;
-        });
-      });
-      curY += 4;
-    });
-    curY += 2;
-    ctx.fillStyle = "#334155"; ctx.font = "900 12.5px Pretendard, sans-serif"; ctx.textAlign = "left"; ctx.fillText("끝.", lineStartX, curY);
-    curY += 32;
-    ctx.fillStyle = "#475569"; ctx.font = "800 12px Pretendard, sans-serif"; ctx.textAlign = "center"; ctx.fillText("- 식당 사역팀 제공 -", BASE_W / 2, curY);
-
-    var dataUrl = canvas.toDataURL("image/jpeg", preset.quality);
-    var kbStr = (Math.round((dataUrl.length - dataUrl.indexOf(",") - 1) * 0.75) / 1024).toFixed(1) + " KB";
-    return { dataUrl: dataUrl, width: outW, height: outH, kbStr: kbStr, preset: preset };
-  }
+  function renderOrderCanvasV117() { return null; } /* [v12.21] v12.2 활성 렌더러로 대체됨 */
 
   var curShareModeV117 = "image", curQualKeyV117 = "standard", curImgObjV117 = null, curTextStrV117 = "", curPayloadV117 = null;
 
@@ -21295,18 +20497,68 @@ renderTray();
     return out;
   }
 
+    var LOCK_STORE_KEY_V1221 = "sejong_login_lock_v1221";
+  function loadLoginLockStateV1221() {
+    try {
+      var raw = localStorage.getItem(LOCK_STORE_KEY_V1221);
+      if (!raw) return;
+      var obj = JSON.parse(raw);
+      if (obj && Number(obj.lockUntil || 0) > Date.now()) {
+        strictAuthV129.failCount = Number(obj.failCount || MAX_FAIL_COUNT);
+        strictAuthV129.lockUntil = Number(obj.lockUntil || 0);
+      } else {
+        localStorage.removeItem(LOCK_STORE_KEY_V1221);
+      }
+    } catch (e) {}
+  }
+  function saveLoginLockStateV1221() {
+    try {
+      if (strictAuthV129.failCount > 0 || strictAuthV129.lockUntil > Date.now()) {
+        localStorage.setItem(LOCK_STORE_KEY_V1221, JSON.stringify({
+          failCount: strictAuthV129.failCount,
+          lockUntil: strictAuthV129.lockUntil
+        }));
+      } else {
+        localStorage.removeItem(LOCK_STORE_KEY_V1221);
+      }
+    } catch (e) {}
+  }
+  function clearLoginLockStateV1221() {
+    strictAuthV129.failCount = 0;
+    strictAuthV129.lockUntil = 0;
+    try { localStorage.removeItem(LOCK_STORE_KEY_V1221); } catch (e) {}
+  }
+  loadLoginLockStateV1221();
+
+  // [v12.21] settings/authConfig 단일 구독 허브 (v12.9 인증 + v12.14 직분 + v12.17 성별 통합)
+  window.__authConfigListenersV1221 = window.__authConfigListenersV1221 || [];
+  window.__lastAuthConfigSnapV1221 = window.__lastAuthConfigSnapV1221 || null;
+  window.__authHubUnsubV1221 = window.__authHubUnsubV1221 || null;
+  window.__registerAuthConfigListenerV1221 = function(fn) {
+    if (typeof fn !== "function") return;
+    if (window.__authConfigListenersV1221.indexOf(fn) === -1) {
+      window.__authConfigListenersV1221.push(fn);
+    }
+    if (window.__lastAuthConfigSnapV1221) {
+      try { fn(window.__lastAuthConfigSnapV1221.exists, window.__lastAuthConfigSnapV1221.data); } catch (e) {}
+    }
+  };
+  function notifyAuthHubListenersV1221(docExists, data) {
+    window.__lastAuthConfigSnapV1221 = { exists: Boolean(docExists), data: data || null };
+    (window.__authConfigListenersV1221 || []).forEach(function(fn) {
+      try { fn(Boolean(docExists), data || null); } catch (e) {}
+    });
+  }
+
   function applyAuthDocDataV129(docExists, data) {
     if (!docExists || !data) {
       strictAuthV129.loadedFromDb = true;
       strictAuthV129.lastFetchedAt = Date.now();
-      strictAuthV129.adminCode = "9999";
-      strictAuthV129.memberCode = "1004";
-      strictAuthV129.members = [
-        { name: "관리자", role: "admin" },
-        { name: "팀장", role: "admin" },
-        { name: "팀원", role: "member" }
-      ];
+      strictAuthV129.adminCode = "";
+      strictAuthV129.memberCode = "";
+      strictAuthV129.members = [];
       strictAuthV129.hasDbMembers = false;
+      notifyAuthHubListenersV1221(false, null);
       return;
     }
 
@@ -21325,11 +20577,7 @@ renderTray();
       strictAuthV129.members = dbMembers;
       strictAuthV129.hasDbMembers = true;
     } else {
-      strictAuthV129.members = [
-        { name: "관리자", role: "admin" },
-        { name: "팀장", role: "admin" },
-        { name: "팀원", role: "member" }
-      ];
+      strictAuthV129.members = [];
       strictAuthV129.hasDbMembers = false;
     }
 
@@ -21339,6 +20587,7 @@ renderTray();
       cachedGateAuth.members = strictAuthV129.members.slice();
     }
     scrubLocalPinBackupV129(strictAuthV129.members);
+    notifyAuthHubListenersV1221(true, data);
   }
 
   async function fetchLatestAuthConfigV129(forceFetch) {
@@ -21353,17 +20602,26 @@ renderTray();
     } catch (err) { return false; }
   }
 
-  function startAuthRealtimeV129() {
-    if (authRealtimeBoundV129 || typeof db === "undefined" || !db) return;
+  function startAuthRealtimeV129(forceRebind) {
+    if (typeof db === "undefined" || !db) return;
+    if (authRealtimeBoundV129 && !forceRebind) return;
+    if (typeof window.__authHubUnsubV1221 === "function") {
+      try { window.__authHubUnsubV1221(); } catch (e) {}
+      window.__authHubUnsubV1221 = null;
+    }
     authRealtimeBoundV129 = true;
     try {
-      db.collection("settings").doc("authConfig").onSnapshot(function(doc) {
+      window.__authHubUnsubV1221 = db.collection("settings").doc("authConfig").onSnapshot(function(doc) {
         applyAuthDocDataV129(doc.exists, doc.exists ? (doc.data() || {}) : null);
-      }, function() {});
-    } catch (e) {}
+      }, function() { authRealtimeBoundV129 = false; });
+    } catch (e) { authRealtimeBoundV129 = false; }
   }
+  window.__resyncAuthHubV1221 = function() {
+    startAuthRealtimeV129(!authRealtimeBoundV129);
+    fetchLatestAuthConfigV129(true);
+  };
 
-  startAuthRealtimeV129();
+  startAuthRealtimeV129(false);
   fetchLatestAuthConfigV129(true);
 
   window.findMatchedGateMember = function(nameStr) {
@@ -21391,6 +20649,7 @@ renderTray();
     if (strictAuthV129.failCount >= MAX_FAIL_COUNT) {
       strictAuthV129.lockUntil = Date.now() + LOCK_MS;
     }
+    saveLoginLockStateV1221();
   }
 
   window.handleGateCodeAutoSubmit = function(inputEl) {
@@ -21461,8 +20720,7 @@ renderTray();
         if (strictAuthV129.memberCode && codeInput === strictAuthV129.memberCode) { isPassed = true; grantedLeader = false; }
       }
       if (!isPassed) { handleSilentLoginFailV129(); return; }
-      strictAuthV129.failCount = 0;
-      strictAuthV129.lockUntil = 0;
+      clearLoginLockStateV1221();
       currentUser = matched.name;
       isLeader = grantedLeader;
       sessionStorage.setItem("sejong_user", currentUser);
@@ -22009,16 +21267,7 @@ renderTray();
       realtimeResyncedAfterAuthV1212 = true;
       // Auth 토큰 확보 직후 authConfig 및 앱 실시간 구독 100% 보장
       if (typeof db !== "undefined" && db) {
-        db.collection("settings").doc("authConfig").get().then(function(doc) {
-          if (doc.exists && typeof cachedGateAuth !== "undefined" && cachedGateAuth) {
-            var d = doc.data() || {};
-            if (Array.isArray(d.members) && d.members.length > 0) {
-              cachedGateAuth.members = d.members.map(function(m) {
-                return m && m.name ? { name: String(m.name).trim(), role: m.role === "admin" ? "admin" : "member" } : null;
-              }).filter(Boolean);
-            }
-          }
-        }).catch(function() {});
+        if (typeof window.__resyncAuthHubV1221 === "function") window.__resyncAuthHubV1221();
         // 로그인 통과 후 진입 상태라면 실시간 구독 재확인 (권한 대기 중 끊김 방지)
         if (typeof currentUser !== "undefined" && currentUser && typeof initFirebaseRealtime === "function") {
           setTimeout(function() {
@@ -22239,35 +21488,29 @@ renderTray();
 
   var posRealtimeStartedV1214 = false;
   function startPositionSyncV1214() {
-    if (posRealtimeStartedV1214 || typeof db === "undefined" || !db) return;
+    if (posRealtimeStartedV1214) return;
     posRealtimeStartedV1214 = true;
-    var readyP = (typeof window.ensureFirebaseAuthReadyV1212 === "function")
-      ? window.ensureFirebaseAuthReadyV1212()
-      : Promise.resolve(null);
-    readyP.then(function() {
-      db.collection("settings").doc("authConfig").onSnapshot(function(doc) {
-        if (!doc.exists) return;
-        var data = doc.data() || {};
-        if (!Array.isArray(data.members)) return;
-        var nextMap = {};
-        var safeBackupMembers = [];
-        data.members.forEach(function(m) {
-          if (!m || !m.name) return;
-          var n = String(m.name).trim();
-          var r = m.role === "admin" ? "admin" : "member";
-          var p = sanitizePosV1214(m.position, r === "admin");
-          nextMap[n] = p;
-          // 보안: 성별(gender)·등록일(registeredAt)·PIN은 localStorage에 절대 미저장
-          safeBackupMembers.push({ name: n, role: r, position: p });
-        });
-        window.__sejongMemberPosMapV1214 = nextMap;
-        try {
-          localStorage.setItem(AUTH_BACKUP_KEY, JSON.stringify({ members: safeBackupMembers }));
-        } catch (e) {}
-        renderHeaderUserWithPositionV1214();
-      }, function() {});
-    });
+    var handlePosData = function(docExists, data) {
+      if (!docExists || !data || !Array.isArray(data.members)) return;
+      var nextMap = {};
+      var safeBackupMembers = [];
+      data.members.forEach(function(m) {
+        if (!m || !m.name) return;
+        var n = String(m.name).trim();
+        var r = m.role === "admin" ? "admin" : "member";
+        var p = sanitizePosV1214(m.position, r === "admin");
+        nextMap[n] = p;
+        safeBackupMembers.push({ name: n, role: r, position: p });
+      });
+      window.__sejongMemberPosMapV1214 = nextMap;
+      try { localStorage.setItem(AUTH_BACKUP_KEY, JSON.stringify({ members: safeBackupMembers })); } catch (e) {}
+      renderHeaderUserWithPositionV1214();
+    };
+    if (typeof window.__registerAuthConfigListenerV1221 === "function") {
+      window.__registerAuthConfigListenerV1221(handlePosData);
+    }
   }
+
   startPositionSyncV1214();
   renderHeaderUserWithPositionV1214();
 
@@ -23747,29 +22990,26 @@ renderTray();
 
   var genderSyncStartedV1217 = false;
   function startGenderSyncV1217() {
-    if (genderSyncStartedV1217 || typeof db === "undefined" || !db) return;
+    if (genderSyncStartedV1217) return;
     genderSyncStartedV1217 = true;
-    var readyP = (typeof window.ensureFirebaseAuthReadyV1212 === "function")
-      ? window.ensureFirebaseAuthReadyV1212()
-      : Promise.resolve(null);
-    readyP.then(function() {
-      db.collection("settings").doc("authConfig").onSnapshot(function(doc) {
-        if (!doc.exists) return;
-        var data = doc.data() || {};
-        if (!Array.isArray(data.members)) return;
-        var nextMap = {};
-        data.members.forEach(function(m) {
-          if (!m || !m.name) return;
-          var g = String(m.gender || "").trim();
-          if (g === "남" || g === "여") {
-            nextMap[String(m.name).trim()] = g;
-          }
-        });
-        window.__sejongMemberGenderMapV1217 = nextMap;
-        window.renderHeaderLogoutGenderIconV1217();
-      }, function() {});
-    });
+    var handleGenderData = function(docExists, data) {
+      if (!docExists || !data || !Array.isArray(data.members)) return;
+      var nextMap = {};
+      data.members.forEach(function(m) {
+        if (!m || !m.name) return;
+        var g = String(m.gender || "").trim();
+        if (g === "남" || g === "여") {
+          nextMap[String(m.name).trim()] = g;
+        }
+      });
+      window.__sejongMemberGenderMapV1217 = nextMap;
+      window.renderHeaderLogoutGenderIconV1217();
+    };
+    if (typeof window.__registerAuthConfigListenerV1221 === "function") {
+      window.__registerAuthConfigListenerV1221(handleGenderData);
+    }
   }
+
 
   startGenderSyncV1217();
   window.renderHeaderLogoutGenderIconV1217();
@@ -24318,4 +23558,47 @@ renderTray();
 })();
 </script>
 <!-- ================= [패치 v12.20 통합 END] ================= -->
+
+<!-- ================= [패치 v12.21 통합 START: 로그인UI개편 + 단일구독허브 + DeadCode정리 + 보안보강] ================= -->
+<script id="sejongPatchScriptV1221">
+(function applyStabilityAndSecurityV1221() {
+  window.__SEJONG_APP_VERSION = "v12.21";
+
+  function escHtmlV1221(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  // XSS 방어 강화: 지난식단 날짜 포맷터 비검색 경로 HTML 이스케이프 전수 적용
+  window.formatArchiveDateWithBoldMonthDay = function(dateStr, query) {
+    var raw = String(dateStr || "").trim();
+    if (!raw) return "";
+    if (query && String(query).length >= 2 && raw.indexOf(query) !== -1) {
+      return (typeof window.highlightTextWithYellow === "function")
+        ? window.highlightTextWithYellow(raw, query)
+        : escHtmlV1221(raw);
+    }
+    var m = raw.match(/^(\d{4}년\s*)(\d{1,2}월\s*\d{1,2}일)(.*)$/);
+    if (m) {
+      return '<span class="font-medium text-[10px] text-teal-700/90">' + escHtmlV1221(m[1]) + '</span>' +
+             '<span class="font-black text-[11.5px] text-teal-900 tracking-tight">' + escHtmlV1221(m[2].replace(/\s+/g, "")) + '</span>' +
+             '<span class="font-semibold text-[10px] text-teal-700/90">' + escHtmlV1221(m[3]) + '</span>';
+    }
+    return '<span class="font-bold text-[10.5px] text-teal-800">' + escHtmlV1221(raw) + '</span>';
+  };
+
+  // 이름창 내부 우측 [☐ 기억] 터치 시 입력창 포커스 간섭 방지
+  var remWrap = document.getElementById("rememberNameWrapV126");
+  if (remWrap && !remWrap.dataset.v1221TouchSafe) {
+    remWrap.dataset.v1221TouchSafe = "1";
+    remWrap.addEventListener("pointerdown", function(e) { e.stopPropagation(); }, false);
+  }
+
+  if (typeof renderArchiveGrid === "function") {
+    renderArchiveGrid();
+  }
+})();
+</script>
+<!-- ================= [패치 v12.21 통합 END] ================= -->
 </body></html>
